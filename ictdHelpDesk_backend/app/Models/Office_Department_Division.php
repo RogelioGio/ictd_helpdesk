@@ -13,6 +13,6 @@ class Office_Department_Division extends Model
         'name',
         'description',
     ];
-    
+
     // TODO: Add relationships to other models if necessary
 }
