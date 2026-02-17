@@ -1,10 +1,16 @@
+import axiosClient from "@/AxiosClient";
+import { useAuth } from "@/contexts/AuthProvider";
 import { useFormik } from "formik";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import * as Yup from 'yup';
 
 const LoginForm = () => {
     const [submitting, setSubmitting] = useState(false);
+    const { setUser } = useAuth();
+    const nav = useNavigate();
+
     const formik = useFormik({
         initialValues: {
             username: "",
@@ -13,16 +19,27 @@ const LoginForm = () => {
         validationSchema: Yup.object({
             username: Yup.string()
                 // .min(5, "Username must be at least 5 characters")
-                .max(50, "Username must be less than 50 characters"),
-                // .required("Username is required"),
+                .max(50, "Username must be less than 50 characters")
+                .required("Username is required"),
             password: Yup.string()
                 // .min(5, "Password must be at least 5 characters")
                 .max(50, "Password must be less than 50 characters")
-                // .required("Password is required")
+                .required("Password is required")
         }),
-        onSubmit: (values) => {
-            console.log(values);
-            toast.success("Login successful!");
+        // Simple version: No try...catch needed
+        onSubmit: async (values) => {
+
+            await axiosClient.get('/sanctum/csrf-cookie');
+            await toast.promise(axiosClient.post('/api/login', values), {
+                loading: 'Logging in...',
+                success: (response) => {
+                    setUser(response.data.user);
+                    nav('/dashboard');
+                    return 'Login successful';
+                },
+                error: (err) => err.response?.data?.message || 'Login failed',
+            });
+            
         }
     })
 
@@ -50,10 +67,7 @@ const LoginForm = () => {
                         placeholder='Account Username'
                         maxLength="50"
                         onBlur={formik.handleBlur}
-                        onChange={(e) => {
-                        const onlyLetters = e.target.value.replace(/[^a-zA-Z\s.,]/g, '');
-                        formik.setFieldValue("username", onlyLetters);
-                        }}
+                        onChange={formik.handleChange}
                         value={formik.values.username}
                     />
                     {formik.touched.username && formik.errors.username ? (
