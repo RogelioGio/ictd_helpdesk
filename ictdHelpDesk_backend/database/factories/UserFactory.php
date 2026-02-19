@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\AccountRoles;
+use App\Models\Office_Department_Division;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
  */
@@ -24,11 +24,17 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'employeeID' => fake()->unique()->numerify('EMP-#####'),
+            'firstName' => fake()->firstName(),
+            'lastName' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'username' => fake()->unique()->userName(),
             'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'designation' => fake()->jobTitle(),
+            
+            // This magic automatically creates the related records
+            'account_role_id' => AccountRoles::factory(),
+            'office_department_division_id' => Office_Department_Division::factory(),
         ];
     }
 
