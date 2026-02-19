@@ -7,25 +7,25 @@ import Dashboard from "./views/Dashboard";
 
 const router = createBrowserRouter([
     {
-        path: "",
-        element: <GuestLayout/>,
+        path: "/",
+        element: <AuthenticatedLayout/>,
         children: [
             {
-                path: "/",
-                element: <LoginRegisterPage/>
+                path: "",
+                element: <Dashboard/>
             }
         ]
     },
     {
         path: "/",
-        element: <AuthenticatedLayout/>,
+        element: <GuestLayout/>,
         children: [
             {
-                path: "dashboard",
-                element: <Dashboard/>
+                path: "login",
+                element: <LoginRegisterPage/>
             }
         ]
-    }
+    },
 
 ])
 

@@ -34,7 +34,7 @@ const LoginForm = () => {
                 loading: 'Logging in...',
                 success: (response) => {
                     setUser(response.data.user);
-                    nav('/dashboard');
+                    nav('/');
                     return 'Login successful';
                 },
                 error: (err) => err.response?.data?.message || 'Login failed',

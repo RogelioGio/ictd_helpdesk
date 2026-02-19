@@ -10,16 +10,13 @@ export default function GuestLayout(){
     
     useEffect(() => {
         document.title = "LRA | IT Service Desk";
-        if (!user) {
-            axiosClient.get('/api/user')
-            .then(response => {
-                    setUser(response.data);
-                    nav('/dashboard');
-                })
-
-        } else {
-            nav('/dashboard');
-        }
+        axiosClient.get('/api/user')
+        .then(({data}) => {
+            setUser(data);
+            nav('/');
+        })
+        .catch(error => {});
+        
     }, [])
 
     

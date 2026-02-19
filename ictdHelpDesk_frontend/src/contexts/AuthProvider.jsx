@@ -12,7 +12,7 @@ export const AuthContextProvider = ({ children }) => {
 
 
     function setUser(user) {
-        console.log("Setting user in context:", user);
+        console.log(user)
         _setUser(user);
     }
 

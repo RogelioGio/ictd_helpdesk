@@ -4,19 +4,19 @@ import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import bgImage from "../assets/LoginRegistrationImage.jpg";
 import { Loader, Wrench } from "lucide-react";
+import AppsNavigations from "@/components/AppsNavigations";
+import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Database, LayoutDashboard } from "lucide-react";
+import { toast } from "sonner";
+import SiteHeader from "@/components/SiteHeader";
+import { NavigationProvider } from "@/contexts/NavigationProvider";
+
 
 export default function AuthenticatedLayout() {
     const { user, setUser } = useAuth();
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const nav = useNavigate();
-    // useEffect(() => {
-    //     document.title = "LRA-ITSD | Dashboard";
-    //     axiosClient.get('/api/user')
-    //         .then(response => {})
-    //         .catch(error => {
-    //             nav('/login');
-    //         });
-    // }, [])
+
     useEffect(() => {
         document.title = "LRA | IT Service Desk";
         if (!user) {
@@ -27,7 +27,7 @@ export default function AuthenticatedLayout() {
                     setLoading(false);
                 })
                 .catch(error => {
-                    nav('');
+                    nav('/login');
                 });
         }
     }, [])
@@ -35,7 +35,20 @@ export default function AuthenticatedLayout() {
         return (
             <>
                 {!loading ? 
-                    <Outlet/>
+                    <NavigationProvider>
+                        <SidebarProvider
+                            style={{ 
+                                "--sidebar-width": "16rem", 
+                                "--sidebar-wrapper-width": "16rem" 
+                            }}
+                        >
+                            <AppsNavigations variant="inset" />
+                            <SidebarInset>
+                                <SiteHeader />
+                                    <Outlet />
+                            </SidebarInset>
+                        </SidebarProvider>
+                    </NavigationProvider>
                 : <div className="flex flex-col items-center gap-2 text-center w-full h-screen justify-center">
                     <img src={bgImage} alt="Background" className="w-full h-full object-cover" />
                     <div className="absolute w-full h-screen flex flex-col justify-center items-center bg-gray-900/70 backdrop-blur-sm p-10"> 
