@@ -1,13 +1,17 @@
-import axiosClient from "@/AxiosClient"
-import AppsNavigations from "@/components/AppsNavigations";
-import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { useAuth } from "@/contexts/AuthProvider";
-import { Database, LayoutDashboard } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import DashboardHeader from "@/components/Dashboard/DashboardHeader";
+import DashboardContent from "@/components/Dashboard/DashboardContent";
 
 export default function Dashboard() {
     return (
-        <p>Hello</p>
+        <>
+            <div className="flex flex-1 flex-col">
+                <div className="@container/main flex flex-1 flex-col gap-2">
+                    <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
+                        <DashboardHeader/>
+                        <DashboardContent/>
+                    </div>
+                </div>
+            </div>
+        </>
     )
 }

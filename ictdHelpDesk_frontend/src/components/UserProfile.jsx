@@ -6,10 +6,10 @@ import { Bell, EllipsisVertical, LogOut, User, User2Icon, UserCog } from "lucide
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 const UserProfile = ({data}) => {
     const nav = useNavigate();
     const {isMobile} = useSidebar();
-
 
     function handleLogout() {
     const req = axiosClient.post('/api/logout')
@@ -35,10 +35,10 @@ const UserProfile = ({data}) => {
                         <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
                             <Avatar className="w-8 h-8 rounded-lg grayscale">
                                 <AvatarImage src="https://github.com/shadcn.png" alt="User Profile" />
-                                <AvatarFallback>{data?.name ? data.name.charAt(0) : "U"}</AvatarFallback>
+                                <AvatarFallback>{data?.username ? data.username.charAt(0) : "U"}</AvatarFallback>
                             </Avatar>
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-medium">{data?.name || "User Name"}</span>
+                                <span className="truncate font-medium">{data?.username || "User Name"}</span>
                                 <span className="text-xs text-muted-foreground">{data?.email || "No email provided"}</span>
                             </div>
                             <EllipsisVertical/>
@@ -53,8 +53,8 @@ const UserProfile = ({data}) => {
                     <DropdownMenuLabel className="p-0 font-normal">
                         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                             <Avatar className="h-8 w-8 rounded-lg">
-                            <AvatarImage src={data?.avatar || "https://github.com/shadcn.png"} alt={data?.name || "User Profile"} />
-                            <AvatarFallback className="rounded-lg">{data?.name ? data.name.charAt(0) : "U"}</AvatarFallback>
+                            <AvatarImage src={data?.avatar || "https://github.com/shadcn.png"} alt={data?.username || "User Profile"} />
+                            <AvatarFallback className="rounded-lg">{data?.username ? data.username.charAt(0) : "U"}</AvatarFallback>
                             </Avatar>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                             <span className="truncate font-medium">{data?.name || "User Name"}</span>

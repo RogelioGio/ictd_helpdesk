@@ -1,15 +1,25 @@
 import axiosClient from "@/AxiosClient";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useFormik } from "formik";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import * as Yup from 'yup';
 
 const LoginForm = () => {
     const [submitting, setSubmitting] = useState(false);
+    const [cokinized, setCokinized] = useState(false);
     const { setUser } = useAuth();
     const nav = useNavigate();
+
+    useEffect(() => {
+        axiosClient.get('/sanctum/csrf-cookie').
+        then(() => {
+            setCokinized(true);
+        }).catch(() => {
+            toast.error('Failed to initialize login. Please refresh the page and try again.');
+        });
+    },[])
 
     const formik = useFormik({
         initialValues: {
@@ -28,8 +38,10 @@ const LoginForm = () => {
         }),
         // Simple version: No try...catch needed
         onSubmit: async (values) => {
-
-            await axiosClient.get('/sanctum/csrf-cookie');
+            if (!cokinized) {
+                toast.error('Login is not ready yet. Please wait a moment and try again.');
+                return;
+            } 
             await toast.promise(axiosClient.post('/api/login', values), {
                 loading: 'Logging in...',
                 success: (response) => {

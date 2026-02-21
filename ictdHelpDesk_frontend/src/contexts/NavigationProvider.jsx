@@ -9,6 +9,7 @@ export const NavigationProvider = ({ children }) => {
     const [activeTab, _setActiveTab] = useState(null);
 
     function setActiveTab(tab) {
+        document.title = `LRA | ITSD- ${tab?.title || 'Portal'}`;
         _setActiveTab(tab);
     }
 

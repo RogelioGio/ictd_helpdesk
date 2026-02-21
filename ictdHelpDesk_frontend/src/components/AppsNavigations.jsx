@@ -11,38 +11,42 @@ import {
   SidebarMenuItem 
 } from "./ui/sidebar";
 import UserProfile from "./UserProfile";
+import { useAuth } from "@/contexts/AuthProvider";
+import { useNavigation } from "@/contexts/NavigationProvider";
+import { useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 
 const navigationItems = [
     {
         title: "Dashboard",
         icon: <LayoutDashboard/>,
-        isActive: true,
-        url: "#"
+        isActive: false ,
+        url: "/dashboard"
     },
     {
         title: "User Management",
         icon: <UserCog/>,
         isActive: false,
-        url: "#"
+        url: "/usermanagement"
     },
     {
         title: "Ticket Management",
         icon: <MessageCircleWarning/>,
         isActive: false,
-        url: "#"
+        url: "/ticketmanagement"
     },
     {   
         title: "System Report",
         icon: <FileChartColumn/>,
         isActive: false,
-        url: "#"
+        url: "/systemreport"
     },
     {
         title: "System Configuration",
         icon: <Cog/>,
         isActive: false,
-        url: "#"
+        url: "/systemconfiguration"
     }
 ]
 
@@ -68,19 +72,36 @@ const loginAs = [
 ]
 
 const NavigationGroups = ({items}) => {
+    const {setActiveTab, activeTab} = useNavigation();    
+    const nav = useNavigate();
+    const loc = useLocation();
+
+    function handleTabClick(item) {
+        setActiveTab(item);
+    }
+
+
     return (
         <SidebarGroup>
             <SidebarGroupContent className="flex flex-col gap-2">
                 <SidebarMenu>
-                    {   items ?
-                        items.map((item, index) => (
+                    {   
+                        navigationItems.map((item, index) => (
                             <SidebarMenuItem key={index}>
-                                <SidebarMenuButton tooltip={item.title} isActive={item.isActive}>
-                                    {item.icon}
-                                    <span className="ml-2">{item.title}</span>
-                                </SidebarMenuButton>
+                                <NavLink to={item.url}>
+                                    {
+                                        ({isActive}) => (
+                                            <SidebarMenuButton tooltip={item.title} isActive={isActive} onClick={() => handleTabClick(item)} 
+                                                className="transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200 data-[active=true]:font-medium">
+                                                {item.icon}
+                                                <span className="ml-2">{item.title}</span>
+                                            </SidebarMenuButton>
+                                        )
+                                    }
+                                    {/*  */}
+                                </NavLink>
                             </SidebarMenuItem>
-                        )) : null
+                        ))
                     }
                 </SidebarMenu>
             </SidebarGroupContent>
@@ -88,29 +109,30 @@ const NavigationGroups = ({items}) => {
     )
 }
 
-const LoginAsGroup = ({items, ...props }) => {
-    return (
-        <SidebarGroup {...props}>
-            <SidebarGroupContent className="flex flex-col gap-2">
-                <SidebarMenu>
-                    {
-                        items ?
-                        items?.map((item, index) => (
-                            <SidebarMenuItem key={index}>
-                                <SidebarMenuButton tooltip={item.title}>
-                                    {item.icon}
-                                    <span className="ml-2">{item.title}</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        )) : null
-                    }
-                </SidebarMenu>
-            </SidebarGroupContent>
-        </SidebarGroup>
-    )
-}
+// const LoginAsGroup = ({items, ...props }) => {
+//     return (
+//         <SidebarGroup {...props}>
+//             <SidebarGroupContent className="flex flex-col gap-2">
+//                 <SidebarMenu>
+//                     {
+//                         items ?
+//                         items?.map((item, index) => (
+//                             <SidebarMenuItem key={index}>
+//                                 <SidebarMenuButton tooltip={item.title}>
+//                                     {item.icon}
+//                                     <span className="ml-2">{item.title}</span>
+//                                 </SidebarMenuButton>
+//                             </SidebarMenuItem>
+//                         )) : null
+//                     }
+//                 </SidebarMenu>
+//             </SidebarGroupContent>
+//         </SidebarGroup>
+//     )
+// }
 
 const AppsNavigations = ({ ...props }) => {
+    const {user} = useAuth();
 
     return (
         // collapsible="offcanvas"
@@ -133,10 +155,9 @@ const AppsNavigations = ({ ...props }) => {
             </SidebarHeader>
             <SidebarContent>
                 <NavigationGroups items={navigationItems}/>
-                <LoginAsGroup items={loginAs} className="mt-auto"/>
             </SidebarContent>
             <SidebarFooter>
-                <UserProfile />
+                <UserProfile data={user}/>
             </SidebarFooter>
         </Sidebar>
     )

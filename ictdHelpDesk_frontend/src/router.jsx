@@ -4,6 +4,9 @@ import LoginForm from "./components/LoginForm";
 import LoginRegisterPage from "./views/LoginRegisterPage";
 import AuthenticatedLayout from "./layout/AuthenticatedLayout";
 import Dashboard from "./views/Dashboard";
+import TicketManagement from "./views/TicketManagement";
+import SystemReport from "./views/SystemReport";
+import { SystemConfiguration } from "./views/SystemConfiguration";
 
 const router = createBrowserRouter([
     {
@@ -11,8 +14,24 @@ const router = createBrowserRouter([
         element: <AuthenticatedLayout/>,
         children: [
             {
-                path: "",
+                path: "dashboard",
                 element: <Dashboard/>
+            },
+            {
+                path: "usermanagement",
+                element: <div>User Management Page</div>
+            },
+            {
+                path: "ticketmanagement",
+                element: <TicketManagement/>
+            },
+            {
+                path: "systemreport",
+                element: <SystemReport/>
+            },
+            {
+                path: "systemconfiguration",
+                element: <SystemConfiguration/>
             }
         ]
     },
