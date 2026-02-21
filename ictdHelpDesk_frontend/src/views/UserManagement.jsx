@@ -1,0 +1,252 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis, EllipsisVertical, Key, Pencil, Plus, Shield, Trash, User, UserCog, Users } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import sampleUsers from "../SampleUsers.json";
+import DataTables from "@/components/UserManagement/TableContents";
+import { useState } from "react";
+
+export default function UserManagement() {
+    const allUsers = sampleUsers; // will be replaced by api call to fetch users from the database
+    const admins = allUsers.filter(user => user.role === "Admin");
+    const managers = allUsers.filter(user => user.role === "Manager");
+    const officers = allUsers.filter(user => user.role === "Officer");
+    const users = allUsers.filter(user => user.role === "User");
+
+    const [visibleColumns, setVisibleColumns] = useState({})
+
+    const table = useReactTable({
+        columns,
+        state: {
+            columnVisibility: visibleColumns
+        },
+        onColumnVisibilityChange: setVisibleColumns
+    })
+
+    return (
+        <div className="flex flex-1 flex-col">
+            <div className="@container/main flex flex-1 flex-col gap-2">
+                <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
+                    <Tabs 
+                        defaultValue="all-users" 
+                        className="w-full flex-col justify-start gap-6 flex-1">
+                        
+                        <div className="flex items-center justify-between px-4 lg:px-6">
+                            <div className="flex flex-row gap-2">
+                                <label htmlFor="view-selector" className="sr-only">
+                                    User Types
+                                </label>
+                                <Select defaultValue="all-users">
+                                    <SelectTrigger className="flex w-fit @4xl/main:hidden"
+                                        size="sm"
+                                        id="view-selector"
+                                    >
+                                        <SelectValue placeholder="Select User Type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all-users">
+                                            <Users className="w-4 h-4" data-icon="inline-start"/>
+                                            All Users
+                                        </SelectItem>
+                                        <SelectItem value="admins">
+                                            <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                                            Admins
+                                        </SelectItem>
+                                        <SelectItem value="managers">
+                                            <Users className="w-4 h-4" data-icon="inline-start"/>
+                                            Managers</SelectItem>
+                                        <SelectItem value="officers">
+                                            <Shield className="w-4 h-4" data-icon="inline-start"/>
+                                            Officers</SelectItem>
+                                        <SelectItem value="users">
+                                            <User className="w-4 h-4" data-icon="inline-start"/>
+                                            Users</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
+                                    <TabsTrigger value="all-users" className="hover:cursor-pointer">
+                                        <Users className="w-4 h-4" data-icon="inline-start"/>
+                                        All Users</TabsTrigger>
+                                    <TabsTrigger value="admins" className="hover:cursor-pointer">
+                                        <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                                        Admins</TabsTrigger>
+                                    <TabsTrigger value="managers" className="hover:cursor-pointer">
+                                        <Users className="w-4 h-4" data-icon="inline-start"/>
+                                        Managers</TabsTrigger>
+                                    <TabsTrigger value="officers" className="hover:cursor-pointer">
+                                        <Shield className="w-4 h-4" data-icon="inline-start"/>
+                                        Officers</TabsTrigger>
+                                    <TabsTrigger value="users" className="hover:cursor-pointer">
+                                        <User className="w-4 h-4" data-icon="inline-start"/>
+                                        Users</TabsTrigger>
+                                </TabsList>
+                                <div className="flex items-center gap-2">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="outline">
+                                                <span className="hidden lg:inline">Toggle Columns</span>
+                                                <span className="inline lg:hidden">Table</span>
+                                                <ChevronDown className="size-4 ml-1"/>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end" className="w-auto min-w-40 p-2">
+                                            {
+                                table.getAllColumns().filter((col) => typeof col.accessorFn !== "undefined" && col.getCanHide()).map((col) => {
+                                    return (
+                                        <DropdownMenuCheckboxItem 
+                                            key={col.id} 
+                                            className="capitalize" 
+                                            checked={col.getIsVisible()}
+                                            onCheckedChange={(checked) => {
+                                                col.toggleVisibility(!!checked);
+                                            }}>
+                                                {col.columnDef.header}   
+                                        </DropdownMenuCheckboxItem>
+                                    )
+                                })
+                            }
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            </div>
+
+                            <Button className="hidden @4xl/main:flex flex-row items-center gap-2" size="sm">
+                                    <Plus className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                    Add User
+                            </Button>
+                            <Button className="flex @4xl/main:hidden flex-row items-center gap-2 aspect-square" size="sm">
+                                    <Plus className="w-4 h-4"/>
+                            </Button>
+                        </div>
+
+                        {/* Actual Content */}
+                        <TabsContent value="all-users" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} />
+                        </TabsContent>
+                        <TabsContent value="admins" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                            <DataTables data={admins} columns={columns} columnVisibility={visibleColumns} />
+                        </TabsContent>
+                        <TabsContent value="managers" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                            <DataTables data={managers} columns={columns} columnVisibility={visibleColumns} />
+                        </TabsContent>
+                        <TabsContent value="officers" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                            <DataTables data={officers} columns={columns} columnVisibility={visibleColumns} />
+                        </TabsContent>
+                        <TabsContent value="users" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                            <DataTables data={users} columns={columns} columnVisibility={visibleColumns} />
+                        </TabsContent>
+                    </Tabs>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+
+
+
+
+// Defines the ui header and tables looks like
+const columns = [
+    {
+        id:"select",
+        header : ({ table }) => (
+            <div className="flex items-center justify-center">
+                <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} />
+            </div>
+        ),
+        cell: ({ row }) => (
+            <div className="flex items-center justify-center">
+                <Checkbox
+                    checked={row.getIsSelected()}
+                    onCheckedChange={(value) => row.toggleSelected(!!value)}
+                />
+            </div>
+        )
+    },
+    {
+        accessorKey: "employeeID",
+        header: "Employee ID",
+    },
+    {
+        id: "fullname",
+        header: "Full Name",
+        cell: ({ row }) => {
+            const { firstname, middlename, lastname } = row.original;
+            const middileInitials = middlename ? `${middlename.charAt(0)}.` : "";
+            return `${firstname} ${middileInitials} ${lastname}`;
+        }
+    },
+    {
+        accessorKey: "email",
+        header: "Email",
+    },
+    {
+        accessorKey: "username",
+        header: "Username",
+    },
+    {
+        accessorKey: "designation",
+        header: "Designation",
+    },
+    {
+        accessorKey: "office_department_division",
+        header: "Office/Department/Division",
+    },
+    {
+        accessorKey: "role",
+        header: "Role",
+        cell: ({ row }) => {
+            const role = row.original.role;
+            const badgeColor = {
+                Admin: "bg-purple-100 text-purple-800",
+                Manager: "bg-blue-100 text-blue-800",
+                Officer: "bg-green-100 text-green-800",
+                User: "bg-gray-100 text-gray-800",
+            }
+            return (
+                <Badge variant="outline" className={badgeColor[role] || "bg-gray-100 text-gray-800"}>
+                    {
+                        role === "Admin" ? <UserCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
+                        role === "User" ? <User className="w-4 h-4 mr-2" data-icon="inline-start"/> :
+                        role === "Manager" ? <Users className="w-4 h-4 mr-2" data-icon="inline-start"/> :
+                        role === "Officer" ? <Shield className="w-4 h-4 mr-2" data-icon="inline-start"/> : null
+                    }
+                    {role}
+                </Badge>
+            )
+        }
+    },
+    {
+        id: "actions",
+        cell: () => (
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
+                        <EllipsisVertical/>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
+                    <DropdownMenuItem>
+                        <Pencil className="w-4 h-4" data-icon="inline-start"/>
+                        Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                        <Key className="w-4 h-4" data-icon="inline-start"/>
+                        Reset Password
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive">
+                        <Trash className="w-4 h-4" data-icon="inline-start"/>
+                        Delete
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        )
+    }
+]

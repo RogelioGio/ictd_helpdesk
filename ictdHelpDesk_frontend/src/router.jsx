@@ -7,6 +7,7 @@ import Dashboard from "./views/Dashboard";
 import TicketManagement from "./views/TicketManagement";
 import SystemReport from "./views/SystemReport";
 import { SystemConfiguration } from "./views/SystemConfiguration";
+import UserManagement from "./views/UserManagement";
 
 const router = createBrowserRouter([
     {
@@ -19,7 +20,7 @@ const router = createBrowserRouter([
             },
             {
                 path: "usermanagement",
-                element: <div>User Management Page</div>
+                element: <UserManagement/>
             },
             {
                 path: "ticketmanagement",
