@@ -27,7 +27,7 @@ return new class extends Migration
 
     // 3. Roles Table
     Schema::table('accountroles', function (Blueprint $table) {
-        if (!Schema::hasColumn('account_roles', 'deleted_at')) {
+        if (!Schema::hasColumn('accountroles', 'deleted_at')) {
             $table->softDeletes();
         }
     });
@@ -35,8 +35,6 @@ return new class extends Migration
 
 public function down(): void
 {
-    Schema::table('users', function (Blueprint $table) { $table->dropSoftDeletes(); });
-    Schema::table('office_department_division', function (Blueprint $table) { $table->dropSoftDeletes(); });
-    Schema::table('account_roles', function (Blueprint $table) { $table->dropSoftDeletes(); });
+    Schema::table('accountroles', function (Blueprint $table) { $table->dropSoftDeletes(); });
 }
 };
