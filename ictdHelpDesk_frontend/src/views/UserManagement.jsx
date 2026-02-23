@@ -4,12 +4,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis, EllipsisVertical, Key, Pencil, Plus, Shield, Trash, User, UserCog, Users } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, Trash, User, UserCog, Users, Wrench } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
 import DataTables from "@/components/UserManagement/TableContents";
 import { useState } from "react";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import Adduser from "@/components/UserManagement/AddUser";
+import EditUser from "@/components/UserManagement/EditUser";
+import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordAlert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 
 export default function UserManagement() {
     const allUsers = sampleUsers; // will be replaced by api call to fetch users from the database
@@ -70,16 +86,16 @@ export default function UserManagement() {
                                 </Select>
                                 <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
                                     <TabsTrigger value="all-users" className="hover:cursor-pointer">
-                                        <Users className="w-4 h-4" data-icon="inline-start"/>
+                                        <Contact className="w-4 h-4" data-icon="inline-start"/>
                                         All Users</TabsTrigger>
                                     <TabsTrigger value="admins" className="hover:cursor-pointer">
-                                        <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                                        <MonitorCog className="w-4 h-4" data-icon="inline-start"/>
                                         Admins</TabsTrigger>
                                     <TabsTrigger value="managers" className="hover:cursor-pointer">
                                         <Users className="w-4 h-4" data-icon="inline-start"/>
                                         Managers</TabsTrigger>
                                     <TabsTrigger value="officers" className="hover:cursor-pointer">
-                                        <Shield className="w-4 h-4" data-icon="inline-start"/>
+                                        <Wrench className="w-4 h-4" data-icon="inline-start"/>
                                         Officers</TabsTrigger>
                                     <TabsTrigger value="users" className="hover:cursor-pointer">
                                         <User className="w-4 h-4" data-icon="inline-start"/>
@@ -114,14 +130,17 @@ export default function UserManagement() {
                                     </DropdownMenu>
                                 </div>
                             </div>
-
-                            <Button className="hidden @4xl/main:flex flex-row items-center gap-2" size="sm">
-                                    <Plus className="w-4 h-4 mr-2" data-icon="inline-start"/>
-                                    Add User
-                            </Button>
-                            <Button className="flex @4xl/main:hidden flex-row items-center gap-2 aspect-square" size="sm">
-                                    <Plus className="w-4 h-4"/>
-                            </Button>
+                            <Dialog>
+                                <DialogTrigger>
+                                        <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
+                                            <Plus className="w-4 h-4" />
+                                            <span className="hidden @4xl/main:inline">Add User</span>
+                                        </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-5xl">
+                                    <Adduser/>
+                                </DialogContent>
+                            </Dialog>
                         </div>
 
                         {/* Actual Content */}
@@ -207,15 +226,15 @@ const columns = [
                 Admin: "bg-purple-100 text-purple-800",
                 Manager: "bg-blue-100 text-blue-800",
                 Officer: "bg-green-100 text-green-800",
-                User: "bg-gray-100 text-gray-800",
+                User: "bg-yellow-100 text-yellow-800",
             }
             return (
                 <Badge variant="outline" className={badgeColor[role] || "bg-gray-100 text-gray-800"}>
                     {
-                        role === "Admin" ? <UserCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
+                        role === "Admin" ? <MonitorCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
                         role === "User" ? <User className="w-4 h-4 mr-2" data-icon="inline-start"/> :
                         role === "Manager" ? <Users className="w-4 h-4 mr-2" data-icon="inline-start"/> :
-                        role === "Officer" ? <Shield className="w-4 h-4 mr-2" data-icon="inline-start"/> : null
+                        role === "Officer" ? <Wrench className="w-4 h-4 mr-2" data-icon="inline-start"/> : null
                     }
                     {role}
                 </Badge>
@@ -224,29 +243,38 @@ const columns = [
     },
     {
         id: "actions",
-        cell: () => (
-            <DropdownMenu>
+        cell: ({ row }) => {
+            const user = row.original;
+            return (
+                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
                         <EllipsisVertical/>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
-                    <DropdownMenuItem>
-                        <Pencil className="w-4 h-4" data-icon="inline-start"/>
-                        Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                        <Key className="w-4 h-4" data-icon="inline-start"/>
-                        Reset Password
-                    </DropdownMenuItem>
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                <Pencil className="w-4 h-4" data-icon="inline-start"/>
+                                Edit
+                            </DropdownMenuItem>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-5xl">
+                            <EditUser user={user}/>
+                        </DialogContent>
+                    </Dialog>
+                    <ResetingPasswordAlert user={user}/>
+
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive">
+                    {/* <DropdownMenuItem variant="destructive">
                         <Trash className="w-4 h-4" data-icon="inline-start"/>
                         Delete
-                    </DropdownMenuItem>
+                    </DropdownMenuItem> */}
+                    <DeleteUserAlert user={user}/>
                 </DropdownMenuContent>
             </DropdownMenu>
-        )
+            )
+        }
     }
 ]

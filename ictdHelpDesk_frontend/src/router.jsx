@@ -15,6 +15,10 @@ const router = createBrowserRouter([
         element: <AuthenticatedLayout/>,
         children: [
             {
+                path: "/",
+                element: <Dashboard/>
+            },
+            {
                 path: "dashboard",
                 element: <Dashboard/>
             },

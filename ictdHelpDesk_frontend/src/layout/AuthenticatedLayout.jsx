@@ -41,9 +41,10 @@ export default function AuthenticatedLayout() {
                                 "--sidebar-width": "16rem", 
                                 "--sidebar-wrapper-width": "16rem" 
                             }}
+                            className="no-scrollbar"
                         >
                             <AppsNavigations variant="inset" />
-                            <SidebarInset>
+                            <SidebarInset className="no-scrollbar">
                                 <SiteHeader />
                                     <Outlet />
                             </SidebarInset>
