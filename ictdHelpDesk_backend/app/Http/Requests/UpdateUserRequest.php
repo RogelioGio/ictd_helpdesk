@@ -24,8 +24,8 @@ public function rules(): array
         'email'       => ['sometimes', 'email', Rule::unique('users')->ignore($userId)],
         'password'    => 'nullable|string|min:8', 
         'designation' => 'nullable|string',
-        'office_department_division_id' => 'sometimes|exists:office_department_divisions,id',
-        'account_role_id'               => 'sometimes|exists:account_roles,id',
+        'office_department_division_id' => 'sometimes|exists:office_department_division,id',
+        'account_role_id'               => 'sometimes|exists:accountroles,id',
     ];
 }
 
