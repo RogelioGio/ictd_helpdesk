@@ -10,89 +10,114 @@ use App\Http\Resources\UserResource;
 class UserController extends Controller
 {
 
-
 public function store(AddUserRequest $request)
-{
-    $data = $request->validated();
-    $data['password'] = Hash::make($data['password']);
+    {
+        $data = $request->validated();
+        $data['password'] = Hash::make($data['password']);
+        $user = User::create($data);
 
-    $user = User::create($data);
-
-    return response()->json([
-        'status' => 'success',
-        'message' => 'User created successfully',
-        'data' => new UserResource($user)
-    ], 201);
-}
-
-
-public function index()
-{
-// withTrashed() includes records where deleted_at is NOT NULL
-    $users = User::with(['office_department_division', 'account_role'])
-                 ->withTrashed() 
-                 ->get();
-
-    return UserResource::collection($users);
-}
-
-
-public function show($id)
-{
-    $user = User::with(['office_department_division', 'account_role'])
-                ->withTrashed() 
-                ->findOrFail($id);
-                
-    return new UserResource($user);
-}
-
-
-public function update(UpdateUserRequest $request, $id)
-{
- 
-    $user = User::withTrashed()->findOrFail($id); 
-    $data = $request->validated();
-
-    if ($request->filled('password')) {
-        $data['password'] = Hash::make($request->password); 
-        unset($data['password']);
+        return (new UserResource($user))
+            ->additional(['message' => 'User created successfully.'])
+            ->response()
+            ->setStatusCode(201);
     }
 
-    $user->update($data);
+public function index(Request $request)
+{
+    $query = User::with(['office_department_division', 'account_role']);
+    $request->query('status') === 'archived' ? $query->onlyTrashed() : $query->withoutTrashed();
 
-    return response()->json([
-        'status' => 'success', 
-        'message' => 'User updated successfully',
-        'data' => new UserResource($user)
+    $users = $query->get();
+
+    return UserResource::collection($users)->additional([
+        'success' => true, // Add this here!
+        'message' => $request->query('status') === 'archived' ? 'Deleted retrieved.' : ' Users retrieved.',
+        'meta'    => [
+            'total' => $users->count(),
+        ]
     ]);
 }
 
-public function destroy($id)
+public function show($id)
+    {
+        $user = User::with(['office_department_division', 'account_role'])->withTrashed()->findOrFail($id);
+        
+        return (new UserResource($user))
+            ->additional(['message' => 'User retrieved successfully.']);
+    }
+
+    public function update(UpdateUserRequest $request, $id)
+    {
+        $user = User::withTrashed()->findOrFail($id);
+        $data = $request->validated();
+
+        if (!empty($data['password'])) {
+            $data['password'] = Hash::make($data['password']);
+        } else {
+            unset($data['password']);
+        }
+
+        $user->update($data);
+
+        return (new UserResource($user))
+            ->additional(['message' => 'User updated successfully.']);
+    }
+
+ public function destroy($id)
 {
+   
     $user = User::findOrFail($id);
-    $user->delete(); // This performs the Soft Delete
+    
+    $user->delete();
 
     return response()->json([
-        'status' => 'success',
-        'message' => 'User moved to trash successfully.'
+        'success' => true,
+        'message' => 'User moved to archive.'
     ]);
 }
 
 
 public function restore($id)
 {
+   
     $user = User::withTrashed()->findOrFail($id);
+
+    if (!$user->trashed()) {
+        return response()->json([
+            'success' => false,
+            'message' => 'User is already active.'
+        ], 400);
+    }
+
     $user->restore();
 
-    return response()->json(['message' => 'User restored successfully.', 'data' => new UserResource($user)]);
+    return response()->json([
+        'success' => true,
+        'message' => 'User restored successfully.'
+    ]);
 }
 
 public function forceDelete($id)
 {
+   
     $user = User::withTrashed()->findOrFail($id);
+
+
+    if (!$user->trashed()) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Only archived users can be permanently deleted.'
+        ], 400);
+    }
+
     $user->forceDelete();
 
-    return response()->json(['message' => 'User permanently removed from system.']);
+    return response()->json([
+        'success' => true,
+        'message' => 'User permanently deleted from the system.'
+    ]);
 }
 
 }
+
+

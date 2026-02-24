@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -11,25 +12,21 @@ class UpdateUserRequest extends FormRequest
         return true;
     }
 
-    
-    public function rules(): array
-    {
+public function rules(): array
+{
+    $userId = $this->route('user') ?? $this->route('id');
 
-    $userId = $this->route('id');
-
-       return [
-            'employeeID' => 'required|string|unique:users,employeeID,' . $userId,
-            'firstName'  => 'sometimes|string|max:255',
-            'lastName'   => 'sometimes|string|max:255',
-            'middleName'=> 'nullable|string|max:255',
-            'username'   => 'sometimes|string|unique:users,username,' . $userId,
-            'email'      => 'required|email|unique:users,email,' . $userId,
-            'password'   => 'nullable|string|min:8', 
-            'designation' => 'nullable|string',
-            'office_department_division_id' => 'required|exists:office_department_divisions,id',
-            'account_role_id' => 'required|exists:account_roles,id',
-        ];
-
-    }
+    return [
+        'employeeID'  => ['sometimes', 'string', Rule::unique('users')->ignore($userId)],
+        'firstName'   => 'sometimes|string|max:255',
+        'lastName'    => 'sometimes|string|max:255',
+        'username'    => ['sometimes', 'string', Rule::unique('users')->ignore($userId)],
+        'email'       => ['sometimes', 'email', Rule::unique('users')->ignore($userId)],
+        'password'    => 'nullable|string|min:8', 
+        'designation' => 'nullable|string',
+        'office_department_division_id' => 'sometimes|exists:office_department_divisions,id',
+        'account_role_id'               => 'sometimes|exists:account_roles,id',
+    ];
 }
 
+}

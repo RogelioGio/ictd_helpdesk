@@ -20,10 +20,16 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 //USERS
- Route::apiResource('users', UserController::class);
- Route::post('users/{id}/restore', [UserController::class, 'restore']);
- Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
- 
+
+Route::get('users/archive', [UserController::class, 'archived']);
+
+// 2. Standard Resource (index, store, show, update, destroy)
+Route::apiResource('users', UserController::class);
+
+// 3. Action-based routes (using valid Laravel methods like post or delete)
+Route::post('users/{id}/restore', [UserController::class, 'restore']);
+Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
+
 //DEPARTMENTS
 Route::apiResource('departments', OfficeDepartmentController::class);
 Route::post('departments/{id}/restore', [OfficeDepartmentController::class, 'restore']);

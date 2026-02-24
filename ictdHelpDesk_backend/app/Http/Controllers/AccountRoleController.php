@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AccountRole;
+use App\Models\AccountRoles;
 use Illuminate\Http\Request;
 
 class AccountRoleController extends Controller
@@ -13,7 +13,7 @@ class AccountRoleController extends Controller
     public function index()
     {
         // Returning the collection directly
-        return response()->json(AccountRole::all());
+        return response()->json(AccountRoles::all());
     }
 
     /**
@@ -22,7 +22,7 @@ class AccountRoleController extends Controller
     public function show($id)
     {
         // Using findOrFail so it automatically returns a 404 if the ID is wrong
-        $role = AccountRole::findOrFail($id);
+        $role = AccountRoles::findOrFail($id);
         
         return response()->json($role);
     } 
