@@ -28,7 +28,7 @@ class UserResource extends JsonResource
           
             'role' => [
                 'id' => $this->account_role_id,
-                'name' => $this->account_role->role_name ?? 'N/A',
+                'name' => $this->account_role->name ?? 'N/A',
             ],
 
             
