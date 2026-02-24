@@ -9,7 +9,7 @@ class Office_Department_Division extends Model
 {
     use HasFactory, SoftDeletes;
     protected $table = "office_department_division";
-
+    
     protected $fillable = [
         'officeCode',
         'name',

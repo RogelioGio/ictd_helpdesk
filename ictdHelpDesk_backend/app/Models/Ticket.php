@@ -3,10 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class Ticket extends Model
 {
     protected $table = "ticket";
+
+    // Define the hierarchy based on the names in your TicketStatus table
+    protected const STATUS_HIERARCHY = [
+        'Open'      => 1,
+        'Assigned'  => 2,
+        'Responded' => 3,
+        'Closed'    => 5,
+    ];
 
     protected $fillable = [
         'ticketId',
@@ -22,6 +31,38 @@ class Ticket extends Model
         'resolution',
         'dateClosed',
     ];
+
+    
+
+    protected static function booted()
+    {
+        static::updating(function ($ticket) {
+            // Check if the status_id is being changed
+            if ($ticket->isDirty('status_id')) {
+                
+             
+                $oldStatusName = TicketStatus::find($ticket->getOriginal('status_id'))?->name;
+                $newStatusName = TicketStatus::find($ticket->status_id)?->name;
+
+                $hierarchy = self::STATUS_HIERARCHY;
+
+                // Validate if both names exist in our hierarchy map
+                if (isset($hierarchy[$oldStatusName], $hierarchy[$newStatusName])) {
+                    $oldRank = $hierarchy[$oldStatusName];
+                    $newRank = $hierarchy[$newStatusName];
+
+
+                    if ($newRank < $oldRank) {
+                        throw ValidationException::withMessages([
+                            'status_id' => [
+                                "Status cannot be moved backward from '{$oldStatusName}' to '{$newStatusName}'."
+                            ]
+                        ]);
+                    }
+                }
+            }
+        });
+    }
 
     public function activity(){
         return $this->belongsTo(Activity::class, 'activity_id', 'id');
