@@ -7,7 +7,11 @@ use Illuminate\Http\Request;
 
 class AccountRoleController extends Controller
 {
+
+
     /**
+     * 
+     * 
      * Display a listing of the static roles.
      */
     public function index()
@@ -26,4 +30,4 @@ class AccountRoleController extends Controller
         
         return response()->json($role);
     } 
-}
+}   

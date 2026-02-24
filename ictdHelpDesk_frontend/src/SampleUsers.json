@@ -385,9 +385,6 @@ Output:
       ],
       "success": true,
       "message": " Users retrieved.",
-      "meta": {
-          "total": 1
-      }
   }
 ]
 
