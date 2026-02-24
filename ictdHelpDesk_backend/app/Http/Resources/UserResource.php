@@ -19,19 +19,19 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'designation' => $this->designation,
             
-            // Transform the Department Relationship
+          
             'department' => [
                 'id' => $this->office_department_division_id,
                 'name' => $this->office_department_division->name ?? 'N/A',
             ],
             
-            // Transform the Role Relationship
+          
             'role' => [
                 'id' => $this->account_role_id,
                 'name' => $this->account_role->role_name ?? 'N/A',
             ],
 
-            // Soft Delete Status
+            
             'is_deleted' => $this->trashed(),
             'deleted_at' => $this->deleted_at ? $this->deleted_at->format('Y-m-d H:i:s') : null,
             'created_at' => $this->created_at->format('Y-m-d'),

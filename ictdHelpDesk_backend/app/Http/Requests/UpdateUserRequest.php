@@ -19,11 +19,12 @@ class UpdateUserRequest extends FormRequest
 
        return [
             'employeeID' => 'required|string|unique:users,employeeID,' . $userId,
-            'firstName'  => 'required|string|max:255',
-            'lastName'   => 'required|string|max:255',
-            'username'   => 'required|string|unique:users,username,' . $userId,
+            'firstName'  => 'sometimes|string|max:255',
+            'lastName'   => 'sometimes|string|max:255',
+            'middleName'=> 'nullable|string|max:255',
+            'username'   => 'sometimes|string|unique:users,username,' . $userId,
             'email'      => 'required|email|unique:users,email,' . $userId,
-            'password'   => 'nullable|string|min:8', // Optional on update
+            'password'   => 'nullable|string|min:8', 
             'designation' => 'nullable|string',
             'office_department_division_id' => 'required|exists:office_department_divisions,id',
             'account_role_id' => 'required|exists:account_roles,id',

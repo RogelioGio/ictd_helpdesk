@@ -9,29 +9,22 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;    
 class UserController extends Controller
 {
-    public function store(AddUserRequest $request){
 
 
-    $validated = $request->validated();
+public function store(AddUserRequest $request)
+{
+    $data = $request->validated();
+    $data['password'] = Hash::make($data['password']);
 
-$user = User::create([
-            'employeeID' => $validated['employeeID'],
-            'firstName'  => $validated['firstName'],
-            'lastName'   => $validated['lastName'],
-            'username'   => $validated['username'],
-            'email'      => $validated['email'],
-            'password'   => Hash::make($validated['password']),
-            'designation' => $validated['designation'],
-            'office_department_division_id' => $validated['office_department_division_id'],
-            'account_role_id' => $validated['account_role_id'],
-        ]);
+    $user = User::create($data);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'User created successfully',
-            'data' => $user
-        ], 201);
-    }
+    return response()->json([
+        'status' => 'success',
+        'message' => 'User created successfully',
+        'data' => new UserResource($user)
+    ], 201);
+}
+
 
 public function index()
 {
@@ -42,6 +35,7 @@ public function index()
 
     return UserResource::collection($users);
 }
+
 
 public function show($id)
 {
@@ -55,29 +49,27 @@ public function show($id)
 
 public function update(UpdateUserRequest $request, $id)
 {
-    $user = User::findOrFail($id);
+ 
+    $user = User::withTrashed()->findOrFail($id); 
     $data = $request->validated();
 
-    // Only hash and update password if it was provided
     if ($request->filled('password')) {
-        $data['password'] = bcrypt($request->password);
-    } else {
+        $data['password'] = Hash::make($request->password); 
         unset($data['password']);
     }
 
     $user->update($data);
 
     return response()->json([
+        'status' => 'success', 
         'message' => 'User updated successfully',
         'data' => new UserResource($user)
     ]);
 }
+
 public function destroy($id)
 {
     $user = User::findOrFail($id);
-    
- 
-
     $user->delete(); // This performs the Soft Delete
 
     return response()->json([
@@ -95,7 +87,6 @@ public function restore($id)
     return response()->json(['message' => 'User restored successfully.', 'data' => new UserResource($user)]);
 }
 
-// FORCE DELETE: Permanently remove from DB
 public function forceDelete($id)
 {
     $user = User::withTrashed()->findOrFail($id);
