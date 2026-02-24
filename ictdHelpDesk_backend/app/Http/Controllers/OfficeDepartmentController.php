@@ -61,7 +61,7 @@ class OfficeDepartmentController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Office moved to trash successfully'
+            'message' => 'Office archived successfully'
         ]);
     }
 
@@ -74,6 +74,17 @@ class OfficeDepartmentController extends Controller
             'status' => 'success',
             'message' => 'Office restored successfully',
             'data'   => new OfficeResource($office)
+        ]);
+    }
+
+    public function force(Request $request, $id)
+    {
+        $office = OfficeDepartmentDivision::withTrashed()->findOrFail($id);
+        $office->forceDelete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Office permanently deleted successfully'
         ]);
     }
 }
