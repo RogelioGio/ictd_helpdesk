@@ -14,10 +14,12 @@ class User extends Authenticatable
 
     use HasApiTokens, Notifiable, HasFactory, SoftDeletes;
 
+    
     protected $fillable = [
         'employeeID',
         'firstName',
         'lastName',
+        'middleName',
         'email',
         'password',
         'username',

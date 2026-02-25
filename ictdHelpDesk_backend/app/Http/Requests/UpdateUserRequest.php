@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -11,24 +12,37 @@ class UpdateUserRequest extends FormRequest
         return true;
     }
 
+public function rules(): array
+{
     
-    public function rules(): array
-    {
+    $userId = $this->route('user') ?? $this->route('id');
 
-    $userId = $this->route('id');
-
-       return [
-            'employeeID' => 'required|string|unique:users,employeeID,' . $userId,
-            'firstName'  => 'required|string|max:255',
-            'lastName'   => 'required|string|max:255',
-            'username'   => 'required|string|unique:users,username,' . $userId,
-            'email'      => 'required|email|unique:users,email,' . $userId,
-            'password'   => 'nullable|string|min:8', // Optional on update
-            'designation' => 'nullable|string',
-            'office_department_division_id' => 'required|exists:office_department_divisions,id',
-            'account_role_id' => 'required|exists:account_roles,id',
-        ];
-
-    }
+    return [
+        'employeeID' => [
+            'sometimes', 
+            'integer', 
+            'digits_between:1,7', // Better than max:7 for an ID
+            Rule::unique('users', 'employeeID')->ignore($userId)
+        ],
+        'firstName' => 'sometimes|required|string|max:255',
+        'lastName'  => 'sometimes|required|string|max:255',
+        'email'     => [
+            'sometimes',
+            'required',
+            'email',
+            Rule::unique('users', 'email')->ignore($userId)
+        ],
+        'account_role_id' => [
+            'sometimes',
+            'required',
+            Rule::exists('accountroles', 'id')->whereNull('deleted_at'),
+        ],
+        'office_department_division_id' => [
+            'sometimes',
+            'required',
+            Rule::exists('office_department_division', 'id')->whereNull('deleted_at')
+        ],
+    ];
 }
 
+}
