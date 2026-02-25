@@ -1,4 +1,10 @@
+import { useAddTicketInput } from "@/contexts/AddTicketInputContext"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+
 const TicketForm = ({formik}) => {
+    const {activityOptions, activitySpecificationOptions} = useAddTicketInput(); 
+    console.log('activityOptions', activityOptions);
+
     return (
         <form onSubmit={formik.handleSubmit} className="space-y-2 p-4 -mx-4 max-h-[80vh] overflow-auto no-scrollbar" >
             <div className="flex flex-col space-y-4">
@@ -25,7 +31,36 @@ const TicketForm = ({formik}) => {
 
                                                 </div>
                                                 <div>
-                                                    <input
+                                                    {
+                                                        field.formikAccessor === 'activity' ? (
+                                                        <Select>
+                                                            <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5">
+                                                                <SelectValue placeholder={placeholder.activity} />
+                                                                <SelectContent>
+                                                                    {  activityOptions.length > 0 ?
+                                                                        activityOptions.map((option, index) => (
+                                                                        <SelectItem key={index} value={option}>{option}</SelectItem>)):
+                                                                        <SelectItem value="N/A">No options available</SelectItem>
+                                                                    }
+                                                                </SelectContent>
+                                                            </SelectTrigger>
+                                                        </Select>) :
+                                                        field.formikAccessor === 'activitySpecification' ? (
+                                                            <Select>
+                                                                <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5">
+                                                                    <SelectValue placeholder={placeholder.activitySpecification} />
+                                                                    <SelectContent>
+                                                                        {activitySpecificationOptions.length > 0 ?   
+                                                                            activitySpecificationOptions.map((option, index) => (
+                                                                                <SelectItem key={index} value={option}>{option}</SelectItem>
+                                                                            )) : (
+                                                                            <SelectItem value="N/A">No options available</SelectItem>
+                                                                        )}
+                                                                    </SelectContent>
+                                                                </SelectTrigger>
+                                                            </Select>
+                                                        ) :
+                                                        <input
                                                         type="text"
                                                         id={field.formikAccessor}
                                                         name={field.formikAccessor}
@@ -34,6 +69,8 @@ const TicketForm = ({formik}) => {
                                                         className="border border-gray-300 rounded-md px-3 py-2 w-full"
                                                         placeholder={placeholder[field.formikAccessor]}
                                                     />
+                                                    }
+                                                    
                                                 </div>
                                         </div>
                                 )

@@ -10,6 +10,7 @@ import { Separator } from "../ui/separator";
 import { Button } from "../ui/button";
 import { useFormik } from "formik";
 import TicketForm from "./TicketForm";
+import { AddTicketInputProvider } from "@/contexts/AddTicketInputContext";
 
 const AddTicket = () => {
     const formik = useFormik({
@@ -28,14 +29,16 @@ const AddTicket = () => {
                     Fill in the details below to open a new support ticket. Specify the activity type, and asset number to get started.
                 </DialogDescription>
             </DialogHeader>
-            <TicketForm formik={formik}/>
+            <AddTicketInputProvider>
+                <TicketForm formik={formik}/>
+            </AddTicketInputProvider>
             <DialogFooter>
                 <DialogClose>
                     <Button variant="outline" size="lg">
                         Cancel
                     </Button>
                 </DialogClose>
-                 <Button
+                <Button
                         variant="default"
                         size="lg"
                         className=""

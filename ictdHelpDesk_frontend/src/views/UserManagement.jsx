@@ -9,15 +9,38 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
 import DataTables from "@/components/UserManagement/TableContents";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import Adduser from "@/components/UserManagement/AddUser";
 import EditUser from "@/components/UserManagement/EditUser";
 import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordAlert";
 import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
+import axiosClient from "@/AxiosClient";
+import { set } from "date-fns";
 
 export default function UserManagement() {
-    const allUsers = sampleUsers; // will be replaced by api call to fetch users from the database
+    const [allUsers, setAllUsers] = useState(sampleUsers); 
+    const [loading, setLoading] = useState(false); 
+    
+    function fetchUsers() {
+            setLoading(true)
+        axiosClient.get('api/users')
+            .then(({data}) => {
+                setAllUsers(data.data);
+                console.log("Fetched users:", data.data);
+                setLoading(false);
+            })
+            .catch(error => {
+                console.error("Error fetching users:", error);
+                setLoading(false);
+            }).finally(() => {
+                setLoading(false);
+            });
+    }
+
+    useEffect(() => {
+        fetchUsers();
+    }, []);
     const admins = allUsers.filter(user => user.role === "Admin");
     const managers = allUsers.filter(user => user.role === "Manager");
     const officers = allUsers.filter(user => user.role === "Officer");
@@ -185,9 +208,9 @@ const columns = [
         id: "fullname",
         header: "Full Name",
         cell: ({ row }) => {
-            const { firstname, middlename, lastname } = row.original;
-            const middileInitials = middlename ? `${middlename.charAt(0)}.` : "";
-            return `${firstname} ${middileInitials} ${lastname}`;
+            const { firstName, middleName, lastName } = row.original;
+            const middleInitials = middleName ? `${middleName.charAt(0)}.` : "";
+            return `${firstName} ${middleInitials} ${lastName}`;
         }
     },
     {
