@@ -31,7 +31,10 @@ public function index(Request $request)
 
     return UserResource::collection($users)->additional([
         'success' => true, // Add this here!
-        'message' => $request->query('status') === 'archived' ? 'Deleted retrieved.' : 'Users retrieved.',
+        'message' => $request->query('status') === 'archived' ? 'Archived users retrieved.' : ' Users retrieved.',
+        'meta'    => [
+            'total' => $users->count(),
+        ]
     ]);
 }
 
@@ -48,8 +51,9 @@ public function show($id)
         $user = User::withTrashed()->findOrFail($id);
         $data = $request->validated();
 
-        if (!empty($data['password'])) {
+        if ($request->filled('password')) {
             $data['password'] = Hash::make($data['password']);
+
         } else {
             unset($data['password']);
         }

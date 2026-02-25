@@ -16,15 +16,66 @@ class AddUserRequest extends FormRequest
     {
         return [
             'employeeID' => 'required|string|unique:users,employeeID',
-            'firstName'  => 'required|string|max:255',
-            'lastName'   => 'required|string|max:255',
+             'firstName' => [
+                'required',
+                'string',
+                'min:3',
+                'max:75',
+                'regex:/^(?=.*[a-zA-Z])[a-zA-Z\s\-]+$/'
+            ],
+
+             'lastName' => [
+                'required',
+                'string',
+                'min:3',
+                'max:75',
+                'regex:/^(?=.*[a-zA-Z])[a-zA-Z\s\-]+$/'
+            ],
+
             'username'   => 'required|string|unique:users,username',
             'email'      => 'required|email|unique:users,email',
             'password'   => 'required|string|min:8',
-            'designation' => 'nullable|string',
+            'designation' => 'required|string',
             'office_department_division_id' => 'required|exists:office_department_division,id',
             'account_role_id' => 'required|exists:accountroles,id',
         ];
 
+    }
+    public function messages(): array
+    {
+        return [
+
+            // Min length
+            'firstName.min' => 'First name must be at least 3 characters.',
+            'lastName.min' => 'Last name must be at least 3 characters.',
+            'password.min' => 'Password must be at least 8 characters.',
+
+            // Regex
+            'firstName.regex' => 'Enter a valid first name.',
+            'lastName.regex' => 'Enter a valid last name.',
+
+            // Unique
+            'employeeID.unique' => 'This Employee ID already exists.',
+            'username.unique' => 'This username is already taken.',
+            'email.unique' => 'This email is already registered.',
+
+            // Exists
+            'office_department_division_id.exists' => 'Selected office department division is invalid.',
+            'account_role_id.exists' => 'Selected account role is invalid.',
+        ];
+    }
+    public function attributes(): array
+    {
+        return [
+            'employeeID' => 'employee ID',
+            'firstName' => 'first name',
+            'lastName' => 'last name',
+            'username' => 'username',
+            'email' => 'email address',
+            'password' => 'password',
+            'designation' => 'designation',
+            'office_department_division_id' => 'Office Department Division',
+            'account_role_id' => 'account role',
+        ];
     }
 }
