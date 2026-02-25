@@ -7,9 +7,9 @@ use App\Http\Controllers\UserController;
 
 
 Route::post('/login', [AuthController::class, 'login']);
-// Route::get('/user', function (Request $request) {
-//     return $request->user();
-// })->middleware('auth:sanctum');
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -19,8 +19,8 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 
- Route::apiResource('users', UserController::class);
- Route::post('users/{id}/restore', [UserController::class, 'restore']);
- Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
+Route::post('users/{id}/restore', [UserController::class, 'restore']);
+Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
+Route::apiResource('users', UserController::class);
 
 

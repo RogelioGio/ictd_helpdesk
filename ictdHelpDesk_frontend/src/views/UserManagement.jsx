@@ -14,17 +14,6 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import Adduser from "@/components/UserManagement/AddUser";
 import EditUser from "@/components/UserManagement/EditUser";
 import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordAlert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 
 export default function UserManagement() {
