@@ -31,14 +31,10 @@ public function index(Request $request)
 
     return UserResource::collection($users)->additional([
         'success' => true, // Add this here!
-<<<<<<< HEAD
         'message' => $request->query('status') === 'archived' ? 'Archived users retrieved.' : ' Users retrieved.',
         'meta'    => [
             'total' => $users->count(),
         ]
-=======
-        'message' => $request->query('status') === 'archived' ? 'Deleted retrieved.' : 'Users retrieved.',
->>>>>>> 2e660f4cb61894a43b345c2786b4229718c562b6
     ]);
 }
 

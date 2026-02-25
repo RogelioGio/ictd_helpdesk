@@ -361,35 +361,3 @@
   }
 ]
 
-
-Get::http://127.0.0.1:8000/api/users
-Output:
-[
-  {
-      "data": [
-          {
-              "id": 1,
-              "employeeID": "0000000",
-              "firstname": "",
-              "middlename": "",
-              "lastname": "",
-              "username": "",
-              "email": "example@email.com",
-              "designation": "SystemAdministator",
-              "Office_Department_Division": {
-                  "OfficeCode": "SYS",
-                  "name":"System Administration"
-              },
-              "role": "System Admin",
-          }
-      ],
-      "success": true,
-      "message": " Users retrieved.",
-      "meta": {
-          "total": 1
-      }
-  }
-]
-
-
-
