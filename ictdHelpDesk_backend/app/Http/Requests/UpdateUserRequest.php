@@ -18,11 +18,11 @@ public function rules(): array
 
     return [
         'employeeID'  => ['sometimes', 'string', Rule::unique('users')->ignore($userId)],
-        'firstName'   => 'sometimes|string|max:255',
-        'lastName'    => 'sometimes|string|max:255',
+        'firstName'   => 'sometimes|string|max:50',
+        'lastName'    => 'sometimes|string|max:50',
         'username'    => ['sometimes', 'string', Rule::unique('users')->ignore($userId)],
         'email'       => ['sometimes', 'email', Rule::unique('users')->ignore($userId)],
-        'password'    => 'nullable|string|min:8', 
+        'password'    => 'sometimes|nullable|string|min:8', 
         'designation' => 'nullable|string',
         'office_department_division_id' => 'sometimes|exists:office_department_division,id',
         'account_role_id'               => 'sometimes|exists:accountroles,id',
