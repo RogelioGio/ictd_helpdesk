@@ -391,24 +391,5 @@ Output:
   }
 ]
 
-POST::http://127.0.0.1:8000/api/users
-PATCH::http://127.0.0.1:8000/api/users
-BODY::CREATE USER
-{
-    "employeeID":"0000001`",
-    "firstName":"Arra",
-    "lastName":"Trajano",
-    "middleName":"",
-    "username":"Arrabela",
-    "email":"trajanoe@email.com",
-    "password":"password",
-    "designation":"Computer Programmer 7",
-    "office_department_division_id":16,
-    "account_role_id":2
-}
 
-DELETE::http://127.0.0.1:8000/api/users
-{
-    "success": true,
-    "message": ""
-}
+

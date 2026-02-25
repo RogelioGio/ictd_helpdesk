@@ -23,8 +23,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::get('users/archive', [UserController::class, 'archived']);
 
-// 2. Standard Resource (index, store, show, update, destroy)
-Route::apiResource('users', UserController::class);
 
 // 3. Action-based routes (using valid Laravel methods like post or delete)
 Route::post('users/{id}/restore', [UserController::class, 'restore']);
@@ -38,3 +36,7 @@ Route::post('departments/{id}/restore', [OfficeDepartmentController::class, 'res
 //ROLES
 Route::get('roles', [AccountRoleController::class, 'index']);
 Route::get('roles/{id}', [AccountRoleController::class, 'show']);
+
+
+// 2. Standard Resource (index, store, show, update, destroy)
+Route::apiResource('users', UserController::class);

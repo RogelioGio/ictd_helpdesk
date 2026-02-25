@@ -55,7 +55,7 @@ const AddUser = () => {
             className=""
             onClick={() => formik.handleSubmit()}
           >
-            Add User
+            Create User
           </Button>
         </DialogFooter>
       </DialogHeader>
