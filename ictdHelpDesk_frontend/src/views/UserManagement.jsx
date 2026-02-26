@@ -23,6 +23,8 @@ export default function UserManagement() {
     const [allUsers, setAllUsers] = useState([]); 
     const [loading, setLoading] = useState(false); 
     const [open, setOpen] = useState(false);
+    const [openEdit, setOpenEdit] = useState(false);
+   
 
     const columns = [
     {
@@ -122,14 +124,10 @@ export default function UserManagement() {
                             <EditUser user={user} fetchUser={fetchUsers} setOpen={setOpen}/>
                         </DialogContent>
                     </Dialog>
-                    <ResetingPasswordAlert user={user}/>
+                    <ResetingPasswordAlert user={user} fetchUser={fetchUsers} setOpen={setOpen}/>
 
                     <DropdownMenuSeparator />
-                    {/* <DropdownMenuItem variant="destructive">
-                        <Trash className="w-4 h-4" data-icon="inline-start"/>
-                        Delete
-                    </DropdownMenuItem> */}
-                    <DeleteUserAlert user={user}/>
+                    <DeleteUserAlert user={user} setOpen={setOpen} fetchUser={fetchUsers}/>
                 </DropdownMenuContent>
             </DropdownMenu>
             )

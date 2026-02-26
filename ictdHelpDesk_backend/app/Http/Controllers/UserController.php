@@ -100,7 +100,7 @@ public function restore($id)
 
 public function forceDelete($id)
 {
-   
+
     $user = User::withTrashed()->findOrFail($id);
 
 
@@ -117,6 +117,22 @@ public function forceDelete($id)
         'success' => true,
         'message' => 'User permanently deleted from the system.'
     ]);
+}
+
+public function resetPassword($id)
+{
+    $user = User::findOrFail($id);
+    $newPassword = 'LRA@123'; // You can generate a random password here if you prefer
+    $user->password = Hash::make($newPassword);
+    $user->save();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'User password has been reset.',
+        'new_password' => $newPassword
+    ]);
+
+
 }
 
 }

@@ -17,26 +17,27 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
     Route::post('/logout', [AuthController::class, 'logout']);
+
+
+
+
+    Route::post('users/{id}/restore', [UserController::class, 'restore']);
+    Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
+    Route::post('users/{id}/reset-password', [UserController::class, 'resetPassword']);
+    Route::get('users/archive', [UserController::class, 'archived']);
+    Route::apiResource('users', UserController::class);
+
+    
+    Route::apiResource('departments', OfficeDepartmentController::class);
+    Route::post('departments/{id}/restore', [OfficeDepartmentController::class, 'restore']);
+
+    Route::get('roles', [AccountRoleController::class, 'index']);
+    Route::get('roles/{id}', [AccountRoleController::class, 'show']);
 });
 
-//USERS
-
-Route::get('users/archive', [UserController::class, 'archived']);
 
 
-// 3. Action-based routes (using valid Laravel methods like post or delete)
+
+
+
 Route::post('users/{id}/restore', [UserController::class, 'restore']);
-Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
-
-//DEPARTMENTS
-Route::apiResource('departments', OfficeDepartmentController::class);
-Route::post('departments/{id}/restore', [OfficeDepartmentController::class, 'restore']);
-
-
-//ROLES
-Route::get('roles', [AccountRoleController::class, 'index']);
-Route::get('roles/{id}', [AccountRoleController::class, 'show']);
-
-
-// 2. Standard Resource (index, store, show, update, destroy)
-Route::apiResource('users', UserController::class);

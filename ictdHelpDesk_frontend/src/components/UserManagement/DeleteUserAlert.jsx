@@ -12,9 +12,34 @@ import {
 import { Button } from "@/components/ui/button"
 import { Key, Trash } from "lucide-react"
 import { DropdownMenuItem } from "../ui/dropdown-menu"
+import { useState } from "react"
+import { toast } from "sonner"
+import axiosClient from "@/AxiosClient"
+import { set } from "date-fns"
 
-const DeleteUserAlert = ({user}) => {
-        return (
+const DeleteUserAlert = ({user, setOpen, fetchUser}) => {
+    const [deleting, setDeleting] = useState(false);
+    
+    const handleDelete = () => {
+        if (deleting) return;
+        setDeleting(true);        
+        toast.promise(axiosClient.delete(`api/users/${user.id}`), {
+            loading: "Deleting user account...",
+            success: (data) => {
+                setDeleting(false);
+                fetchUser();
+                setOpen(false);
+                return "User account deleted successfully!";
+            },
+            error: (err) => {
+                setDeleting(false);
+                return err.response?.data?.message || "Failed to delete user account.";
+            }
+        });
+    }
+
+
+    return (
             <AlertDialog>
                 <AlertDialogTrigger asChild>
                     <DropdownMenuItem onSelect={(e) => e.preventDefault()} variant="destructive">
@@ -29,7 +54,7 @@ const DeleteUserAlert = ({user}) => {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction variant="destructive">Delete User</AlertDialogAction>
+                        <AlertDialogAction disabled={deleting} variant="destructive" onClick={handleDelete}>Delete User</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

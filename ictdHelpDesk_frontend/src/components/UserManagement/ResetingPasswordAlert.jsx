@@ -12,8 +12,30 @@ import {
 import { Button } from "@/components/ui/button"
 import { Key } from "lucide-react"
 import { DropdownMenuItem } from "../ui/dropdown-menu"
+import { useState } from "react"
+import { toast } from "sonner"
+import axiosClient from "@/AxiosClient"
 
-const ResetingPasswordAlert = ({user}) => {
+const ResetingPasswordAlert = ({user, setOpen, fetchUser}) => {
+    const [reseting, setReseting] = useState(false);
+    const handleReset = () => {
+        if (reseting) return;
+        setReseting(true);
+        // Implement the logic to reset the user's password here
+        toast.promise(axiosClient.post(`api/users/${user.id}/reset-password`), {
+            loading: "Resetting user password...",
+            success: (data) => {
+                setReseting(false);
+                setOpen(false);
+                fetchUser();
+                return "User password reset successfully!"},
+            error: (err) => {
+                setReseting(false);
+                return err.response?.data?.message || "Failed to reset user password.";
+            }
+        })
+    };
+
         return (
             <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -29,11 +51,10 @@ const ResetingPasswordAlert = ({user}) => {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction>Confirm</AlertDialogAction>
+                        <AlertDialogAction disabled={reseting} onClick={handleReset}>Confirm</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         )
-}
-
+    }
 export default ResetingPasswordAlert

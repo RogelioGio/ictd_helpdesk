@@ -198,7 +198,7 @@ const AdduserForm = ({formik}) => {
                                                             className="sr-only peer"
                                                             checked={formik.values.account_role_id === option.id}
                                                             onChange={(value) => formik.setFieldValue('account_role_id', parseInt(value.target.value))}/>
-                                                    <div className={option.checkedColor + "  border border-gray-300 rounded-md p-4 w-full h-full hover:cursor-pointer flex-1"}>
+                                                    <div className={option.checkedColor + "  border border-gray-300 rounded-md p-4 w-full h-full hover:cursor-pointer flex-1 hover:border-gray-500 peer-data-[state=checked]:border-blue-500 peer-data-[state=checked]:ring-2 peer-data-[state=checked]:ring-blue-500"}>
                                                         <div className="flex flex-row gap-2 items-center justify-center sm:justify-start"> 
                                                             <Icon className="h-5 w-5" size={20}/>
                                                             <p className="font-medium text-lg">{option.name}</p>
