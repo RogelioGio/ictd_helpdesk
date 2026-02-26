@@ -21,10 +21,10 @@ public function toArray($request): array
         'username'    => $this->username,
         'email'       => $this->email,
         'designation' => $this->designation,
-        'Office_Department_Division'=> [
-            'officeCode' => $this->office_department_division ? $this->office_department_division->officeCode : null,
+        'office_department_division' => [
+            'officeCode' => $this->office_department_division ? $this->office_department_division->officeCode : "N/A",
             'id' => $this->office_department_division_id,
-            'name' => $this->office_department_division ? $this->office_department_division->name : null,
+            'name' => $this->office_department_division ? $this->office_department_division->name : "N/A",
         ],
         'accountroles' => [
             'id' => $this->account_role_id,

@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, Trash, User, UserCog, Users, Wrench } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, Trash, User, UserCog, Users, UserStarIcon, Wrench } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
@@ -17,17 +17,132 @@ import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordA
 import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 import axiosClient from "@/AxiosClient";
 import { set } from "date-fns";
+import { AddUsersInputProvider } from "@/contexts/AddUsersInputContext";
 
 export default function UserManagement() {
-    const [allUsers, setAllUsers] = useState(sampleUsers); 
+    const [allUsers, setAllUsers] = useState([]); 
     const [loading, setLoading] = useState(false); 
-    
+    const [open, setOpen] = useState(false);
+
+    const columns = [
+    {
+        id:"select",
+        header : ({ table }) => (
+            <div className="flex items-center justify-center">
+                <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} />
+            </div>
+        ),
+        cell: ({ row }) => (
+            <div className="flex items-center justify-center">
+                <Checkbox
+                    checked={row.getIsSelected()}
+                    onCheckedChange={(value) => row.toggleSelected(!!value)}
+                />
+            </div>
+        )
+    },
+    {
+        accessorKey: "employeeID",
+        header: "Employee ID",
+    },
+    {
+        id: "fullname",
+        header: "Full Name",
+        cell: ({ row }) => {
+            const { firstName, middleName, lastName } = row.original;
+            const middleInitials = middleName ? `${middleName.charAt(0)}.` : "";
+            return `${firstName} ${middleInitials} ${lastName}`;
+        }
+    },
+    {
+        accessorKey: "email",
+        header: "Email",
+    },
+    {
+        accessorKey: "username",
+        header: "Username",
+    },
+    {
+        accessorKey: "designation",
+        header: "Designation",
+    },
+    {
+        accessorKey: "office/department/division",
+        header: "Office/Department/Division",
+        cell: ({ row }) => {
+            const officeDeptDiv = row.original["office_department_division"];
+            return officeDeptDiv ? `${officeDeptDiv.name}` : "N/A";
+        }
+    },
+    {
+        accessorKey: "accountroles",
+        header: "Role",
+        cell: ({ row }) => {
+            const role = row.original.accountroles;
+            const badgeColor = {
+                3: "bg-purple-100 text-purple-800",
+                4: "bg-blue-100 text-blue-800",
+                5: "bg-green-100 text-green-800",
+                6: "bg-yellow-100 text-yellow-800",
+            }
+            return (
+                <Badge variant="outline" className={badgeColor[role.id] || "bg-gray-100 text-gray-800"}>
+                    {
+                        role.id === 3 ? <MonitorCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
+                        role.id === 6 ? <User className="w-4 h-4 mr-2" data-icon="inline-start"/> :
+                        role.id === 4 ? <Users className="w-4 h-4 mr-2" data-icon="inline-start"/> :
+                        role.id === 5 ? <Wrench className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
+                        <UserStarIcon className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                    }
+                    {role.name}
+                </Badge>
+            )
+        }
+    },
+    {
+        id: "actions",
+        cell: ({ row }) => {
+            const user = row.original;
+            return (
+                <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
+                        <EllipsisVertical/>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                <Pencil className="w-4 h-4" data-icon="inline-start"/>
+                                Edit
+                            </DropdownMenuItem>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-5xl">
+                            <EditUser user={user} fetchUser={fetchUsers} setOpen={setOpen}/>
+                        </DialogContent>
+                    </Dialog>
+                    <ResetingPasswordAlert user={user}/>
+
+                    <DropdownMenuSeparator />
+                    {/* <DropdownMenuItem variant="destructive">
+                        <Trash className="w-4 h-4" data-icon="inline-start"/>
+                        Delete
+                    </DropdownMenuItem> */}
+                    <DeleteUserAlert user={user}/>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            )
+        }
+    }
+]
+
+
     function fetchUsers() {
             setLoading(true)
         axiosClient.get('api/users')
             .then(({data}) => {
                 setAllUsers(data.data);
-                console.log("Fetched users:", data.data);
                 setLoading(false);
             })
             .catch(error => {
@@ -37,14 +152,14 @@ export default function UserManagement() {
                 setLoading(false);
             });
     }
-
+    
     useEffect(() => {
         fetchUsers();
     }, []);
-    const admins = allUsers.filter(user => user.role === "Admin");
-    const managers = allUsers.filter(user => user.role === "Manager");
-    const officers = allUsers.filter(user => user.role === "Officer");
-    const users = allUsers.filter(user => user.role === "User");
+    const administrator = allUsers.filter(user => user.accountroles.name === "Administrator");
+    const managers = allUsers.filter(user => user.accountroles.name === "Manager");
+    const officers = allUsers.filter(user => user.accountroles.name === "Officer");
+    const users = allUsers.filter(user => user.accountroles.name === "User");
 
     const [visibleColumns, setVisibleColumns] = useState({})
 
@@ -57,6 +172,7 @@ export default function UserManagement() {
     })
 
     return (
+        <AddUsersInputProvider>
         <div className="flex flex-1 flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
@@ -102,7 +218,7 @@ export default function UserManagement() {
                                         All Users</TabsTrigger>
                                     <TabsTrigger value="admins" className="hover:cursor-pointer">
                                         <MonitorCog className="w-4 h-4" data-icon="inline-start"/>
-                                        Admins</TabsTrigger>
+                                        Administrator</TabsTrigger>
                                     <TabsTrigger value="managers" className="hover:cursor-pointer">
                                         <Users className="w-4 h-4" data-icon="inline-start"/>
                                         Managers</TabsTrigger>
@@ -142,15 +258,15 @@ export default function UserManagement() {
                                     </DropdownMenu>
                                 </div>
                             </div>
-                            <Dialog>
-                                <DialogTrigger>
+                            <Dialog open={open} onOpenChange={setOpen}>
+                                <DialogTrigger asChild>
                                         <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
                                             <Plus className="w-4 h-4" />
                                             <span className="hidden @4xl/main:inline">Add User</span>
                                         </Button>
                                 </DialogTrigger>
                                 <DialogContent className="sm:max-w-5xl">
-                                    <Adduser/>
+                                        <Adduser setOpen={setOpen} fetchUsers={fetchUsers} />
                                 </DialogContent>
                             </Dialog>
                         </div>
@@ -160,21 +276,22 @@ export default function UserManagement() {
                             <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} />
                         </TabsContent>
                         <TabsContent value="admins" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            <DataTables data={admins} columns={columns} columnVisibility={visibleColumns} />
+                            <DataTables data={administrator} columns={columns} columnVisibility={visibleColumns} />
                         </TabsContent>
                         <TabsContent value="managers" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            <DataTables data={managers} columns={columns} columnVisibility={visibleColumns} />
+                            {/* <DataTables data={managers} columns={columns} columnVisibility={visibleColumns} /> */}
                         </TabsContent>
                         <TabsContent value="officers" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            <DataTables data={officers} columns={columns} columnVisibility={visibleColumns} />
+                            {/* <DataTables data={officers} columns={columns} columnVisibility={visibleColumns} /> */}
                         </TabsContent>
                         <TabsContent value="users" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            <DataTables data={users} columns={columns} columnVisibility={visibleColumns} />
+                            {/* <DataTables data={users} columns={columns} columnVisibility={visibleColumns} /> */}
                         </TabsContent>
                     </Tabs>
                 </div>
             </div>
         </div>
+        </AddUsersInputProvider>
     )
 }
 
@@ -183,110 +300,3 @@ export default function UserManagement() {
 
 
 // Defines the ui header and tables looks like
-const columns = [
-    {
-        id:"select",
-        header : ({ table }) => (
-            <div className="flex items-center justify-center">
-                <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} />
-            </div>
-        ),
-        cell: ({ row }) => (
-            <div className="flex items-center justify-center">
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    onCheckedChange={(value) => row.toggleSelected(!!value)}
-                />
-            </div>
-        )
-    },
-    {
-        accessorKey: "employeeID",
-        header: "Employee ID",
-    },
-    {
-        id: "fullname",
-        header: "Full Name",
-        cell: ({ row }) => {
-            const { firstName, middleName, lastName } = row.original;
-            const middleInitials = middleName ? `${middleName.charAt(0)}.` : "";
-            return `${firstName} ${middleInitials} ${lastName}`;
-        }
-    },
-    {
-        accessorKey: "email",
-        header: "Email",
-    },
-    {
-        accessorKey: "username",
-        header: "Username",
-    },
-    {
-        accessorKey: "designation",
-        header: "Designation",
-    },
-    {
-        accessorKey: "office_department_division",
-        header: "Office/Department/Division",
-    },
-    {
-        accessorKey: "role",
-        header: "Role",
-        cell: ({ row }) => {
-            const role = row.original.role;
-            const badgeColor = {
-                Admin: "bg-purple-100 text-purple-800",
-                Manager: "bg-blue-100 text-blue-800",
-                Officer: "bg-green-100 text-green-800",
-                User: "bg-yellow-100 text-yellow-800",
-            }
-            return (
-                <Badge variant="outline" className={badgeColor[role] || "bg-gray-100 text-gray-800"}>
-                    {
-                        role === "Admin" ? <MonitorCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
-                        role === "User" ? <User className="w-4 h-4 mr-2" data-icon="inline-start"/> :
-                        role === "Manager" ? <Users className="w-4 h-4 mr-2" data-icon="inline-start"/> :
-                        role === "Officer" ? <Wrench className="w-4 h-4 mr-2" data-icon="inline-start"/> : null
-                    }
-                    {role}
-                </Badge>
-            )
-        }
-    },
-    {
-        id: "actions",
-        cell: ({ row }) => {
-            const user = row.original;
-            return (
-                <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
-                        <EllipsisVertical/>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                <Pencil className="w-4 h-4" data-icon="inline-start"/>
-                                Edit
-                            </DropdownMenuItem>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-5xl">
-                            <EditUser user={user}/>
-                        </DialogContent>
-                    </Dialog>
-                    <ResetingPasswordAlert user={user}/>
-
-                    <DropdownMenuSeparator />
-                    {/* <DropdownMenuItem variant="destructive">
-                        <Trash className="w-4 h-4" data-icon="inline-start"/>
-                        Delete
-                    </DropdownMenuItem> */}
-                    <DeleteUserAlert user={user}/>
-                </DropdownMenuContent>
-            </DropdownMenu>
-            )
-        }
-    }
-]

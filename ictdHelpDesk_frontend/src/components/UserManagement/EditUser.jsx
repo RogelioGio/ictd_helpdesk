@@ -3,25 +3,46 @@ import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle
 import { useFormik } from "formik"
 import EditUserForm from "./EditUserForm"
 import { Button } from "../ui/button"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
+import axiosClient from "@/AxiosClient"
 
-const EditUser = ({user}) => {
+const EditUser = ({user, fetchUser, setOpen}) => {
+    const [submitting, setSubmitting] = useState(false);
     const formik = useFormik({
         initialValues: {
             employeeID: user.employeeID || "",
-            firstname: user.firstname || "",
-            middlename:user.middlename || "",
-            lastname: user.lastname || "",
+            firstName: user.firstName || "",
+            middleName:user.middleName || "",
+            lastName: user.lastName || "",
             username: user.username || "",
             email: user.email || "",
             designation: user.designation || "",
-            office_department_division: user.office_department_division || "",
-            role: user.role || "",
+            office_department_division_id: user.office_department_division.id || "",
+            account_role_id: user.accountroles.id || "",
         },
         onSubmit: (values) => {
-            console.log(values)
+            if (submitting) return;
+            setSubmitting(true);
+            toast.promise(
+            axiosClient.patch(`/api/users/${user.id}`, values),
+            {
+            loading: "Updating user...",
+            success: () => {
+                setSubmitting(false);
+                setOpen(false);
+                fetchUser();
+                return "User updated successfully!";
+            },
+            error: (err) => {
+                setSubmitting(false);
+                return err.response?.data?.message || "Failed to update user.";
+            }
+            }
+        )
         }
     })
+    
 
     return (
         <>
@@ -39,7 +60,12 @@ const EditUser = ({user}) => {
                     <DialogClose>
                         <Button variant="outline" size="lg">Cancel</Button>
                     </DialogClose>
-                    <Button variant="default" size="lg" className="" onClick={() => formik.handleSubmit()}>Edit User</Button>
+                    <Button   
+                        disabled={submitting}
+                        type="submit"
+                        variant="default"
+                        size="lg"
+                        className="" onClick={() => formik.handleSubmit()}>Edit User</Button>
             </DialogFooter>
 
         </>
