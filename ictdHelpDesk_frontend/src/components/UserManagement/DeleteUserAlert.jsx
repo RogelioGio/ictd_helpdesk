@@ -17,7 +17,7 @@ import { toast } from "sonner"
 import axiosClient from "@/AxiosClient"
 import { set } from "date-fns"
 
-const DeleteUserAlert = ({user, setOpen, fetchUser}) => {
+const DeleteUserAlert = ({user, setOpen, fetchUser, open}) => {
     const [deleting, setDeleting] = useState(false);
     
     const handleDelete = () => {
@@ -40,17 +40,11 @@ const DeleteUserAlert = ({user, setOpen, fetchUser}) => {
 
 
     return (
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} variant="destructive">
-                        <Trash className="w-4 h-4" data-icon="inline-start"/>
-                        Delete
-                    </DropdownMenuItem>
-                </AlertDialogTrigger>
+            <AlertDialog open={open} onOpenChange={setOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Confirming Delete User "{user.username}" ?</AlertDialogTitle>
-                        <AlertDialogDescription>This will permanently delete the user account of "{user.username}". This action cannot be undone.</AlertDialogDescription>
+                        <AlertDialogTitle>Confirming Delete User "{user?.username}" ?</AlertDialogTitle>
+                        <AlertDialogDescription>This will permanently delete the user account of "{user?.username}". This action cannot be undone.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>

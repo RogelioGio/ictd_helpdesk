@@ -5,8 +5,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Button } from "../ui/button"
 import { Users, User, MonitorCog, Wrench } from "lucide-react"
 import { useAddUsersInput } from "@/contexts/AddUsersInputContext"
-import { memo, useCallback } from "react"
+import { memo, useCallback, useEffect, useState } from "react"
 import { Form } from "react-router-dom"
+import axiosClient from "@/AxiosClient"
 
 const formSections = {
     "UserInformation": [
@@ -97,7 +98,7 @@ const FormInputs = memo(({label, name, value, onChange, placeholder, required}) 
 FormInputs.displayName = "FormInputs";
 
 
-const SelectInput = memo(({label, name, value, onChange, placeholder, required, options}) => {
+const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading}) => {
     return (
         <div className="w-full font-google flex flex-col gap-1">
             <div className="flex justify-between">
@@ -106,7 +107,7 @@ const SelectInput = memo(({label, name, value, onChange, placeholder, required, 
                     required && <p className="text-xs">Required</p>
                 }
             </div>
-            <Select value={value} onValueChange={onChange}>
+            <Select value={value} onValueChange={onChange} disabled={loading}>
                 <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5 text-base">
                     <SelectValue placeholder={placeholder || "Select Office/Department/Division"} />
                 </SelectTrigger>
@@ -123,7 +124,18 @@ const SelectInput = memo(({label, name, value, onChange, placeholder, required, 
 })
 
 const AdduserForm = ({formik}) => {
-    const { officeDepartmentDivisionOptions } = useAddUsersInput();
+    const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
+    
+    useEffect(() => {
+        axiosClient.get("/api/departments")
+        .then((response) => {
+            setOfficeDepartmentDivisionOptions(response.data.data);
+        })
+        .catch((error) => {
+            console.error("Error fetching office/department/division options:", error);
+        });
+    },[])
+
 
     const handleSelectChange = useCallback((value) => {
         formik.setFieldValue("office_department_division_id", parseInt(value, 10));

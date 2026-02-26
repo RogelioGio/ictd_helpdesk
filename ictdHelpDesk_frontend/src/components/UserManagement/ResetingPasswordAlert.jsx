@@ -16,7 +16,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import axiosClient from "@/AxiosClient"
 
-const ResetingPasswordAlert = ({user, setOpen, fetchUser}) => {
+const ResetingPasswordAlert = ({user, open, setOpen, fetchUser}) => {
     const [reseting, setReseting] = useState(false);
     const handleReset = () => {
         if (reseting) return;
@@ -37,17 +37,11 @@ const ResetingPasswordAlert = ({user, setOpen, fetchUser}) => {
     };
 
         return (
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        <Key className="w-4 h-4" />
-                        Reset Password
-                    </DropdownMenuItem>
-                </AlertDialogTrigger>
+            <AlertDialog open={open} onOpenChange={setOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Confirming Reset Password for "{user.username}" ?</AlertDialogTitle>
-                        <AlertDialogDescription>This will invalidate the current password and set a default password for the given account of " {user.username} ". only the user can change it after logging in.</AlertDialogDescription>
+                        <AlertDialogTitle>Confirming Reset Password for "{user?.username}" ?</AlertDialogTitle>
+                        <AlertDialogDescription>This will invalidate the current password and set a default password for the given account of " {user?.username} ". only the user can change it after logging in.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>

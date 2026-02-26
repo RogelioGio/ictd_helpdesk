@@ -1,6 +1,5 @@
 import { createContext, useContext, useState } from "react";
 
-
 const AuthContext = createContext({
     user: null,
     setUser: () => {}

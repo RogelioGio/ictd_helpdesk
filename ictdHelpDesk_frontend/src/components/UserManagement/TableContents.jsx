@@ -7,9 +7,10 @@ import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, 
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis, EllipsisVertical, Key, Pencil, Plus, Shield, Trash, User, UserCog, Users } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "../ui/skeleton";
 
 
-const DataTables = ({ data, columns, columnVisibility }) => {
+const DataTables = ({ data, columns, columnVisibility, isLoading = true }) => {
     const table = useReactTable({
         data,
         columns,
@@ -47,6 +48,31 @@ const DataTables = ({ data, columns, columnVisibility }) => {
                     </TableHeader>
                     <TableBody>
                         {
+                            isLoading ? (
+                                Array.from({ length: 5 }).map((_, i) => (
+                                    <TableRow key={`skeleton-${i}`}>
+                                        {table.getVisibleLeafColumns().map((column) => {
+                                        const hasAccessor = !!(column.columnDef.accessorKey || column.columnDef.accessorFn);
+                                        const isNamedDataColumn = ["fullname", "office/department/division"].includes(column.id);
+                                        const isDataColumn = (hasAccessor || isNamedDataColumn) && 
+                                                            column.id !== "select" && 
+                                                            column.id !== "actions";
+
+                                        return (
+                                            <TableCell key={column.id}>
+                                            {isDataColumn ? (
+                                                <Skeleton className="h-6 w-full rounded-md" />
+                                            ) : (
+                                                <div className="flex items-center justify-center">
+                                                <div className="size-4 rounded bg-transparent" />
+                                                </div>
+                                            )}
+                                            </TableCell>
+                                        );
+                                        })}
+                                    </TableRow>
+                                    ))
+                            ) : 
                             table.getRowModel().rows.length ? 
                             table.getRowModel().rows.map((row) => (
                                 <TableRow key={row.id}>
@@ -58,7 +84,8 @@ const DataTables = ({ data, columns, columnVisibility }) => {
                                         ))
                                     }
                                 </TableRow>
-                            )) : null
+                            )) : 
+                            null
                         }
                     </TableBody>
                 </Table>

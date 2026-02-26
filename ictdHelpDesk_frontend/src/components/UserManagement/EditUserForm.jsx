@@ -4,8 +4,9 @@ import { useFormik } from "formik"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { Button } from "../ui/button"
 import { Users, User, MonitorCog, Wrench } from "lucide-react"
-import { memo, useCallback } from "react"
+import { memo, useCallback, useEffect, useState } from "react"
 import { useAddUsersInput } from "@/contexts/AddUsersInputContext"
+import axiosClient from "@/AxiosClient"
 
 
 const formSections = {
@@ -91,7 +92,7 @@ const FormInputs = memo(({label, name, value, onChange, placeholder, required}) 
 })
 FormInputs.displayName = "FormInputs";
 
-const SelectInput = memo(({label, name, value, onChange, placeholder, required, options}) => {
+const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading}) => {
     return (
         <div className="w-full font-google flex flex-col gap-1">
             <div className="flex justify-between">
@@ -100,9 +101,9 @@ const SelectInput = memo(({label, name, value, onChange, placeholder, required, 
                     required && <p className="text-xs">Required</p>
                 }
             </div>
-            <Select value={value} onValueChange={onChange}>
+            <Select value={value} onValueChange={onChange} disabled={loading}>
                 <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5 text-base">
-                    <SelectValue placeholder={placeholder || "Select Office/Department/Division"} />
+                    <SelectValue placeholder={loading ? "Loading..." : placeholder} />
                 </SelectTrigger>
                 <SelectContent>
                     {
@@ -119,8 +120,21 @@ SelectInput.displayName = "SelectInput";
 
 
 const EditUserForm = ({ formik }) => {
-    const { officeDepartmentDivisionOptions } = useAddUsersInput();
-   
+    const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
+    const [loading, setLoading] = useState(false);
+    
+    useEffect(() => {
+        setLoading(true);
+        axiosClient.get("/api/departments")
+        .then((response) => {
+            setOfficeDepartmentDivisionOptions(response.data.data);
+            setLoading(false);
+        })
+        .catch((error) => {
+            console.error("Error fetching office/department/division options:", error);
+            setLoading(false);
+        });
+    },[])
     
     const handleSelectChange = useCallback((value) => {
             formik.setFieldValue("office_department_division_id", parseInt(value, 10));
@@ -169,7 +183,8 @@ const EditUserForm = ({ formik }) => {
                                     onChange={handleSelectChange} 
                                     placeholder="Select Office/Department/Division" 
                                     required={true} 
-                                    options={officeDepartmentDivisionOptions} />
+                                    options={officeDepartmentDivisionOptions} 
+                                    loading={loading} />
                                 <FormInputs label="Designation" name="designation" value={formik.values.designation} onChange={formik.handleChange} required={true} placeholder="Enter Designation" />
                                 <div className="w-full font-google flex flex-col gap-1">
                                     <div className="flex justify-between">

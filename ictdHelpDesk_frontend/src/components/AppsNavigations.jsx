@@ -91,14 +91,13 @@ const NavigationGroups = ({items}) => {
                                 <NavLink to={item.url}>
                                     {
                                         ({isActive}) => (
-                                            <SidebarMenuButton tooltip={item.title} isActive={isActive} onClick={() => handleTabClick(item)} 
+                                            <SidebarMenuButton tooltip={item.title} isActive={isActive}
                                                 className="transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200 data-[active=true]:font-medium">
                                                 {item.icon}
                                                 <span className="ml-2">{item.title}</span>
                                             </SidebarMenuButton>
                                         )
                                     }
-                                    {/*  */}
                                 </NavLink>
                             </SidebarMenuItem>
                         ))

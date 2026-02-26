@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
 import DataTables from "@/components/UserManagement/TableContents";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import Adduser from "@/components/UserManagement/AddUser";
 import EditUser from "@/components/UserManagement/EditUser";
@@ -24,9 +24,17 @@ export default function UserManagement() {
     const [loading, setLoading] = useState(false); 
     const [open, setOpen] = useState(false);
     const [openEdit, setOpenEdit] = useState(false);
-   
+    const [openDelete, setOpenDelete] = useState(false);
+    const [openResetPassword, setOpenResetPassword] = useState(false);
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [activeRoleFilter, setActiveRoleFilter] = useState("all-user");
 
-    const columns = [
+    const filterRoles = useMemo(() => {
+        if(activeRoleFilter === "all-user") return allUsers;
+        return allUsers.filter((user) => user.accountroles.id === parseInt(activeRoleFilter));
+    },[activeRoleFilter, allUsers])
+
+     const columns = useMemo(() => [
     {
         id:"select",
         header : ({ table }) => (
@@ -113,51 +121,53 @@ export default function UserManagement() {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                <Pencil className="w-4 h-4" data-icon="inline-start"/>
-                                Edit
-                            </DropdownMenuItem>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-5xl">
-                            <EditUser user={user} fetchUser={fetchUsers} setOpen={setOpen}/>
-                        </DialogContent>
-                    </Dialog>
-                    <ResetingPasswordAlert user={user} fetchUser={fetchUsers} setOpen={setOpen}/>
-
+                    <DropdownMenuItem onSelect={() => {
+                        setSelectedUser(user);
+                        setOpenEdit(true);
+                    }}>
+                        <Pencil className="w-4 h-4" data-icon="inline-start"/>
+                        Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => {
+                        setSelectedUser(user);
+                        setOpenResetPassword(true);
+                    }}>
+                        <Key className="w-4 h-4" data-icon="inline-start"/>
+                        Reset Password
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DeleteUserAlert user={user} setOpen={setOpen} fetchUser={fetchUsers}/>
+                    
+                    <DropdownMenuItem variant="destructive" onSelect={() => {
+                        setSelectedUser(user);
+                        setOpenDelete(true);
+                    }}>
+                        <Trash className="w-4 h-4" data-icon="inline-start"/>
+                        Delete
+                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             )
         }
     }
-]
-
+], [])
 
     function fetchUsers() {
-            setLoading(true)
-        axiosClient.get('api/users')
-            .then(({data}) => {
-                setAllUsers(data.data);
-                setLoading(false);
-            })
-            .catch(error => {
-                console.error("Error fetching users:", error);
-                setLoading(false);
-            }).finally(() => {
-                setLoading(false);
-            });
+                setLoading(true)
+            axiosClient.get('api/users')
+                .then(({data}) => {
+                    setAllUsers(data.data);
+                    setLoading(false);
+                })
+                .catch(error => {
+                    console.error("Error fetching users:", error);
+                    setLoading(false);
+                }).finally(() => {
+                    setLoading(false);
+                });
     }
-    
     useEffect(() => {
         fetchUsers();
     }, []);
-    const administrator = allUsers.filter(user => user.accountroles.name === "Administrator");
-    const managers = allUsers.filter(user => user.accountroles.name === "Manager");
-    const officers = allUsers.filter(user => user.accountroles.name === "Officer");
-    const users = allUsers.filter(user => user.accountroles.name === "User");
 
     const [visibleColumns, setVisibleColumns] = useState({})
 
@@ -169,21 +179,24 @@ export default function UserManagement() {
         onColumnVisibilityChange: setVisibleColumns
     })
 
+
+
+
+
     return (
-        <AddUsersInputProvider>
         <div className="flex flex-1 flex-col">
-            <div className="@container/main flex flex-1 flex-col gap-2">
-                <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
-                    <Tabs 
-                        defaultValue="all-users" 
-                        className="w-full flex-col justify-start gap-6 flex-1">
-                        
-                        <div className="flex items-center justify-between px-4 lg:px-6">
-                            <div className="flex flex-row gap-2">
-                                <label htmlFor="view-selector" className="sr-only">
+                <div className="@container/main flex flex-1 flex-col gap-2">
+                    <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
+                        <Tabs 
+                        defaultValue="all-user" 
+                        className="w-full flex-col justify-start gap-6 flex-1"
+                        onValueChange={(value) => setActiveRoleFilter(value)}>
+                            <div className="flex items-center justify-between px-4 lg:px-6">
+                                <div className="flex flex-row gap-2">
+                                        <label htmlFor="view-selector" className="sr-only">
                                     User Types
                                 </label>
-                                <Select defaultValue="all-users">
+                                <Select defaultValue="all-users" onValueChange={(value) => setActiveRoleFilter(value)}>
                                     <SelectTrigger className="flex w-fit @4xl/main:hidden"
                                         size="sm"
                                         id="view-selector"
@@ -191,69 +204,69 @@ export default function UserManagement() {
                                         <SelectValue placeholder="Select User Type" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all-users">
+                                        <SelectItem value="all-user">
                                             <Users className="w-4 h-4" data-icon="inline-start"/>
                                             All Users
                                         </SelectItem>
-                                        <SelectItem value="admins">
+                                        <SelectItem value="3">
                                             <UserCog className="w-4 h-4" data-icon="inline-start"/>
                                             Admins
                                         </SelectItem>
-                                        <SelectItem value="managers">
+                                        <SelectItem value="4">
                                             <Users className="w-4 h-4" data-icon="inline-start"/>
                                             Managers</SelectItem>
-                                        <SelectItem value="officers">
+                                        <SelectItem value="5">
                                             <Shield className="w-4 h-4" data-icon="inline-start"/>
                                             Officers</SelectItem>
-                                        <SelectItem value="users">
+                                        <SelectItem value="6">
                                             <User className="w-4 h-4" data-icon="inline-start"/>
                                             Users</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
-                                    <TabsTrigger value="all-users" className="hover:cursor-pointer">
+                                    <TabsTrigger value="all-user" className="hover:cursor-pointer">
                                         <Contact className="w-4 h-4" data-icon="inline-start"/>
                                         All Users</TabsTrigger>
-                                    <TabsTrigger value="admins" className="hover:cursor-pointer">
+                                    <TabsTrigger value="3" className="hover:cursor-pointer">
                                         <MonitorCog className="w-4 h-4" data-icon="inline-start"/>
                                         Administrator</TabsTrigger>
-                                    <TabsTrigger value="managers" className="hover:cursor-pointer">
+                                    <TabsTrigger value="4" className="hover:cursor-pointer">
                                         <Users className="w-4 h-4" data-icon="inline-start"/>
                                         Managers</TabsTrigger>
-                                    <TabsTrigger value="officers" className="hover:cursor-pointer">
+                                    <TabsTrigger value="5" className="hover:cursor-pointer">
                                         <Wrench className="w-4 h-4" data-icon="inline-start"/>
                                         Officers</TabsTrigger>
-                                    <TabsTrigger value="users" className="hover:cursor-pointer">
+                                    <TabsTrigger value="6" className="hover:cursor-pointer">
                                         <User className="w-4 h-4" data-icon="inline-start"/>
                                         Users</TabsTrigger>
                                 </TabsList>
                                 <div className="flex items-center gap-2">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="outline">
-                                                <span className="hidden lg:inline">Toggle Columns</span>
-                                                <span className="inline lg:hidden">Table</span>
-                                                <ChevronDown className="size-4 ml-1"/>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="w-auto min-w-40 p-2">
-                                            {
-                                table.getAllColumns().filter((col) => typeof col.accessorFn !== "undefined" && col.getCanHide()).map((col) => {
-                                    return (
-                                        <DropdownMenuCheckboxItem 
-                                            key={col.id} 
-                                            className="capitalize" 
-                                            checked={col.getIsVisible()}
-                                            onCheckedChange={(checked) => {
-                                                col.toggleVisibility(!!checked);
-                                            }}>
-                                                {col.columnDef.header}   
-                                        </DropdownMenuCheckboxItem>
-                                    )
-                                })
-                            }
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="outline">
+                                                    <span className="hidden lg:inline">Toggle Columns</span>
+                                                    <span className="inline lg:hidden">Table</span>
+                                                    <ChevronDown className="size-4 ml-1"/>
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-auto min-w-40 p-2">
+                                                {
+                                                    table.getAllColumns().filter((col) => typeof col.accessorFn !== "undefined" && col.getCanHide()).map((col) => {
+                                                    return (
+                                                            <DropdownMenuCheckboxItem 
+                                                                key={col.id} 
+                                                                className="capitalize" 
+                                                                checked={col.getIsVisible()}
+                                                                onCheckedChange={(checked) => {
+                                                                    col.toggleVisibility(!!checked);
+                                                                }}>
+                                                                    {col.columnDef.header}   
+                                                            </DropdownMenuCheckboxItem>
+                                                        )
+                                                    })
+                                                }
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                 </div>
                             </div>
                             <Dialog open={open} onOpenChange={setOpen}>
@@ -267,34 +280,22 @@ export default function UserManagement() {
                                         <Adduser setOpen={setOpen} fetchUsers={fetchUsers} />
                                 </DialogContent>
                             </Dialog>
-                        </div>
 
-                        {/* Actual Content */}
-                        <TabsContent value="all-users" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} />
+                        </div>
+                        <TabsContent value={activeRoleFilter} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                            <DataTables data={filterRoles} columns={columns} columnVisibility={visibleColumns} isLoading={loading} />
                         </TabsContent>
-                        <TabsContent value="admins" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            <DataTables data={administrator} columns={columns} columnVisibility={visibleColumns} />
-                        </TabsContent>
-                        <TabsContent value="managers" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            {/* <DataTables data={managers} columns={columns} columnVisibility={visibleColumns} /> */}
-                        </TabsContent>
-                        <TabsContent value="officers" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            {/* <DataTables data={officers} columns={columns} columnVisibility={visibleColumns} /> */}
-                        </TabsContent>
-                        <TabsContent value="users" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                            {/* <DataTables data={users} columns={columns} columnVisibility={visibleColumns} /> */}
-                        </TabsContent>
-                    </Tabs>
+
+                        </Tabs>    
+                    </div>
                 </div>
-            </div>
+
+
+            <EditUser fetchUser={fetchUsers} open={openEdit} setOpen={setOpenEdit} user={selectedUser} />
+            <ResetingPasswordAlert user={selectedUser} fetchUser={fetchUsers} open={openResetPassword} setOpen={setOpenResetPassword}/>
+            <DeleteUserAlert user={selectedUser} setOpen={setOpenDelete} fetchUser={fetchUsers} open={openDelete}/>
+            
         </div>
-        </AddUsersInputProvider>
-    )
+    );
 }
 
-
-
-
-
-// Defines the ui header and tables looks like

@@ -11,14 +11,18 @@ import AdduserForm from "./AddUserForm";
 import { Button } from "../ui/button";
 import { useFormik } from "formik";
 import { useAddUsersInput } from "@/contexts/AddUsersInputContext";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { set } from "date-fns";
 
 const AddUser = ({ setOpen, fetchUsers}) => {
   const [submitting, setSubmitting] = useState(false);
+  
+
+
   const formik = useFormik({
+    enableReinitialize: true,
     initialValues: {
       employeeID: "",
       firstName: "",

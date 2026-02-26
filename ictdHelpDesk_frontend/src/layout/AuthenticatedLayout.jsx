@@ -35,7 +35,6 @@ export default function AuthenticatedLayout() {
         return (
             <>
                 {!loading ? 
-                    <NavigationProvider>
                         <SidebarProvider
                             style={{ 
                                 "--sidebar-width": "16rem", 
@@ -49,7 +48,6 @@ export default function AuthenticatedLayout() {
                                     <Outlet />
                             </SidebarInset>
                         </SidebarProvider>
-                    </NavigationProvider>
                 : <div className="flex flex-col items-center gap-2 text-center w-full h-screen justify-center">
                     <img src={bgImage} alt="Background" className="w-full h-full object-cover" />
                     <div className="absolute w-full h-screen flex flex-col justify-center items-center bg-gray-900/70 backdrop-blur-sm p-10"> 
