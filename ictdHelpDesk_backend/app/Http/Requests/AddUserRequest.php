@@ -23,7 +23,7 @@ class AddUserRequest extends FormRequest
                 'max:75',
                 'regex:/^(?=.*[a-zA-Z])[a-zA-Z\s\-]+$/'
             ],
-
+            // Add Middle Name 
              'lastName' => [
                 'required',
                 'string',
@@ -74,8 +74,8 @@ class AddUserRequest extends FormRequest
             'email' => 'email address',
             'password' => 'password',
             'designation' => 'designation',
-            'office_department_division_id' => 'Office Department Division',
-            'account_role_id' => 'account role',
+            'office_department_division_id' => 'office_department_division',
+            'account_role_id' => 'accountroles',
         ];
     }
 }

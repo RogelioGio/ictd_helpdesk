@@ -10,8 +10,14 @@ import { Separator } from "../ui/separator";
 import AdduserForm from "./AddUserForm";
 import { Button } from "../ui/button";
 import { useFormik } from "formik";
+import { useAddUsersInput } from "@/contexts/AddUsersInputContext";
+import { useEffect, useState } from "react";
+import axiosClient from "@/AxiosClient";
+import { toast } from "sonner";
+import { set } from "date-fns";
 
-const AddUser = () => {
+const AddUser = ({ setOpen, fetchUsers}) => {
+  const [submitting, setSubmitting] = useState(false);
   const formik = useFormik({
     initialValues: {
       employeeID: "",
@@ -26,7 +32,25 @@ const AddUser = () => {
       account_role_id: "",
     },
     onSubmit: (values) => {
-      console.log(values);
+      if (submitting) return;
+      setSubmitting(true);  
+      toast.promise(
+        axiosClient.post("/api/users", values),
+        {
+          loading: "Creating user...",
+          success: () => {
+            setSubmitting(false);
+            setOpen(false);
+            formik.resetForm();
+            fetchUsers();
+            return "User created successfully!";
+          },
+          error: (err) => {
+            setSubmitting(false);
+            return err.response?.data?.message || "Failed to create user.";
+          }
+        }
+      )
     },
   });
 
@@ -44,12 +68,14 @@ const AddUser = () => {
         </DialogDescription>
         <AdduserForm formik={formik} />
         <DialogFooter className="flex justify-end space-x-2 pt-4">
-          <DialogClose>
+          <DialogClose asChild>
             <Button variant="outline" size="lg">
               Cancel
             </Button>
           </DialogClose>
           <Button
+            disabled={submitting}
+            type="submit"
             variant="default"
             size="lg"
             className=""
