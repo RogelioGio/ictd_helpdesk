@@ -15,7 +15,7 @@ class AddUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employeeID' => 'required|string|unique:users,employeeID',
+            'employeeID' => 'required|string|max:7|unique:users,employeeID',
              'firstName' => [
                 'required',
                 'string',
@@ -23,7 +23,9 @@ class AddUserRequest extends FormRequest
                 'max:75',
                 'regex:/^(?=.*[a-zA-Z])[a-zA-Z\s\-]+$/'
             ],
-            // Add Middle Name 
+
+            'middleName' => 'nullable|string|min:3|max:50',
+            
              'lastName' => [
                 'required',
                 'string',
@@ -32,10 +34,10 @@ class AddUserRequest extends FormRequest
                 'regex:/^(?=.*[a-zA-Z])[a-zA-Z\s\-]+$/'
             ],
 
-            'username'   => 'required|string|unique:users,username',
+            'username'   => 'required|string|min:3|unique:users,username',
             'email'      => 'required|email|unique:users,email',
             'password'   => 'required|string|min:8',
-            'designation' => 'required|string',
+            'designation' => 'required|string|min:5',
             'office_department_division_id' => 'required|exists:office_department_division,id',
             'account_role_id' => 'required|exists:accountroles,id',
         ];
@@ -47,6 +49,7 @@ class AddUserRequest extends FormRequest
 
             // Min length
             'firstName.min' => 'First name must be at least 3 characters.',
+            'middleName.min' => 'Middle name must be at least 3 characters.',
             'lastName.min' => 'Last name must be at least 3 characters.',
             'password.min' => 'Password must be at least 8 characters.',
 
@@ -67,15 +70,16 @@ class AddUserRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'employeeID' => 'employee ID',
+            'employeeID' => 'employee id',
             'firstName' => 'first name',
+            'middleName' => 'middle name',
             'lastName' => 'last name',
             'username' => 'username',
             'email' => 'email address',
             'password' => 'password',
             'designation' => 'designation',
-            'office_department_division_id' => 'office_department_division',
-            'account_role_id' => 'accountroles',
+            'office_department_division_id' => 'office department division',
+            'account_role_id' => 'account role',
         ];
     }
-}
+} 
