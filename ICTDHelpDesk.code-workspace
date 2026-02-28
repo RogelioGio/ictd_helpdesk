@@ -1,0 +1,15 @@
+{
+    "folders": [
+        {
+            "name": "Backend API",
+            "path": "ictdHelpDesk_backend"
+        },
+        {
+            "name": "Frontend UI",
+            "path": "ictdHelpDesk_frontend"
+        }
+    ],
+    "settings": {
+        "github.copilot.nextEditSuggestions.enabled": true
+    }
+}

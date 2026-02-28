@@ -1,105 +1,64 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Circle, CircleQuestionMark, EllipsisVertical, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Plus, UserCog, Wrench } from "lucide-react";
+import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleQuestionMark, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Trash, UserCog, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DataTables from "@/components/TicketManagement/DataTables";
-import Tickets from "../SampleTickets.json";
 import { Checkbox } from "@/components/ui/checkbox";
-import { format, addDays, formatDistanceToNow } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { format, addDays, formatDistanceToNow, set } from 'date-fns';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AddTicket from "@/components/TicketManagement/AddTicket";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axiosClient from "@/AxiosClient";
+import { toast } from "sonner";
+import AssignTicket from "@/components/TicketManagement/AssignTicket";
 
 export default function TicketManagement() {
-    return (
-        <div className="flex flex-1 flex-col">
-            <div className="@container/main flex flex-1 flex-col gap-2">
-                <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
-                    <Tabs 
-                            defaultValue="all-tickets" 
-                            className="w-full flex-col justify-start gap-6 flex-1">
-                            <div className="flex items-center justify-between px-4 lg:px-6">
-                                <div className="flex flex-row gap-2">
-                                    <label htmlFor="view-selector" className="sr-only">
-                                        Ticket Types
-                                    </label>
-                                    {/* PLease update this accordingly */}
-                                    <Select defaultValue="all-tickets">  
-                                        <SelectTrigger className="flex w-fit @4xl/main:hidden"
-                                            size="sm"
-                                            id="view-selector"
-                                        >
-                                            <SelectValue placeholder="Select Ticket Type" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all-tickets">
-                                                <Wrench className="w-4 h-4" data-icon="inline-start"/>
-                                                All Ticket
-                                            </SelectItem>
-                                            <SelectItem value="admins">
-                                                <Flame className="w-4 h-4" data-icon="inline-start"/>
-                                                Critical 
-                                            </SelectItem>
-                                            <SelectItem value="managers">
-                                                <OctagonAlert className="w-4 h-4" data-icon="inline-start"/>
-                                                High</SelectItem>
-                                            <SelectItem value="officers">
-                                                <CircleQuestionMark className="w-4 h-4" data-icon="inline-start"/>
-                                                Medium</SelectItem>
-                                            <SelectItem value="users">
-                                                <MessageCircle className="w-4 h-4" data-icon="inline-start"/>
-                                            Low</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
-                                        <TabsTrigger value="all-tickets" className="hover:cursor-pointer">
-                                            <Wrench className="w-4 h-4" data-icon="inline-start"/>
-                                            All Ticket</TabsTrigger>
-                                        <TabsTrigger value="critical" className="hover:cursor-pointer">
-                                            <Flame className="w-4 h-4" data-icon="inline-start"/>
-                                            Critical </TabsTrigger>
-                                        <TabsTrigger value="high" className="hover:cursor-pointer">
-                                            <OctagonAlert className="w-4 h-4" data-icon="inline-start"/>
-                                            High</TabsTrigger>
-                                        <TabsTrigger value="medium" className="hover:cursor-pointer">
-                                            <CircleQuestionMark className="w-4 h-4" data-icon="inline-start"/>
-                                            Medium</TabsTrigger>
-                                        <TabsTrigger value="low" className="hover:cursor-pointer">
-                                            <MessageCircle className="w-4 h-4" data-icon="inline-start"/>
-                                            Low</TabsTrigger>
-                                    </TabsList>
-                                </div>
-                                <Dialog>
-                                <DialogTrigger>
-                                        <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
-                                            <Plus className="w-4 h-4" />
-                                            <span className="hidden @4xl/main:inline">Add Ticket</span>
-                                        </Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-5xl">
-                                  <AddTicket/>
-                                </DialogContent>
-                                </Dialog>
-                            </div>
-                            <TabsContent value="all-tickets" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                                <DataTables data={Tickets} columns={columns}/>
-                            </TabsContent>
-                             <TabsContent value="critical" className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                                
-                            </TabsContent>
-                            
-                            
-                        </Tabs>
-                </div>
-            </div>
-        </div>
-    )
-}
+    const [tickets, setTickets] = useState([]);
+    const [ticket, setTicket] = useState(null);
+    const [openAssign, setOpenAssign] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [open, setOpen] = useState(false);
+    const [activeTicketStaus, setActiveTicketStatus] = useState("all-tickets");
 
-const columns = [
-     {
+    const fetchTickets = useCallback(() => {
+        axiosClient.get('api/tickets').then(({data}) => {
+            setTickets(data.data);
+        }).catch(error => {            
+            console.error('Error fetching tickets:', error);
+        });
+    },[]);
+
+    const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
+
+        setTickets((prev) => {
+            return prev.map((t) => 
+                t.id === ticket 
+                    ? { ...t, priority: { ...t.priority, id: Number(criticalLevel) } } 
+                    : t
+            );
+        });
+
+        axiosClient.patch(`api/tickets/${ticket}`, { priority_id: criticalLevel })
+            .catch(error => {
+                setTickets(snapshot);
+                console.error('Error. Rolling back to snapshot...', error);
+                toast.error("Failed to update critical level. Please try again.");
+            });
+    }, [])
+    
+    const filterTicketByStatus = useMemo(() => {
+        if(activeTicketStaus === "all-tickets") return tickets 
+        console.log(activeTicketStaus);
+        console.log(tickets.filter((ticket) => ticket.status.id === Number(activeTicketStaus)))
+        return tickets.filter((ticket) => ticket.status.id === Number(activeTicketStaus));
+    }, [tickets, activeTicketStaus]);
+
+    const columns = useMemo(() => [
+    {
         id:"select",
         header : ({ table }) => (
             <div className="flex items-center justify-center">
@@ -119,76 +78,90 @@ const columns = [
         accessorKey: "activitySpecification",
         header: "Activity Specification",
         cell: ({cell}) => {
-            const row = cell.row.original;
-
+            const row = cell.row.original;  
             return(
                 <div>
-                    <p>{row.activitySpecification}</p>
-                    <p className="text-xs text-gray-400">{row.activity}</p>
+                    <p>{row.activitySpecification.name}</p>
+                    <p className="text-xs text-gray-400">{row.activity.name}</p>
                 </div>
             )
         }
     },
     {
-        accessorKey: "requester_id",
+        accessorKey: "requester",
         header: "Service Requester",
         cell: ({cell}) => {
             const row = cell.row.original;
             return (
                 <div>
-                    {row.requester_id.map((requester) => (
-                        <>
-                        <p key={requester.id}>{requester.name}</p>
-                        {requester.Office && requester.Office.map((office) => (
-                            <p key={office.id} className="text-xs text-gray-400">{office.name}</p>
-                        ))}
-                        </>
-                    ))}              
+                    <p key={row.requester.id}>{row.requester.name}</p>
+                    <p key={row.requester.office_department_division.id} className="text-xs text-gray-400">{row.requester.office_department_division.name}</p>
                 </div>
             )
         }
     },
     {
-        accessorKey: "priority_id",
+        accessorKey: "priority",
         header: "Priority",
         cell: ({ cell }) => {
-            const priority = cell.row.original; // Get the value (e.g., "Critical")
             const styling = {
                 Critical: {
-                color: "text-rose-700",
                 icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
                 },
                 High: {
-                color: "text-orange-700",
                 icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
                 },
                 Medium: {
-                color: "text-yellow-700",
-                icon: <CircleQuestionMark strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+                icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
                 },
                 Low: {
-                color: "text-indigo-700",
-                icon: <MessageCircle strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+                icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
                 }
             };
 
+            const handleChange = (value) => {
+                requestAnimationFrame(() => {
+                    updateTicketCriticalLevel(cell.row.original.id, value);
+                });
+            }
+
             return (
-                priority.priority_id.map((level, index) => (
-                    <div key={index} className={`flex items-center gap-2 ${styling[level.name].color} font-bold`}>
-                        {styling[level.name].icon}
-                        <span>{level.name}</span>
-                    </div>
-                ))
+                <Select onValueChange={handleChange} defaultValue={cell.row.original.priority?.id === "N/A" ? undefined : cell.row.original.priority?.id}>
+                    <SelectTrigger className="flex flex-row w-50" size="sm">
+                        <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                        <SelectGroup>
+                            <SelectLabel>Set Priority</SelectLabel>
+                            <SelectItem value={1}> 
+                                {styling["Critical"].icon}
+                                Critical
+                                </SelectItem>
+                            <SelectItem value={2}>
+                                {styling["High"].icon}
+                                High
+                                </SelectItem>
+                            <SelectItem value={3}>
+                                {styling["Medium"].icon}
+                                Medium
+                                </SelectItem>
+                            <SelectItem value={4}>
+                                {styling["Low"].icon}
+                                Low
+                                </SelectItem>
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
             )
         }
     },
     {
-        accessorKey: "status_id",
+        accessorKey: "status",
         header: "Status",
         cell: ({ cell }) => {
             const status = cell.row.original; // Get the value (e.g., "Critical")
             const styling = {
-                    Opened: {
+                    Open: {
                         color: "text-blue-700",
                         bg:"bg-blue-700/10",
                         icon: <MessageCircleQuestionMark strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
@@ -206,19 +179,27 @@ const columns = [
                     Closed: {
                     color: "text-slate-700",
                     bg: "bg-slate-700/10"
-                    //icon: <MessageCircle strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
                     }
                 };
             return (
                 <>
-                    {status.status_id.map((level, index) => (
-                        <Badge variant="outline" className={`${styling[level.name]?.color || ''} ${styling[level.name]?.bg || ''}`}>
-                                <div key={index} className={`flex items-center gap-2`}>
-                                    <span>{level.name}</span>
-                                    {styling[level.name]?.icon}
-                                </div>
+                    <div className="space-x-2 flex items-center">
+                        <Badge variant="outline" className={`${styling[status.status.name]?.color || ''} ${styling[status.status.name]?.bg || ''}`}>
+                            <div className="flex items-center gap-2">
+                                {styling[status.status.name]?.icon || ''}
+                                <span>{status.status.name}</span>
+                            </div>
                         </Badge>
-                    ))}
+                        {
+                            Array.isArray(status.assignment) && status.assignment.length > 0 && (
+                                <Badge variant="outline">
+                                    <span className="bg-slate-300 w-4 h-4 rounded-full text-xs text-center">{status.assignment.length}</span>
+                                    <span>{status.status.name}</span>
+                                    
+                                </Badge>
+                            )
+                        }
+                    </div>
                 </>
             )
         }
@@ -250,17 +231,119 @@ const columns = [
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                         <DropdownMenuItem>
-                            View Details
+                            <Eye className="w-4 h-4" data-icon="inline-start"/>
+                            Details
                         </DropdownMenuItem>
-                        <DropdownMenuItem>
-                            View Details
+                        <DropdownMenuItem onSelect={() => {
+                            setTicket(row.original);
+                            setOpenAssign(true);
+                        }}>
+                            <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                            Assign
                         </DropdownMenuItem>
-                        <DropdownMenuItem>
-                            View Details
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive">
+                            <Trash className="w-4 h-4" data-icon="inline-start"/>
+                            Delete
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             )
         }
     }
-]
+    ], []);
+
+   
+
+
+    useEffect(() => {
+        fetchTickets();
+    },[])
+
+    return (
+        <div className="flex flex-1 flex-col">
+            <div className="@container/main flex flex-1 flex-col gap-2">
+                <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
+                    <Tabs 
+                            defaultValue="all-tickets" 
+                            className="w-full flex-col justify-start gap-6 flex-1"
+                            onValueChange={(value) => setActiveTicketStatus(value)}>
+                            <div className="flex items-center justify-between px-4 lg:px-6">
+                                <div className="flex flex-row gap-2">
+                                    <label htmlFor="view-selector" className="sr-only">
+                                        Ticket Types
+                                    </label>
+                                    {/* PLease update this accordingly */}
+                                    <Select defaultValue="all-tickets" onValueChange={(value) => setActiveTicketStatus(value)}>  
+                                        <SelectTrigger className="flex w-fit @4xl/main:hidden"
+                                            size="sm"
+                                            id="view-selector"
+                                        >
+                                            <SelectValue placeholder="Select Ticket Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all-tickets">
+                                                <File className="w-4 h-4" data-icon="inline-start"/>
+                                                All Ticket
+                                            </SelectItem>
+                                            <SelectItem value="1">
+                                                <MessageCircleQuestionMark className="w-4 h-4" data-icon="inline-start"/>
+                                                Open
+                                            </SelectItem>
+                                            <SelectItem value="2">
+                                                <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                                                Assigned
+                                            </SelectItem>
+                                            <SelectItem value="3">
+                                                <Wrench className="w-4 h-4" data-icon="inline-start"/>
+                                                Responded
+                                            </SelectItem>
+                                            <SelectItem value="4">
+                                                <CircleDot className="w-4 h-4" data-icon="inline-start"/>
+                                                Closed
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
+                                        <TabsTrigger value="all-tickets" className="hover:cursor-pointer">
+                                            <File className="w-4 h-4" data-icon="inline-start"/>
+                                            All Ticket</TabsTrigger>
+                                        <TabsTrigger value="1" className="hover:cursor-pointer">
+                                            <MessageCircleQuestionMark className="w-4 h-4" data-icon="inline-start"/>
+                                            Open</TabsTrigger>
+                                        <TabsTrigger value="2" className="hover:cursor-pointer">
+                                            <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                                            Assigned</TabsTrigger>
+                                        <TabsTrigger value="3" className="hover:cursor-pointer">
+                                            <Wrench className="w-4 h-4" data-icon="inline-start"/>
+                                            Responded</TabsTrigger>
+                                        <TabsTrigger value="4" className="hover:cursor-pointer">
+                                            <CircleDot className="w-4 h-4" data-icon="inline-start"/>
+                                            Closed</TabsTrigger>
+                                    </TabsList>
+                                </div>
+                                <Dialog open={open} onOpenChange={setOpen}>
+                                <DialogTrigger asChild>
+                                        <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
+                                            <Plus className="w-4 h-4" />
+                                            <span className="hidden @4xl/main:inline">Add Ticket</span>
+                                        </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-5xl">
+                                  <AddTicket setOpen={setOpen} fetchTickets={fetchTickets}/>
+                                </DialogContent>
+                                </Dialog>
+                            </div>
+                            <TabsContent value={activeTicketStaus} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                                <DataTables data={filterTicketByStatus} columns={columns}/>
+                            </TabsContent>
+                        </Tabs>
+
+
+                </div>
+            </div>
+            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets}/>
+        </div>
+    )
+}
+

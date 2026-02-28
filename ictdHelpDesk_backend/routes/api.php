@@ -6,6 +6,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AccountRoleController;
 use App\Http\Controllers\OfficeDepartmentController;
+use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\ActivitySpecificationController;
+use App\Http\Controllers\TicketController;
 
 Route::post('/login', [AuthController::class, 'login']);
 // Route::get('/user', function (Request $request) {
@@ -33,11 +36,15 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('roles', [AccountRoleController::class, 'index']);
     Route::get('roles/{id}', [AccountRoleController::class, 'show']);
-});
 
 
-
-
-
-
-Route::post('users/{id}/restore', [UserController::class, 'restore']);
+    Route::apiResource('tickets', TicketController::class);
+    Route::patch('tickets/{ticket}',[TicketController::class, 'patchTicketCriticalLevel']);
+    
+    Route::apiResource('activities', ActivityController::class);
+    Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
+    });
+    
+    Route::apiResource('tickets', TicketController::class);
+    Route::post('users/{id}/restore', [UserController::class, 'restore']);
+    Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);

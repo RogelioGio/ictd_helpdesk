@@ -18,9 +18,6 @@ import { set } from "date-fns";
 
 const AddUser = ({ setOpen, fetchUsers}) => {
   const [submitting, setSubmitting] = useState(false);
-  
-
-
   const formik = useFormik({
     enableReinitialize: true,
     initialValues: {

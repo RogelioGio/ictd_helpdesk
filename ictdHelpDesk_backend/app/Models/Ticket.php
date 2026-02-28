@@ -30,17 +30,19 @@ class Ticket extends Model
         'findings',
         'resolution',
         'dateClosed',
+
+        // Add migration and create an descriptions
     ];
 
-    
+
 
     protected static function booted()
     {
         static::updating(function ($ticket) {
             // Check if the status_id is being changed
             if ($ticket->isDirty('status_id')) {
-                
-             
+
+
                 $oldStatusName = TicketStatus::find($ticket->getOriginal('status_id'))?->name;
                 $newStatusName = TicketStatus::find($ticket->status_id)?->name;
 
@@ -81,7 +83,7 @@ class Ticket extends Model
     }
 
     public function responder(){
-        return $this->belongsTo(User::class, 'responder_id', 'id');
+        return $this->belongsToMany(User::class, 'ticketassignment', 'ticket_id', 'user_id');
     }
 
     public function requester(){

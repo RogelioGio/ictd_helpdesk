@@ -124,7 +124,7 @@ export default function UserManagement() {
                     <DropdownMenuItem onSelect={() => {
                         setSelectedUser(user);
                         setOpenEdit(true);
-                    }}>
+                    }}>|
                         <Pencil className="w-4 h-4" data-icon="inline-start"/>
                         Edit
                     </DropdownMenuItem>

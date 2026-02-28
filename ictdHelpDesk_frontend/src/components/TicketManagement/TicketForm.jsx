@@ -1,9 +1,81 @@
-import { useAddTicketInput } from "@/contexts/AddTicketInputContext"
+import axiosClient from "@/AxiosClient";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Fragment, memo, use, useEffect, useState } from "react";
+
+    const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading, disabled}) => {
+        return (
+        <div className="w-full font-google flex flex-col gap-1">
+            <div className="flex justify-between">
+                <label htmlFor={name} className="font-medium text-sm">{label}</label>
+                {
+                    required && <p className="text-xs">Required</p>
+                }
+            </div>
+            <Select value={value} onValueChange={onChange} disabled={loading || disabled}>
+                <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5 text-base">
+                    <SelectValue placeholder={placeholder || "Select Office/Department/Division"} />
+                </SelectTrigger>
+                <SelectContent>
+                    {
+                        options?.map((option) => (
+                            <SelectItem key={option.id} value={option.id.toString()}>{option.name}</SelectItem>
+                        ))
+                    }
+                </SelectContent>
+            </Select> 
+        </div>
+        )
+    })
+
+    const FormInputs = memo(({label, name, value, onChange, placeholder, required}) => {
+    return (
+        <div className="w-full font-google flex flex-col gap-1">
+            <div className="flex justify-between">
+                <label htmlFor={name} className="font-medium text-sm">{label}</label>
+                {
+                    required && <p className="text-xs">Required</p>
+                }
+
+            </div>
+            <div>
+                <input
+                    type="text"
+                    id={name}
+                    name={name}
+                    value={value || ""}
+                    onChange={onChange}
+                    className="border border-gray-300 rounded-md px-3 py-2 w-full"
+                    placeholder={placeholder || ""}
+                />
+            </div>
+        </div>
+        )
+    })
+    FormInputs.displayName = "FormInputs";
+
+
+
+
 
 const TicketForm = ({formik}) => {
-    const {activityOptions, activitySpecificationOptions} = useAddTicketInput(); 
-    console.log('activityOptions', activityOptions);
+    const [activityOptions, setActivityOptions] = useState([]);
+    const [activitySpecificationOptions, setActivitySpecificationOptions] = useState([]);
+    
+    useEffect(()=>{
+        function fetchActivityOptions() {
+            axiosClient.get('api/activities').then(({data}) => {
+                setActivityOptions(data.data)
+            }).catch((error) => {});
+        }
+        function fetchActivitySpecificationOptions() {
+            axiosClient.get('api/activitiesSpecifications').then(({data}) => {
+                setActivitySpecificationOptions(data.data)
+            }).catch((error) => {});
+        }
+
+        fetchActivityOptions();
+        fetchActivitySpecificationOptions();
+    }, [])
 
     return (
         <form onSubmit={formik.handleSubmit} className="space-y-2 p-4 -mx-4 max-h-[80vh] overflow-auto no-scrollbar" >
@@ -19,61 +91,38 @@ const TicketForm = ({formik}) => {
                                 const placeholder = {
                                     'activity': 'e.g. Hardware Issue, Software Issue, Network Issue',
                                     'activitySpecification': 'e.g. Laptop not turning on, Unable to connect to Wi-Fi',
-                                    'assetNumber': 'e.g. ASSET-12345',
+                                    'assetSerialNumber': 'e.g. ASSET-12345',
                                 }
+                                const noActivitySelected = !formik.values.activity_id;
                                 return (
-                                        <div  key={index} className="w-full font-google flex flex-col gap-1">
-                                                <div className="flex justify-between">
-                                                    <label htmlFor={field.formikAccessor} className="font-medium text-sm">{field.label}</label>
-                                                    {
-                                                        field.required && <p className="text-xs">Required</p>
-                                                    }
-
-                                                </div>
-                                                <div>
-                                                    {
-                                                        field.formikAccessor === 'activity' ? (
-                                                        <Select>
-                                                            <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5">
-                                                                <SelectValue placeholder={placeholder.activity} />
-                                                                <SelectContent>
-                                                                    {  activityOptions.length > 0 ?
-                                                                        activityOptions.map((option, index) => (
-                                                                        <SelectItem key={index} value={option}>{option}</SelectItem>)):
-                                                                        <SelectItem value="N/A">No options available</SelectItem>
-                                                                    }
-                                                                </SelectContent>
-                                                            </SelectTrigger>
-                                                        </Select>) :
-                                                        field.formikAccessor === 'activitySpecification' ? (
-                                                            <Select>
-                                                                <SelectTrigger className="w-full border border-gray-300 rounded-md px-3 py-5">
-                                                                    <SelectValue placeholder={placeholder.activitySpecification} />
-                                                                    <SelectContent>
-                                                                        {activitySpecificationOptions.length > 0 ?   
-                                                                            activitySpecificationOptions.map((option, index) => (
-                                                                                <SelectItem key={index} value={option}>{option}</SelectItem>
-                                                                            )) : (
-                                                                            <SelectItem value="N/A">No options available</SelectItem>
-                                                                        )}
-                                                                    </SelectContent>
-                                                                </SelectTrigger>
-                                                            </Select>
-                                                        ) :
-                                                        <input
-                                                        type="text"
-                                                        id={field.formikAccessor}
-                                                        name={field.formikAccessor}
-                                                        value={formik.values[field.formikAccessor]}
-                                                        onChange={formik.handleChange}
-                                                        className="border border-gray-300 rounded-md px-3 py-2 w-full"
-                                                        placeholder={placeholder[field.formikAccessor]}
+                                    <Fragment key={index}>{
+                                                field.formikAccessor === 'assetSerialNumber' ? 
+                                                <FormInputs key={index} 
+                                                    label={field.label} name={field.formikAccessor} 
+                                                    onChange={formik.handleChange} 
+                                                    placeholder={placeholder[field.formikAccessor]} 
+                                                    required={field.required} 
+                                                    value={formik.values[field.formikAccessor]} />
+                                                : 
+                                                <SelectInput key={index}
+                                                    label={field.label} name={field.formikAccessor} 
+                                                    onChange={(value) => {
+                                                        formik.setFieldValue(field.formikAccessor, value);
+                                                        
+                                                        if (field.formikAccessor === 'activity_id') {
+                                                            formik.setFieldValue('activitySpecification_id', '');
+                                                        }
+                                                    }} 
+                                                    options={field.formikAccessor === 'activity_id' ? activityOptions : field.formikAccessor === 'activitySpecification_id' ? activitySpecificationOptions.filter(opt => opt.related_activity.id == formik.values.activity_id) : []}
+                                                    placeholder={placeholder[field.formikAccessor]}
+                                                    required={field.required} 
+                                                    disabled={field.formikAccessor === 'activitySpecification_id' && noActivitySelected}
+                                                    value={formik.values[field.formikAccessor]}
                                                     />
-                                                    }
-                                                    
-                                                </div>
-                                        </div>
+                                            }
+                                    </Fragment>
                                 )
+                                
                             })
                         }
                     </div>
@@ -124,18 +173,18 @@ export default TicketForm;
 const formSection = {
     ticketinformation: [
         {
-            formikAccessor: "activity",
+            formikAccessor: "activity_id",
             label: "Ticket Activity",
             require: true,
         },
         {
-            formikAccessor: "activitySpecification",
+            formikAccessor: "activitySpecification_id",
             label: "Activity Specification",
             require: true,
         },
         {
-            formikAccessor: "assetNumber",
-            label: "Asset Number",
+            formikAccessor: "assetSerialNumber",
+            label: "Asset Serial Number",
             require: true,
         },
     ],

@@ -14,7 +14,7 @@ class User extends Authenticatable
 
     use HasApiTokens, Notifiable, HasFactory, SoftDeletes;
 
-    
+
     protected $fillable = [
         'employeeID',
         'firstName',
@@ -27,6 +27,11 @@ class User extends Authenticatable
         'office_department_division_id',
         'account_role_id',
     ];
+
+    public function AssignedTickets(){
+        return $this->belongsToMany(Ticket::class, 'ticketassignment', 'user_id', 'ticket_id');
+    }
+
 
     public function office_department_division(){
         return $this->belongsTo(Office_Department_Division::class, 'office_department_division_id', 'id');

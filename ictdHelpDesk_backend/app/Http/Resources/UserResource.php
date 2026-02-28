@@ -9,9 +9,6 @@ class UserResource extends JsonResource
 {
 public function toArray($request): array
 {
-  
-    
-
     return [
         'id'          => $this->id,
         'employeeID'  => $this->employeeID,
@@ -28,7 +25,7 @@ public function toArray($request): array
         ],
         'accountroles' => [
             'id' => $this->account_role_id,
-           'name' => $this->account_role ? $this->account_role->name : 'No Role Found',
+            'name' => $this->account_role ? $this->account_role->name : 'No Role Found',
         ]
     ];
     

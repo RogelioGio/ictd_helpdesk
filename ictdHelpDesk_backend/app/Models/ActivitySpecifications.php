@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ActivitySpecifications extends Model
 {
-    protected $table = "activityspecifications";
+    protected $table = "activityspecification";
 
     protected $fillable = [
         'activitySpecificationCode',

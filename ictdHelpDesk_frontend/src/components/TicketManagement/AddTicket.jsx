@@ -11,15 +11,41 @@ import { Button } from "../ui/button";
 import { useFormik } from "formik";
 import TicketForm from "./TicketForm";
 import { AddTicketInputProvider } from "@/contexts/AddTicketInputContext";
+import axiosClient from "@/AxiosClient";
+import { toast } from "sonner";
+import { useState } from "react";
+import { useAuth } from "@/contexts/AuthProvider";
 
-const AddTicket = () => {
+const AddTicket = ({setOpen, fetchTickets}) => {
+    const {user} = useAuth();
+    const [submitting, setSubmitting] = useState(false);
+
+
     const formik = useFormik({
         initialValues: {
-            'activity': '',
-            'activitySpecification': '',
-            'assetNumber': '',
+            'activity_id': '',
+            'activitySpecification_id': '',
+            'assetSerialNumber': '',
             'description': '',
+            'status_id': '1',
+            'requester_id': user.id,
         },
+        onSubmit: (values) => {
+            submitting ? null : setSubmitting(true);
+            toast.promise(
+                axiosClient.post('/api/tickets', values),
+                {
+                    loading: 'Creating ticket...',
+                    success: () => {
+                        setSubmitting(false);
+                        setOpen(false);
+                        formik.resetForm();
+                        fetchTickets();
+                        return 'Ticket created successfully!';
+                    },
+                    error: 'Failed to create ticket. Please try again.',
+                })
+        }
     });
     return (
         <>
@@ -29,20 +55,19 @@ const AddTicket = () => {
                     Fill in the details below to open a new support ticket. Specify the activity type, and asset number to get started.
                 </DialogDescription>
             </DialogHeader>
-            <AddTicketInputProvider>
                 <TicketForm formik={formik}/>
-            </AddTicketInputProvider>
             <DialogFooter>
-                <DialogClose>
+                <DialogClose asChild>
                     <Button variant="outline" size="lg">
                         Cancel
                     </Button>
                 </DialogClose>
-                <Button
+                <Button 
+                        type="submit"
                         variant="default"
                         size="lg"
                         className=""
-                        onClick={() => {}}
+                        onClick={() => formik.handleSubmit()}
                     >
                         Create Ticket
                 </Button>
