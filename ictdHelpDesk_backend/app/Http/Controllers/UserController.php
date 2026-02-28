@@ -122,7 +122,7 @@ public function forceDelete($id)
 public function resetPassword($id)
 {
     $user = User::findOrFail($id);
-    $newPassword = 'LRA@123'; // You can generate a random password here if you prefer
+    $newPassword = 'lra@123'; // default password for reset
     $user->password = Hash::make($newPassword);
     $user->save();
 
