@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     });
     
+    Route::apiResource('users', UserController::class);
     Route::apiResource('tickets', TicketController::class);
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
     Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
