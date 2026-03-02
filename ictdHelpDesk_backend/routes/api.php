@@ -22,6 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
 
+    Route::get('users/role/{roleID}', [UserController::class, 'userPerRole']);
+    Route::get('responders', [UserController::class, 'getResponders']);
 
 
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
@@ -45,7 +47,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     });
 
-    Route::get('users/role/{roleID}', [UserController::class, 'userPerRole']);
     Route::apiResource('tickets', TicketController::class);
     Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
     Route::post('users/{id}/restore', [UserController::class, 'restore']);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { format, formatDistanceToNow } from "date-fns";
@@ -184,6 +184,10 @@ const DeleteTicket = ({ ticket, open, setOpen, fetchTickets }) => {
                             </TableBody>
                     </Table>
                 </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                    <Button variant="destructive" onClick={() => {}}>Delete</Button>
+                </DialogFooter>
             </DialogContent>
        </Dialog>
     )

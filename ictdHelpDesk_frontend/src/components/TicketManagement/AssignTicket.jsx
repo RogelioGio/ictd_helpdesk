@@ -5,10 +5,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import axiosClient from "@/AxiosClient";
 import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { toast } from "sonner";
 
-const AssignTicket = ({ ticket, fetchTicket, open, setOpen, assignedOfficer = [] }) => {
-    const [data, setData] = useState([]);
-    const [assigned, setAssigned] = useState([]);
+const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assignedOfficer = [] }) => {
+    const [data, setData] = useState([]);;
     const columns = useMemo(() => [
         {
             id: "select",
@@ -40,12 +41,8 @@ const AssignTicket = ({ ticket, fetchTicket, open, setOpen, assignedOfficer = []
             accessorKey: "office_department_division",
             header: "Office/Department/Division",
             cell: ({ cell }) => {
-                const { office_department_division } = cell.row.original;
-                return 
-                <div>
-                    <p>{office_department_division.name}</p>
-                    <p className="text-xs text-gray-400">{office_department_division.office.name}</p>
-                </div>
+                const row  = cell.row.original;
+                return row.office_department_division.name
             }
         },
         {
@@ -53,7 +50,9 @@ const AssignTicket = ({ ticket, fetchTicket, open, setOpen, assignedOfficer = []
             header: "Role",
             cell: ({ cell }) => {
                 const { accountroles } = cell.row.original;
-                return accountroles.name;
+                return <Badge variant="outline" className="w-max">
+                    {accountroles.name}
+                </Badge>
             }
         }
 
@@ -67,7 +66,7 @@ const AssignTicket = ({ ticket, fetchTicket, open, setOpen, assignedOfficer = []
     })
 
     const getOfficers = () => {
-        axiosClient.get('api/users/role/5')
+        axiosClient.get('api/responders')
         .then(({data}) => {
             setData(data.data)
             
@@ -82,11 +81,45 @@ const AssignTicket = ({ ticket, fetchTicket, open, setOpen, assignedOfficer = []
         if (open) {
             getOfficers();
         }
+        console.log("Assigned officers:", assignedOfficer);
+        if(Array.isArray(assignedOfficer)) {
+            const initialSelection = assignedOfficer.reduce((acc, row) => {
+                acc[row.id] = true;
+                return acc;
+            }, {})
+            table.setRowSelection(initialSelection);
+        } else {
+            const initialSelection = {};
+            table.setRowSelection(initialSelection);
+        }
+
     }, [open])
 
-    useEffect(() => {
-        console.log(assignedOfficer)
-    },[assignedOfficer])
+    const handleAssign = () => {
+        const assignedIds = table.getSelectedRowModel().rows.map(row => row.original.id);
+        const req = axiosClient.patch(`api/tickets/${ticket.id}/assign`, {
+                "assigned_to" : assignedIds
+            })
+
+        toast.promise( req, {
+            loading: "Assigning officers...",
+            success: (data) => {
+                setOpen(false);
+                if (refreshTicket) {
+                    refreshTicket(ticket.id);
+                } else if (fetchTicket) {
+                    fetchTicket(ticket.id);
+                }
+                return "Officers assigned successfully!";
+            },
+            error: (error) => {
+                console.error("Error assigning officers:", error);
+                return "Failed to assign officers.";
+            }
+        })
+    }
+
+    
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -137,13 +170,13 @@ const AssignTicket = ({ ticket, fetchTicket, open, setOpen, assignedOfficer = []
             <DialogFooter>
                 <div className="flex flex-1 justify-between">
                     <div>
-                        <p className="text-sm text-slate-500">{table.getSelectedRowModel().rows.length} selected officers</p>
+                        <p className="text-sm text-slate-500">{table.getSelectedRowModel().rows.length} selected or assigned officers</p>
                     </div>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={() => setOpen(false)}>
                             Cancel
                         </Button>
-                        <Button variant="default">
+                        <Button variant="default" onClick={handleAssign} disabled={!table.getSelectedRowModel().rows.length}>
                             Assign Officer
                         </Button>
                     </div>

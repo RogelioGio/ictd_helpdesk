@@ -148,6 +148,24 @@ public function userPerRole($roleID){
     ]);
 }
 
+public function getResponders()
+{
+    $responders = User::whereHas('account_role', function($query) {
+        $query->whereIn('id', [1, 5]); // Assuming 'Responder' has ID 3 and 'Admin' has ID 4
+    })->get();
+
+    return UserResource::collection($responders)->additional([
+        'success' => true,
+        'meta'    => [
+            'total' => $responders->count(),
+        ]
+    ]);
+}
+
+
+
+
+
 }
 
 

@@ -243,6 +243,7 @@ export default function TicketManagement() {
                         <DropdownMenuItem onSelect={() => {
                             setTicket(ticket);
                             setOpenAssign(true);
+                            console.log("Assigning ticket:", ticket);
                         }}>
                             <UserCog className="w-4 h-4" data-icon="inline-start"/>
                             Assign
@@ -353,7 +354,7 @@ export default function TicketManagement() {
                 </div>
             </div>
             <DeleteTicket open={deleteOpen} setOpen={setDeleteOpen} ticket={ticket} fetchTickets={fetchTickets}/>
-            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets}/>
+            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets} assignedOfficer={ticket?.assigment}/>
         </div>
     )
 }

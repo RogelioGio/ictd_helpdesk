@@ -23,20 +23,19 @@ export default function TicketDetailsPage() {
     const [openAssign, setOpenAssign] = useState(false)
     const [openDelete, setOpenDelete] = useState(false);
 
+    const getTicket = (ticketId) => {
+        axiosClient.get(`api/tickets/${ticketId}`)
+        .then(({data}) => {
+            setTicket(data.data)
+            setIsLoading(false)
+        })
+        .catch((error) => {
+            console.error('Error fetching ticket:', error);
+            toast.error("Failed to fetch ticket details. Please try again later.")
+        })}
+    
     useEffect(()=>{
-        const getTicket = (ticketId) => {
-            axiosClient.get(`api/tickets/${ticketId}`)
-            .then(({data}) => {
-                setTicket(data.data)
-                setIsLoading(false)
-            })
-            .catch((error) => {
-                console.error('Error fetching ticket:', error);
-                toast.error("Failed to fetch ticket details. Please try again later.")
-            })}
-        
         getTicket(ticketId)
-        
         },[])
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
@@ -77,7 +76,7 @@ export default function TicketDetailsPage() {
                 </div>
             </div>
 
-            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} assignedOfficer={ticket.assignment} />
+            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} assignedOfficer={ticket.assignment} refreshTicket={getTicket}/>
             <DeleteTicket open={openDelete} setOpen={setOpenDelete} ticket={ticket} />
         </div>
     )

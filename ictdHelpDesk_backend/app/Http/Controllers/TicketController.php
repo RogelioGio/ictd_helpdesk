@@ -71,8 +71,8 @@ class TicketController extends Controller
 {
     // 1. Get only the data that passed validation (including 'description')
     $data = $request->validated();
-    
-    // 2. Perform the update. 
+
+    // 2. Perform the update.
     // This triggers the 'booted' static::updating hook in your Ticket model
     $ticket->update($data);
 
@@ -110,22 +110,28 @@ class TicketController extends Controller
 
     public function patchTicketAssignment(Ticket $ticket, Request $request)
     {
+            $request->validate([
+            'assigned_to' => 'required|array',
+            'assigned_to.*' => 'exists:users,id'
+        ]);
         if (!$ticket) {
             return response()->json([
                 'message' => 'Ticket not found.'
             ], 404);
         }
 
-        if($ticket->responder_id == $request->assigned_to){
-            return response()->json([
-                'message' => 'Ticket is already assigned to this user.'
-            ], 400);
-        }
+        $currentAssignedIds = $ticket->responder->pluck('id')->toArray();
+        sort($currentAssignedIds);
 
-        $request->validate([
-        'assigned_to' => 'required|array',
-        'assigned_to.*' => 'exists:users,id'
-        ]);
+        $newAssignedIds = $request->assigned_to;
+        sort($newAssignedIds);
+
+        if ($currentAssignedIds === $newAssignedIds) {
+            return response()->json([
+                'message' => 'No changes in assignment. The ticket is already assigned to the specified users.',
+                'data' => new TicketResource($ticket->load('responder'))
+            ], 200);
+        }
 
         $ticket->responder()->sync($request->assigned_to);
         $ticket->status_id = 2;
