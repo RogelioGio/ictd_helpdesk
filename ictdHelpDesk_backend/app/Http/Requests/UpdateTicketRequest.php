@@ -22,7 +22,12 @@ class UpdateTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+        'description' => 'sometimes|string|max:255',
+        'status_id'   => 'sometimes|exists:ticket_statuses,id',
+        'priority_id' => 'sometimes|exists:ticket_relevances,id',
+        'findings'    => 'nullable|string',
+        'resolution'  => 'nullable|string',
+        'assetSerialNumber' => 'sometimes|string|max:100',
         ];
     }
 }

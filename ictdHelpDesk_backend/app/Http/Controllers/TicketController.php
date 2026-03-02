@@ -11,7 +11,7 @@ use App\Models\ActivitySpecifications;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
-
+use App\Http\Requests\UpdateTicketRequest;
 class TicketController extends Controller
 {
     /**
@@ -67,16 +67,19 @@ class TicketController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Ticket $ticket)
-    {
-        $data = $request->validated();
-        $ticket->update($data);
+    public function update(UpdateTicketRequest $request, Ticket $ticket)
+{
+    // 1. Get only the data that passed validation (including 'description')
+    $data = $request->validated();
+    
+    // 2. Perform the update. 
+    // This triggers the 'booted' static::updating hook in your Ticket model
+    $ticket->update($data);
 
-        return response()->json([
-            'message' => 'Ticket updated successfully.',
-            'data' => $ticket
-        ], 200);
-    }
+    // 3. Return the resource so the frontend gets the fresh data (like the formatted date)
+    return (new TicketResource($ticket->load(['activity', 'status', 'requester'])))
+        ->additional(['message' => 'Ticket updated successfully.']);
+}
 
     /**
      * Remove the specified resource from storage.
