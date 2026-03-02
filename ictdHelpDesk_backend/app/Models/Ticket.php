@@ -30,6 +30,7 @@ class Ticket extends Model
         'findings',
         'resolution',
         'dateClosed',
+        'description',
 
         // Add migration and create an descriptions
     ];
