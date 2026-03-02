@@ -14,21 +14,27 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import AssignTicket from "@/components/TicketManagement/AssignTicket";
+import DeleteTicket from "@/components/TicketManagement/DeleteTicket";
+import { useNavigate } from "react-router-dom";
 
 export default function TicketManagement() {
     const [tickets, setTickets] = useState([]);
     const [ticket, setTicket] = useState(null);
     const [openAssign, setOpenAssign] = useState(false);
-    const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [open, setOpen] = useState(false);
     const [activeTicketStaus, setActiveTicketStatus] = useState("all-tickets");
+    const [isLoading, setIsLoading] = useState(true);
+    const nav = useNavigate();
 
     const fetchTickets = useCallback(() => {
+        setIsLoading(true); 
         axiosClient.get('api/tickets').then(({data}) => {
             setTickets(data.data);
+            setIsLoading(false);
         }).catch(error => {            
             console.error('Error fetching tickets:', error);
+            setIsLoading(false);
         });
     },[]);
 
@@ -42,7 +48,7 @@ export default function TicketManagement() {
             );
         });
 
-        axiosClient.patch(`api/tickets/${ticket}`, { priority_id: criticalLevel })
+        axiosClient.patch(`api/tickets/${ticket}/priority`, { priority_id: criticalLevel })
             .catch(error => {
                 setTickets(snapshot);
                 console.error('Error. Rolling back to snapshot...', error);
@@ -221,7 +227,7 @@ export default function TicketManagement() {
     {
         id: "actions",
         cell: ({row}) => {
-            
+            const ticket = row.original;
             return (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -230,19 +236,23 @@ export default function TicketManagement() {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                        <DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => nav(`/ticket/${ticket.ticketId}/details`)}>
                             <Eye className="w-4 h-4" data-icon="inline-start"/>
                             Details
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => {
-                            setTicket(row.original);
+                            setTicket(ticket);
                             setOpenAssign(true);
                         }}>
                             <UserCog className="w-4 h-4" data-icon="inline-start"/>
                             Assign
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive">
+                        <DropdownMenuItem variant="destructive"
+                            onSelect={() => {
+                                setTicket(ticket);
+                                setDeleteOpen(true);
+                            }}>
                             <Trash className="w-4 h-4" data-icon="inline-start"/>
                             Delete
                         </DropdownMenuItem>
@@ -335,13 +345,14 @@ export default function TicketManagement() {
                                 </Dialog>
                             </div>
                             <TabsContent value={activeTicketStaus} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                                <DataTables data={filterTicketByStatus} columns={columns}/>
+                                <DataTables data={filterTicketByStatus} columns={columns} isLoading={isLoading} />
                             </TabsContent>
                         </Tabs>
 
 
                 </div>
             </div>
+            <DeleteTicket open={deleteOpen} setOpen={setDeleteOpen} ticket={ticket} fetchTickets={fetchTickets}/>
             <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets}/>
         </div>
     )

@@ -58,9 +58,10 @@ class TicketController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Ticket $ticket)
+    public function show($ticket)
     {
-        //
+        $selectedTicket = Ticket::with(['activity', 'activitySpecification', 'status', 'priority', 'requester', 'responder'])->where('ticketId', $ticket)->firstOrFail();
+        return new TicketResource($selectedTicket);
     }
 
     /**
