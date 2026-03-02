@@ -56,6 +56,7 @@ class TicketResource extends JsonResource
                     'id' => $this->status_id ? $this->status_id : 'N/A',
                     'name' => $this->status ? $this->status->name : 'N/A',
                 ],
+                'description' => $this->description,
                 'created_at' => $this->created_at
         ];
     }
