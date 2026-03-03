@@ -31,6 +31,20 @@ return new class extends Migration
                 $table->softDeletes();
             }
         });
+
+        // 4. Activity Table
+        Schema::table('activity', function (Blueprint $table) {
+            if (!Schema::hasColumn('activity', 'deleted_at')) {
+                $table->softDeletes();
+            }
+        });
+
+        // 5. Activity Specification Table
+        Schema::table('activityspecification', function (Blueprint $table) {
+            if (!Schema::hasColumn('activityspecification', 'deleted_at')) {
+                $table->softDeletes();
+            }
+        });
     }
 
     /**
@@ -55,6 +69,20 @@ return new class extends Migration
         // Rollback Account Roles
         Schema::table('accountroles', function (Blueprint $table) {
             if (Schema::hasColumn('accountroles', 'deleted_at')) {
+                $table->dropSoftDeletes();
+            }
+        });
+
+        // Rollback Activity
+        Schema::table('activity', function (Blueprint $table) {
+            if (Schema::hasColumn('activity', 'deleted_at')) {
+                $table->dropSoftDeletes();
+            }
+        });
+
+        // Rollback Activity Specification
+        Schema::table('activityspecification', function (Blueprint $table) {
+            if (Schema::hasColumn('activityspecification', 'deleted_at')) {
                 $table->dropSoftDeletes();
             }
         });

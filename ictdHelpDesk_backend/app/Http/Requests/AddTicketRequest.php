@@ -22,7 +22,6 @@ class AddTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //Must be reviewed for tickets
             "activity_id"=> "required|string|max:255",
             "activitySpecification_id"=> "required|string|max:255",
             "assetSerialNumber"=> "required|string|max:255",
