@@ -16,6 +16,7 @@ class TicketResource extends JsonResource
     {
         return [
                 'id' => $this->id,
+                'ticketId' => $this->ticketId,
                 'activity' => [
                     'id' => $this->activity_id ? $this->activity_id : 'N/A',
                     'name' => $this->activity->name ? $this->activity->name : 'N/A',
@@ -33,6 +34,7 @@ class TicketResource extends JsonResource
                         'officeCode' => $this->requester && $this->requester->office_department_division ? $this->requester->office_department_division->officeCode : 'N/A',
                     ]
                 ],
+                "assetNumber" => $this->assetSerialNumber ? $this->assetSerialNumber : 'N/A',
                 'priority' => [
                     'id' => $this->priority_id ? $this->priority_id : 'N/A',
                     'name' => $this->priority ? $this->priority->name : 'Not Assigned',
@@ -41,12 +43,20 @@ class TicketResource extends JsonResource
                     return [
                         'id' => $responder->id,
                         'name' => $responder->firstName . ' ' . $responder->lastName,
+                        'office_department_division' => [
+                            'id' => $responder->office_department_division ? $responder->office_department_division->id : 'N/A',
+                            'name' => $responder->office_department_division ? $responder->office_department_division->name : 'N/A',
+                            'officeCode' => $responder->office_department_division ? $responder->office_department_division->officeCode : 'N/A',
+                        ]
                     ];
                 }) : 'Not Assigned',
+                'resolution' => $this->resolution ? $this->resolution : 'N/A',
+                'findings' => $this->findings ? $this->findings : 'N/A',
                 'status' => [
                     'id' => $this->status_id ? $this->status_id : 'N/A',
                     'name' => $this->status ? $this->status->name : 'N/A',
                 ],
+                'description' => $this->description,
                 'created_at' => $this->created_at
         ];
     }

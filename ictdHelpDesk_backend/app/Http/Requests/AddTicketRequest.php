@@ -27,7 +27,8 @@ class AddTicketRequest extends FormRequest
             "activitySpecification_id"=> "required|string|max:255",
             "assetSerialNumber"=> "required|string|max:255",
             "status_id"=> "required|string|max:255",
-            "requester_id"=> "required|max:255"
+            "requester_id"=> "required|max:255",
+            "description"=> "required|string|max:255",
         ];
     }
 }

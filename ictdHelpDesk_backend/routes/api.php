@@ -22,6 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
 
+    Route::get('users/role/{roleID}', [UserController::class, 'userPerRole']);
+    Route::get('responders', [UserController::class, 'getResponders']);
 
 
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
@@ -30,7 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('users/archive', [UserController::class, 'archived']);
     Route::apiResource('users', UserController::class);
 
-    
+
     Route::apiResource('departments', OfficeDepartmentController::class);
     Route::post('departments/{id}/restore', [OfficeDepartmentController::class, 'restore']);
 
@@ -39,13 +41,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
     Route::apiResource('tickets', TicketController::class);
-    Route::patch('tickets/{ticket}',[TicketController::class, 'patchTicketCriticalLevel']);
-    
+    Route::patch('tickets/{ticket}/priority',[TicketController::class, 'patchTicketCriticalLevel']);
+
     Route::apiResource('activities', ActivityController::class);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     });
-    
-    Route::apiResource('users', UserController::class);
     Route::apiResource('tickets', TicketController::class);
-    Route::post('users/{id}/restore', [UserController::class, 'restore']);
     Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
+    Route::post('users/{id}/restore', [UserController::class, 'restore']);

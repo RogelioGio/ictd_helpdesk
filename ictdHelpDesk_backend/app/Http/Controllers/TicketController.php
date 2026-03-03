@@ -11,7 +11,7 @@ use App\Models\ActivitySpecifications;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
-
+use App\Http\Requests\UpdateTicketRequest;
 class TicketController extends Controller
 {
     /**
@@ -58,24 +58,28 @@ class TicketController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Ticket $ticket)
+    public function show($ticket)
     {
-        //
+        $selectedTicket = Ticket::with(['activity', 'activitySpecification', 'status', 'priority', 'requester', 'responder'])->where('ticketId', $ticket)->firstOrFail();
+        return new TicketResource($selectedTicket);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Ticket $ticket)
-    {
-        $data = $request->validated();
-        $ticket->update($data);
+    public function update(UpdateTicketRequest $request, Ticket $ticket)
+{
+    // 1. Get only the data that passed validation (including 'description')
+    $data = $request->validated();
 
-        return response()->json([
-            'message' => 'Ticket updated successfully.',
-            'data' => $ticket
-        ], 200);
-    }
+    // 2. Perform the update.
+    // This triggers the 'booted' static::updating hook in your Ticket model
+    $ticket->update($data);
+
+    // 3. Return the resource so the frontend gets the fresh data (like the formatted date)
+    return (new TicketResource($ticket->load(['activity', 'status', 'requester'])))
+        ->additional(['message' => 'Ticket updated successfully.']);
+}
 
     /**
      * Remove the specified resource from storage.
@@ -106,22 +110,28 @@ class TicketController extends Controller
 
     public function patchTicketAssignment(Ticket $ticket, Request $request)
     {
+            $request->validate([
+            'assigned_to' => 'required|array',
+            'assigned_to.*' => 'exists:users,id'
+        ]);
         if (!$ticket) {
             return response()->json([
                 'message' => 'Ticket not found.'
             ], 404);
         }
 
-        if($ticket->responder_id == $request->assigned_to){
-            return response()->json([
-                'message' => 'Ticket is already assigned to this user.'
-            ], 400);
-        }
+        $currentAssignedIds = $ticket->responder->pluck('id')->toArray();
+        sort($currentAssignedIds);
 
-        $request->validate([
-        'assigned_to' => 'required|array',
-        'assigned_to.*' => 'exists:users,id'
-        ]);
+        $newAssignedIds = $request->assigned_to;
+        sort($newAssignedIds);
+
+        if ($currentAssignedIds === $newAssignedIds) {
+            return response()->json([
+                'message' => 'No changes in assignment. The ticket is already assigned to the specified users.',
+                'data' => new TicketResource($ticket->load('responder'))
+            ], 200);
+        }
 
         $ticket->responder()->sync($request->assigned_to);
         $ticket->status_id = 2;

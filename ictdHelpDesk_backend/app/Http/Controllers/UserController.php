@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Requests\AddUserRequest;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\UpdateUserRequest;
-use App\Http\Resources\UserResource;    
+use App\Http\Resources\UserResource;
 class UserController extends Controller
 {
 
@@ -41,7 +41,7 @@ public function index(Request $request)
 public function show($id)
     {
         $user = User::with(['office_department_division', 'account_role'])->withTrashed()->findOrFail($id);
-        
+
         return (new UserResource($user))
             ->additional(['message' => 'User retrieved successfully.']);
     }
@@ -66,9 +66,9 @@ public function show($id)
 
  public function destroy($id)
 {
-   
+
     $user = User::findOrFail($id);
-    
+
     $user->delete();
 
     return response()->json([
@@ -80,7 +80,7 @@ public function show($id)
 
 public function restore($id)
 {
-   
+
     $user = User::withTrashed()->findOrFail($id);
 
     if (!$user->trashed()) {
@@ -134,6 +134,37 @@ public function resetPassword($id)
 
 
 }
+
+public function userPerRole($roleID){
+    $officers = User::whereHas('account_role', function($query) use ($roleID) {
+        $query->where('id', $roleID);
+    })->get();
+
+    return UserResource::collection($officers)->additional([
+        'success' => true,
+        'meta'    => [
+            'total' => $officers->count(),
+        ]
+    ]);
+}
+
+public function getResponders()
+{
+    $responders = User::whereHas('account_role', function($query) {
+        $query->whereIn('id', [1, 5]); // Assuming 'Responder' has ID 3 and 'Admin' has ID 4
+    })->get();
+
+    return UserResource::collection($responders)->additional([
+        'success' => true,
+        'meta'    => [
+            'total' => $responders->count(),
+        ]
+    ]);
+}
+
+
+
+
 
 }
 

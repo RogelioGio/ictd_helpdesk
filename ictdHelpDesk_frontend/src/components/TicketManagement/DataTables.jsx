@@ -13,8 +13,9 @@ import Adduser from "@/components/UserManagement/AddUser";
 import EditUser from "@/components/UserManagement/EditUser";
 import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordAlert";
 import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
+import { Skeleton } from "../ui/skeleton";
 
-const DataTables = ({data, columns, columnVisibiity}) => {
+const DataTables = ({data, columns, columnVisibiity, isLoading = true}) => {
     const table = useReactTable({
         data,
         columns,
@@ -25,6 +26,7 @@ const DataTables = ({data, columns, columnVisibiity}) => {
         getPaginationRowModel: getPaginationRowModel(),
         getSortedRowModel: getSortedRowModel()
     })
+    
     
     
     return (    
@@ -47,8 +49,25 @@ const DataTables = ({data, columns, columnVisibiity}) => {
                     }
                 </TableHeader>
                 <TableBody>
-                    {
-                        table.getRowModel().rows.length ?
+                    {   
+                        isLoading ? 
+                        Array.from({ length: 5 }).map((_, i) => (
+                            <TableRow key={`skeleton-${i}`}>
+                                {table.getVisibleLeafColumns().map((column) => {
+                                    const hasAccessor = !!(column.columnDef.accessorKey || column.columnDef.accessorFn);
+                                    const isNamedDataColumn = ["fullname", "office/department/division"].includes(column.id);
+                                    const isDataColumn = (hasAccessor || isNamedDataColumn) &&
+                                                        column.id !== "select" && 
+                                                        column.id !== "actions";
+                                    return (
+                                        <TableCell key={column.id}>
+                                            {isDataColumn ? <Skeleton className="h-6 w-full" /> : null}
+                                        </TableCell>
+                                    )
+                                })}
+                            </TableRow>
+                        )) 
+                        : table.getRowModel().rows.length ?
                         table.getRowModel().rows.map((row) => (
                             <TableRow key={row.id}>
                                 {

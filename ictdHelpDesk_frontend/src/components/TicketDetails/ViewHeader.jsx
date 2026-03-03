@@ -1,0 +1,136 @@
+import { useNavigate } from "react-router-dom";
+import axiosClient from "@/AxiosClient"
+import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import { ArrowLeft, CircleChevronDown, CircleEqualIcon, EllipsisVertical, Flame, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Skeleton } from "../ui/skeleton";
+import { Badge } from "../ui/badge";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
+
+const ViewHeader = ({id, ticketSpecification, ticketId, ticketActivity, ticketStatus, ticketPriority, udpateCriticality, setOpenDelete}) => {
+    const nav = useNavigate();
+    const isLoading = !ticketSpecification || !ticketId || !ticketActivity || !ticketStatus;
+    // const isLoading = true
+
+    const handleChange = (value) => {
+        requestAnimationFrame(() => {
+            udpateCriticality(id, value);
+        });
+    }
+
+    const statusStyling = {
+        Open: {
+            color: "text-blue-700",
+            bg:"bg-blue-700/10",
+            icon: <MessageCircleQuestion strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
+        },
+        Assigned: {
+            color: "text-purple-700",
+            bg: "bg-purple-700/10",
+            icon: <UserCog strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
+        },
+        Responded: {
+            color: "text-emerald-700",
+            bg: "bg-emerald-700/10",
+            icon: <Wrench strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
+        },
+        Closed: {
+            color: "text-slate-700",
+            bg: "bg-slate-700/10"
+        }
+    }; 
+    const Criticality = {
+            Critical: {
+            icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+            },
+            High: {
+            icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+            },
+            Medium: {
+            icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+            },
+            Low: {
+            icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+            }
+        };
+    return (
+        <div>
+            <div className="flex flex-row px-4">
+                <Button variant="outline" size="icon" onClick={() => nav(-1)}>
+                    <ArrowLeft className="w-4 h-4" data-icon="inline-start"/>
+                </Button>
+                <div className="pl-4 pb-6 flex flex-row justify-between flex-1">
+                    {
+                        isLoading ? 
+                        <div className="space-y-1.5">
+                            <div className="flex flex-row gap-1.5 items-center">
+                                <Skeleton className="w-xl h-8" />
+                            </div>
+                            <Skeleton className="w-48 h-4" />
+                        </div>
+                        : <>
+                        <div>
+                            
+                            <div className="flex flex-row gap-1.5 items-center">
+                                <p className="font-bold text-2xl">{ticketSpecification}</p>
+                                <p className="text-sm text-slate-500">#{ticketId}</p>
+                            </div>
+                            <div className="flex flex-row gap-2">
+                                <p className="text-sm text-slate-500">{ticketActivity}</p>
+                                <Badge variant="outline" className={`${statusStyling[ticketStatus]?.bg || "bg-slate-700/10"} ${statusStyling[ticketStatus]?.color || "text-slate-700"}`}>
+                                {statusStyling[ticketStatus]?.icon}
+                                {ticketStatus}
+                            </Badge>
+                            </div>
+                        </div>
+                        <div className="flex flex-row gap-2 ">
+                            <Select defaultValue={ticketPriority.id ? ticketPriority.id : undefined} onValueChange={handleChange} disabled={isLoading}>
+                                <SelectTrigger  className="w-50">
+                                    <label className="sr-only">Criticality Level</label>
+                                    <SelectValue placeholder="Assign Critial Level" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Select Criticality Level</SelectLabel>
+                                        <SelectItem value={1}>
+                                            {Criticality.Critical.icon}
+                                            Critical</SelectItem>
+                                        <SelectItem value={2}>{Criticality.High.icon}High</SelectItem>
+                                        <SelectItem value={3}>{Criticality.Medium.icon}Medium</SelectItem>
+                                        <SelectItem value={4}>{Criticality.Low.icon}Low</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>        
+                                    <Button variant="outline" size="icon">
+                                        <EllipsisVertical/>
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem>
+                                        <Pencil className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                        Edit Ticket
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem variant="destructive"
+                                        onSelect={() => setOpenDelete(true)}
+                                    >
+                                        <Trash className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                        Delete Ticket
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                        </>
+                    }
+                </div>
+            </div>
+            <Separator />
+        </div>
+    );
+}
+
+export default ViewHeader;
