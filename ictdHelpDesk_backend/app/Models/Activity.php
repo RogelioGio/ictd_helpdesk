@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+
 class Activity extends Model
 {
+    use SoftDeletes; // Enables the deleted_at column functionality
 
-use SoftDeletes;
     protected $table = "activity";
 
     protected $fillable = [
@@ -16,9 +17,23 @@ use SoftDeletes;
         'description',
     ];
 
-    public function activitySpecifications(){
-        return $this->hasMany(ActivitySpecifications::class, 'activity_id', 'id');
+
+    protected static function booted()
+    {
+        static::deleting(function ($activity) {
+            $activity->activitySpecifications()->delete();
+        });
+
+        static::restoring(function ($activity) {
+            $activity->activitySpecifications()->withTrashed()->restore();
+        });
     }
 
-    // TODO: Add relationships to other models if necessary
+    
+
+    public function activitySpecifications()
+    {
+
+        return $this->hasMany(ActivitySpecifications::class, 'activity_id', 'id')->withTrashed();
+    }
 }

@@ -22,8 +22,8 @@ class AddTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "activity_id"=> "required|string|max:255",
-            "activitySpecification_id"=> "required|string|max:255",
+            "activity_id"=> "required|string|max:255|exists:activity,id,deleted_at,NULL",
+            "activitySpecification_id"=> "required|string|max:255|exists:activityspecification,id,deleted_at,NULL",
             "assetSerialNumber"=> "required|string|max:255",
             "status_id"=> "required|string|max:255",
             "requester_id"=> "required|max:255",

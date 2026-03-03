@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use App\Http\Requests\AddUserRequest;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\UpdateUserRequest;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\UserResource;    
+use Illuminate\Support\Facades\Auth;
 class UserController extends Controller
 {
 
@@ -25,26 +26,49 @@ public function store(AddUserRequest $request)
 public function index(Request $request)
 {
     $query = User::with(['office_department_division', 'account_role']);
-    $request->query('status') === 'archived' ? $query->onlyTrashed() : $query->withoutTrashed();
+
+    // 1. Exclude the current authenticated user from the list
+    if ($request->user()) {
+        $query->where('id', '!=', $request->user()->id);
+    }
+
+    // 2. Handle soft delete filtering (Active vs Archived)
+    if ($request->query('status') === 'archived') {
+        $query->onlyTrashed();
+        $message = 'Archived users retrieved.';
+    } else {
+        $query->withoutTrashed();
+        $message = 'Users retrieved.';
+    }
 
     $users = $query->get();
 
     return UserResource::collection($users)->additional([
-        'success' => true, // Add this here!
-        'message' => $request->query('status') === 'archived' ? 'Archived users retrieved.' : ' Users retrieved.',
+        'success' => true,
+        'message' => $message,
         'meta'    => [
             'total' => $users->count(),
         ]
     ]);
 }
 
-public function show($id)
-    {
-        $user = User::with(['office_department_division', 'account_role'])->withTrashed()->findOrFail($id);
-
-        return (new UserResource($user))
-            ->additional(['message' => 'User retrieved successfully.']);
+public function show(Request $request, $id)
+{
+    // Prevent showing current user data in this specific admin view
+    if ($request->user()->id == $id) {
+        return response()->json([
+            'success' => false,
+            'message' => 'You cannot view your own account details through the management list.'
+        ], 403);
     }
+
+    $user = User::with(['office_department_division', 'account_role'])
+        ->withTrashed()
+        ->findOrFail($id);
+
+    return (new UserResource($user))
+        ->additional(['message' => 'User retrieved successfully.']);
+}
 
     public function update(UpdateUserRequest $request, $id)
     {
@@ -98,26 +122,26 @@ public function restore($id)
     ]);
 }
 
-public function forceDelete($id)
-{
+// public function forceDelete($id)
+// {
 
-    $user = User::withTrashed()->findOrFail($id);
+//     $user = User::withTrashed()->findOrFail($id);
 
 
-    if (!$user->trashed()) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Only archived users can be permanently deleted.'
-        ], 400);
-    }
+//     if (!$user->trashed()) {
+//         return response()->json([
+//             'success' => false,
+//             'message' => 'Only archived users can be permanently deleted.'
+//         ], 400);
+//     }
 
-    $user->forceDelete();
+//     $user->forceDelete();
 
-    return response()->json([
-        'success' => true,
-        'message' => 'User permanently deleted from the system.'
-    ]);
-}
+//     return response()->json([
+//         'success' => true,
+//         'message' => 'User permanently deleted from the system.'
+//     ]);
+// }
 
 public function resetPassword($id)
 {
@@ -161,9 +185,48 @@ public function getResponders()
         ]
     ]);
 }
+public function bulkDestroy(Request $request) {
+    $request->validate([
+        'ids' => 'required|array', // Ensure this matches your Postman key
+        'ids.*' => 'exists:users,id',
+    ]);
 
+    // Use a safety check for the current user
+    $currentUser = $request->user();
+    $idsToArchive = array_filter($request->ids, function($id) use ($currentUser) {
+        return $currentUser ? $id != $currentUser->id : true;
+    });
 
+    User::whereIn('id', $idsToArchive)->delete();
+    return response()->json(['success' => true, 'message' => 'Users archived.']);
+}
 
+public function bulkRestore(Request $request)
+{
+    $request->validate([
+        'ids' => 'required|array',
+        'ids.*' => 'exists:users,id',
+    ]);
+
+    // We use withTrashed() to find the users who are currently archived
+    $usersToRestore = User::withTrashed()->whereIn('id', $request->ids);
+
+    $count = $usersToRestore->count();
+
+    if ($count === 0) {
+        return response()->json([
+            'success' => false,
+            'message' => 'No archived users found for the provided IDs.'
+        ], 404);
+    }
+
+    $usersToRestore->restore();
+
+    return response()->json([
+        'success' => true,
+        'message' => "Successfully restored {$count} users."
+    ]);
+}
 
 
 }
