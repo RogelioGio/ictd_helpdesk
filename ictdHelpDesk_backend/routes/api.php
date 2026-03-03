@@ -25,11 +25,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('users/role/{roleID}', [UserController::class, 'userPerRole']);
     Route::get('responders', [UserController::class, 'getResponders']);
 
-
+    Route::get('users/archive', [UserController::class, 'archived']);
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
     Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
     Route::post('users/{id}/reset-password', [UserController::class, 'resetPassword']);
-    Route::get('users/archive', [UserController::class, 'archived']);
+    Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']); 
+    Route::post('users/bulk-restore', [UserController::class, 'bulkRestore']);
+    Route::post('', [UserController::class,'']);
     Route::apiResource('users', UserController::class);
 
 
@@ -39,17 +41,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('roles', [AccountRoleController::class, 'index']);
     Route::get('roles/{id}', [AccountRoleController::class, 'show']);
 
-
+    Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
+    Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::apiResource('tickets', TicketController::class);
     Route::patch('tickets/{ticket}/priority',[TicketController::class, 'patchTicketCriticalLevel']);
-
+    
     Route::apiResource('activities', ActivityController::class);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     });
-
+    Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
+    Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
+    Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']);
+    Route::post('users/bulk-restore', [UserController::class, 'bulkRestore']);
     Route::apiResource('tickets', TicketController::class);
     Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
+ 
     Route::apiResource('users', UserController::class);
     
     Route::apiResource('activities', ActivityController::class);

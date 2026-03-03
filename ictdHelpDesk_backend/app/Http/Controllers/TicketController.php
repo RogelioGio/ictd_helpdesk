@@ -17,17 +17,38 @@ class TicketController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $ticket = Ticket::with(['activity', 'activitySpecification', 'status', 'requester'])->get();
-        return TicketResource::collection($ticket)->additional([
-            'success' => true,
-            'message' => 'Tickets retrieved successfully.',
-            'meta'    => [
-                'total' => $ticket->count(),
-            ]
-        ]);
+   public function index(Request $request)
+{   
+    // Start with the basic relationships to prevent 'null' property crashes
+    $query = Ticket::with([
+        'activity' => fn($q) => $q->withTrashed(),
+        'activitySpecification' => fn($q) => $q->withTrashed(),
+        'status', 
+        'requester'
+    ]);
+
+    // Handle different views based on the URL: ?status=archived or ?status=all
+    if ($request->query('status') === 'archived') {
+        $query->onlyTrashed();
+        $message = 'Archived tickets retrieved.';
+    } elseif ($request->query('status') === 'all') {
+        $query->withTrashed();
+        $message = 'All tickets (including archived) retrieved.';
+    } else {
+        $query->withoutTrashed(); // Default: only show active tickets
+        $message = 'Active tickets retrieved.';
     }
+
+    $tickets = $query->orderBy('status_id', 'asc') 
+                 ->orderBy('created_at', 'desc') 
+                 ->get();
+
+    return TicketResource::collection($tickets)->additional([
+        'success' => true,
+        'message' => $message,
+        'meta'    => ['total' => $tickets->count()]
+    ]);
+}
 
     /**
      * Store a newly created resource in storage.
@@ -58,11 +79,17 @@ class TicketController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show($ticket)
-    {
-        $selectedTicket = Ticket::with(['activity', 'activitySpecification', 'status', 'priority', 'requester', 'responder'])->where('ticketId', $ticket)->firstOrFail();
-        return new TicketResource($selectedTicket);
-    }
+public function show($ticketId)
+{
+    // Include trashed parents so historical tickets don't crash
+    $selectedTicket = Ticket::with([
+        'activity' => fn($q) => $q->withTrashed(),
+        'activitySpecification' => fn($q) => $q->withTrashed(),
+        'status', 'priority', 'requester', 'responder'
+    ])->where('ticketId', $ticketId)->firstOrFail();
+
+    return new TicketResource($selectedTicket);
+}
 
     /**
      * Update the specified resource in storage.
@@ -84,11 +111,16 @@ class TicketController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Ticket $ticket)
-    {
-        
+   public function destroy(Ticket $ticket)
+{
+    // Moves the ticket to archive (sets deleted_at)
+    $ticket->delete();
 
-    }
+    return response()->json([
+        'success' => true,
+        'message' => 'Ticket moved to archive.'
+    ]);
+}
 
 
     public function patchTicketCriticalLevel(Ticket $ticket, Request $request)
@@ -136,7 +168,9 @@ class TicketController extends Controller
 
         $ticket->responder()->sync($request->assigned_to);
         $ticket->status_id = 2;
+        $ticket->assignementDate = now();
         $ticket->save();
+
 
         return response()->json([
             'message' => 'Ticket assignment updated successfully.',
@@ -145,5 +179,49 @@ class TicketController extends Controller
 
     }
 
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:ticket,id'
+        ]);
+   
+        Ticket::whereIn('id', $request->ids)->delete();
 
+        return response()->json([
+            'success' => true,
+            'message' => 'Tickets deleted successfully.',
+            'total' => count($request->ids),
+        
+        ]);
+
+    }
+
+    public function bulkRestore(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:ticket,id'
+        ]);
+
+        $ticketsToRestore = Ticket::withTrashed()->whereIn('id', $request->ids);
+
+        $count = $ticketsToRestore->count();
+
+        if ($count === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No archived tickets found for the provided IDs.'
+            ], 404);
+        }
+
+        $ticketsToRestore->restore();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tickets restored successfully.',
+            'total' => $count
+        ]);
+
+    }
 }

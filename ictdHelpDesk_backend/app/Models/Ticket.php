@@ -1,12 +1,13 @@
 <?php
 
 namespace App\Models;
-
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 class Ticket extends Model
 {
+    use softDeletes; // Enables the deleted_at column functionality
     protected $table = "ticket";
 
     // Define the hierarchy based on the names in your TicketStatus table
