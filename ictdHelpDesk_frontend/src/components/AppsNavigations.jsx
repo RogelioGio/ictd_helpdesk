@@ -145,8 +145,8 @@ const AppsNavigations = ({ ...props }) => {
                                 <Wrench className="h-6 w-6"/>
                             </div>
                             <div>
-                                <p className="text-xs font-normal font-google">Land Registration Authority</p>
-                                <h1 className="font-google font-bold text-lg">IT Service Desk</h1>
+                                <p className="truncate text-xs font-normal font-google">Land Registration Authority</p>
+                                <h1 className=" truncate font-google font-bold text-lg">IT Service Desk</h1>
                             </div>
                         </SidebarMenuButton>
                 </SidebarMenuItem>

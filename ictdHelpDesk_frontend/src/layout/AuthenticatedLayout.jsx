@@ -10,10 +10,11 @@ import { Database, LayoutDashboard } from "lucide-react";
 import { toast } from "sonner";
 import SiteHeader from "@/components/SiteHeader";
 import { NavigationProvider } from "@/contexts/NavigationProvider";
+import ActiveTicketSidebar from "@/components/ActiveTicketSidebar";
 
 
 export default function AuthenticatedLayout() {
-    const { user, setUser } = useAuth();
+    const { user, setUser } = useAuth({});
     const [loading, setLoading] = useState(false);
     const nav = useNavigate();
 
@@ -32,17 +33,27 @@ export default function AuthenticatedLayout() {
         }
     }, [])
 
+    const isOfficer = user?.account_role_id == 4;
+    const handleSidebar = isOfficer ? "350px" : "16rem";
+    
         return (
             <>
                 {!loading ? 
                         <SidebarProvider
                             style={{ 
-                                "--sidebar-width": "16rem", 
-                                "--sidebar-wrapper-width": "16rem" 
+                                "--sidebar-width": handleSidebar, 
+                                "--sidebar-wrapper-width": handleSidebar 
                             }}
                             className="no-scrollbar"
                         >
-                            <AppsNavigations variant="inset" />
+                            {/* <AppsNavigations variant="inset" /> */}
+                            {
+                                user?.account_role_id == 1 || user?.account_role_id == 2 || user?.account_role_id == 3 ?
+                                <AppsNavigations variant="inset" /> : 
+                                user?.account_role_id == 4 || user?.account_role_id == 5 ?
+                                <ActiveTicketSidebar  collapsible="icon"/> :
+                                null
+                            }
                             <SidebarInset className="no-scrollbar">
                                 <SiteHeader />
                                     <Outlet />

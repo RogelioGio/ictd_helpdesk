@@ -90,18 +90,18 @@ export default function UserManagement() {
         cell: ({ row }) => {
             const role = row.original.accountroles;
             const badgeColor = {
-                3: "bg-purple-100 text-purple-800",
-                4: "bg-blue-100 text-blue-800",
-                5: "bg-green-100 text-green-800",
-                6: "bg-yellow-100 text-yellow-800",
+                2: "bg-purple-100 text-purple-800",
+                3: "bg-blue-100 text-blue-800",
+                4: "bg-green-100 text-green-800",
+                5: "bg-yellow-100 text-yellow-800",
             }
             return (
                 <Badge variant="outline" className={badgeColor[role.id] || "bg-gray-100 text-gray-800"}>
                     {
-                        role.id === 3 ? <MonitorCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
-                        role.id === 6 ? <User className="w-4 h-4 mr-2" data-icon="inline-start"/> :
-                        role.id === 4 ? <Users className="w-4 h-4 mr-2" data-icon="inline-start"/> :
-                        role.id === 5 ? <Wrench className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
+                        role.id === 2 ? <MonitorCog className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
+                        role.id === 3 ? <Users className="w-4 h-4 mr-2" data-icon="inline-start"/> :
+                        role.id === 4 ? <Wrench className="w-4 h-4 mr-2" data-icon="inline-start"/> :
+                        role.id === 5 ? <User className="w-4 h-4 mr-2" data-icon="inline-start"/> : 
                         <UserStarIcon className="w-4 h-4 mr-2" data-icon="inline-start"/>
                     }
                     {role.name}
@@ -124,7 +124,7 @@ export default function UserManagement() {
                     <DropdownMenuItem onSelect={() => {
                         setSelectedUser(user);
                         setOpenEdit(true);
-                    }}>|
+                    }}>
                         <Pencil className="w-4 h-4" data-icon="inline-start"/>
                         Edit
                     </DropdownMenuItem>
