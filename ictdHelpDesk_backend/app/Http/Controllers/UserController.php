@@ -175,7 +175,7 @@ public function userPerRole($roleID){
 public function getResponders()
 {
     $responders = User::whereHas('account_role', function($query) {
-        $query->whereIn('id', [1, 5]); // Assuming 'Responder' has ID 3 and 'Admin' has ID 4
+        $query->whereIn('id', [2, 3, 4, ]); // Assuming 'Responder' has ID 2, 'Officer' has ID 3, 'Admin' has ID 4, and 'Super Admin' has ID 5
     })->get();
 
     return UserResource::collection($responders)->additional([
