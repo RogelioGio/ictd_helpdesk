@@ -57,7 +57,10 @@ class TicketResource extends JsonResource
                     'name' => $this->status ? $this->status->name : 'N/A',
                 ],
                 'description' => $this->description,
-                'created_at' => $this->created_at
+                'created_at' => $this->created_at,
+                'dateClosed' => $this->dateClosed ? $this->dateClosed : 'N/A',
+                'assignementDate' => $this->assignementDate ? $this->assignementDate : 'N/A',
+                'respondedDate' => $this->respondedDate ? $this->respondedDate : 'N/A',
         ];
     }
 }

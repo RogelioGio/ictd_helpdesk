@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use Broadcast;
 use Illuminate\Http\Request;
 use App\Http\Requests\AddTicketRequest;
 use App\Http\Resources\TicketResource;
@@ -12,6 +13,7 @@ use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\UpdateTicketRequest;
+use App\Events\TicketStatusUpdated;
 class TicketController extends Controller
 {
     /**
@@ -69,7 +71,8 @@ class TicketController extends Controller
         $ticketId = $activityCode . '-' . $activitySpecificationCode . '-' . $officeDepartmentDivisionCode . '-' . $employeeId . '-' . $date . '-' . $uid;
 
         $ticket = Ticket::create(array_merge($data, ['ticketId' => $ticketId]));
-
+        
+        broadcast(new TicketStatusUpdated($ticket->load(['activity', 'status', 'requester'])));
         return (new TicketResource($ticket))
             ->additional(['message' => 'Ticket created successfully.'])
             ->response()
@@ -100,10 +103,10 @@ public function show($ticketId)
     $data = $request->validated();
 
     // 2. Perform the update.
-    // This triggers the 'booted' static::updating hook in your Ticket model
+
     $ticket->update($data);
 
-    // 3. Return the resource so the frontend gets the fresh data (like the formatted date)
+    broadcast(new TicketStatusUpdated($ticket->load(['activity', 'status', 'requester'])));
     return (new TicketResource($ticket->load(['activity', 'status', 'requester'])))
         ->additional(['message' => 'Ticket updated successfully.']);
 }
@@ -171,11 +174,12 @@ public function show($ticketId)
         $ticket->assignementDate = now();
         $ticket->save();
 
-
+        broadcast(new TicketResource($ticket->load('status','responder')));
         return response()->json([
             'message' => 'Ticket assignment updated successfully.',
             'data' => new TicketResource($ticket->load('responder'))
         ], 200);
+
 
     }
 
@@ -223,5 +227,60 @@ public function show($ticketId)
             'total' => $count
         ]);
 
+        
     }
+
+ public function patchTicketResponded(Ticket $ticket, Request $request)
+{
+    $request->validate([
+        'findings' => 'required|string',
+        'resolution' => 'nullable|string',
+    ]);
+
+    $ticket->findings = $request->findings;
+    $ticket->resolution = $request->resolution;
+    $ticket->status_id = 3; 
+    $ticket->respondedDate = now();
+    $ticket->save();
+
+    broadcast(new TicketStatusUpdated($ticket->load('status')));
+
+    return response()->json([
+        'message' => 'Ticket response updated successfully.',
+
+        'data' => new TicketResource($ticket->load('status'))
+    ], 200);
+}
+
+  public function closeTicket(Ticket $ticket, Request $request)
+{
+    $request->validate([
+        'resolution' => 'required|string',
+    ]);
+
+    $ticket->resolution = $request->resolution;
+    $ticket->status_id = 4; // Closed
+    $ticket->dateClosed = now();
+    $ticket->save();
+     
+    broadcast(new TicketStatusUpdated($ticket->load('status')));
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Ticket closed successfully.',
+        'data' => new TicketResource($ticket->load('status'))
+    ], 200);
+}
+
+public function getStatsTicket()
+{
+    return response()->json([
+        'open'      => Ticket::where('status_id', 1)->count(),
+        'assigned'  => Ticket::where('status_id', 2)->count(),
+        'responded' => Ticket::where('status_id', 3)->count(),
+        'closed'    => Ticket::where('status_id', 4)->count(),
+        'archived'  => Ticket::onlyTrashed()->count(),
+    ]);
+}
+
 }
