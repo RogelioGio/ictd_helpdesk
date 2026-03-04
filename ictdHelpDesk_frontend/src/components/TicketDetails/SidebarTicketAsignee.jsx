@@ -4,8 +4,10 @@ import { Sidebar, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, S
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
 import { format } from "date-fns";
+import { useAuth } from "@/contexts/AuthProvider";
 
 const TicketAsignee = ({ isLoading, ticket, assignee, setOpenAssign, ...props}) => {
+    const {user} = useAuth();
     const statusStyling = {
         Open: {
             color: "text-blue-700",
@@ -31,7 +33,7 @@ const TicketAsignee = ({ isLoading, ticket, assignee, setOpenAssign, ...props}) 
 
     return (
         <Sidebar {...props} className="h-full! min-h-0! relative space-y-5" variant="floating">
-            <SidebarGroup className="space-y-2">
+            <SidebarGroup className="space-y-2 p-4">
                 <SidebarGroupLabel className="text-sm font-medium">Ticket Timeline</SidebarGroupLabel>
                 <SidebarMenu className="">
                     {
@@ -121,7 +123,7 @@ const TicketAsignee = ({ isLoading, ticket, assignee, setOpenAssign, ...props}) 
                     
                 </SidebarMenu>
             </SidebarGroup>
-            <SidebarGroup className="space-y-2">
+            <SidebarGroup className="space-y-2 p-4">
                 <SidebarGroupLabel className="text-sm font-medium">Assigned Officers</SidebarGroupLabel>
                 <SidebarMenu className="">
                     {
@@ -135,7 +137,7 @@ const TicketAsignee = ({ isLoading, ticket, assignee, setOpenAssign, ...props}) 
                                 </div>
                             </div>
                         ))
-                        : assignee && Array.isArray(assignee) ? assignee?.map((item, index) => (
+                        : assignee.length > 0 ? assignee?.map((item, index) => (
                         <SidebarMenuItem key={index} className="p-2">
                             <div className="flex items-start gap-3">
                                 <div className="aspect-square w-8 h-8 flex items-center justify-center bg-slate-300 rounded-md">
@@ -154,10 +156,18 @@ const TicketAsignee = ({ isLoading, ticket, assignee, setOpenAssign, ...props}) 
                             <p className="text-xs text-slate-500">No officers assigned yet.</p>
                         </div>}
                     <SidebarMenuItem>
-                        <Button disabled={isLoading} variant="outline" size="sm" className="w-full py-5" onClick={() => setOpenAssign(true)}>
-                            <UserPlus className="w-4 h-4 mr-2" data-icon="inline-start"/>
-                            Assign Officer
-                        </Button>
+                        {
+                            user?.account_role_id == 4  && !ticket?.assignment?.some(a => a.id === user.id) ?
+                            <Button disabled={isLoading} size="sm" className="w-full py-5" onClick={() => setOpenAssign(true)}>
+                                <UserPlus className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                Request Assignemt
+                            </Button> :
+                            user?.account_role_id == 1 && user?.account_role_id == 2 ?
+                            <Button disabled={isLoading} variant="outline" size="sm" className="w-full py-5" onClick={() => setOpenAssign(true)}>
+                                <UserPlus className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                Assign Officer
+                            </Button> : null
+                        }
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroup>

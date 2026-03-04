@@ -24,6 +24,9 @@ export default function TicketDetailsPage() {
     const [openDelete, setOpenDelete] = useState(false);
 
     const getTicket = (ticketId) => {
+        console.log("Fetching ticket with ID:", ticketId);
+        setIsLoading(true);
+        if(ticketId === "null") return
         axiosClient.get(`api/tickets/${ticketId}`)
         .then(({data}) => {
             setTicket(data.data)
@@ -33,10 +36,6 @@ export default function TicketDetailsPage() {
             console.error('Error fetching ticket:', error);
             toast.error("Failed to fetch ticket details. Please try again later.")
         })}
-    
-    useEffect(()=>{
-        getTicket(ticketId)
-        },[])
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
             setTicket(prev => ({...prev, priority: {id: criticalLevel}}));
@@ -47,6 +46,10 @@ export default function TicketDetailsPage() {
                 toast.error("Failed to update critical level. Please try again.");
             });
     }, [])
+
+    useEffect(() => {
+        getTicket(ticketId);
+    },[ticketId])
 
     return (
         <div className="flex flex-1 flex-col">
@@ -61,6 +64,8 @@ export default function TicketDetailsPage() {
                                 ticketPriority={ticket.priority}
                                 udpateCriticality={updateTicketCriticalLevel}
                                 setOpenDelete={setOpenDelete}
+                                isLoading={isLoading}
+                                ticket={ticket}
                                 />                   
                         <SidebarProvider
                         style={{"--sidebar-width": "19rem",}}
@@ -68,7 +73,7 @@ export default function TicketDetailsPage() {
                         <SidebarInset className="w-full flex-1 min-w-0 rounded-bl-xl flex">
                             {/* Should be in a component will be change later */}
                             
-                            <TicketSpecificDetails ticket={ticket}/>
+                            <TicketSpecificDetails ticket={ticket} isLoading={isLoading}/>
                             <TicketDescriptionFindingResolution ticket={ticket} isLoading={isLoading}/>
                         </SidebarInset>
                         <SidebarTicketAsignee assignee={ticket?.assignment} ticket={ticket} isLoading={isLoading} setOpenAssign={setOpenAssign}/>

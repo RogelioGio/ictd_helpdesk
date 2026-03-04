@@ -36,7 +36,6 @@ const LoginForm = () => {
                 .max(50, "Password must be less than 50 characters")
                 .required("Password is required")
         }),
-        // Simple version: No try...catch needed
         onSubmit: async (values) => {
             if (!cokinized) {
                 toast.error('Login is not ready yet. Please wait a moment and try again.');
@@ -46,6 +45,10 @@ const LoginForm = () => {
                 loading: 'Logging in...',
                 success: (response) => {
                     setUser(response.data.user);
+                    if([4, 5].includes(response.data.user.account_role_id)) {
+                        nav('/tickets');
+                        return 'Login successful.';
+                    }
                     nav('/');
                     return 'Login successful';
                 },

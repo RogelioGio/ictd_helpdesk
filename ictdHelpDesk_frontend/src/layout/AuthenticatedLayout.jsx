@@ -1,6 +1,6 @@
 import axiosClient from "@/AxiosClient";
 import { useAuth } from "@/contexts/AuthProvider";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import bgImage from "../assets/LoginRegistrationImage.jpg";
 import { Loader, Wrench } from "lucide-react";
@@ -11,11 +11,14 @@ import { toast } from "sonner";
 import SiteHeader from "@/components/SiteHeader";
 import { NavigationProvider } from "@/contexts/NavigationProvider";
 import ActiveTicketSidebar from "@/components/ActiveTicketSidebar";
+import TicketDetailsPage from "@/views/TicketDetailsPage";
 
 
 export default function AuthenticatedLayout() {
     const { user, setUser } = useAuth({});
     const [loading, setLoading] = useState(false);
+    const [tickets, setTickets] = useState([]);
+    const [ticketId, setTicketId] = useState(null);
     const nav = useNavigate();
 
     useEffect(() => {
@@ -51,7 +54,7 @@ export default function AuthenticatedLayout() {
                                 user?.account_role_id == 1 || user?.account_role_id == 2 || user?.account_role_id == 3 ?
                                 <AppsNavigations variant="inset" /> : 
                                 user?.account_role_id == 4 || user?.account_role_id == 5 ?
-                                <ActiveTicketSidebar  collapsible="icon"/> :
+                                <ActiveTicketSidebar /> :
                                 null
                             }
                             <SidebarInset className="no-scrollbar">

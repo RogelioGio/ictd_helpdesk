@@ -9,6 +9,7 @@ import SystemReport from "./views/SystemReport";
 import { SystemConfiguration } from "./views/SystemConfiguration";
 import UserManagement from "./views/UserManagement";
 import TicketDetailsPage from "./views/TicketDetailsPage";
+import OfficerRedirect from "./views/OfficerRedirect";
 
 const router = createBrowserRouter([
     {
@@ -30,6 +31,10 @@ const router = createBrowserRouter([
             {
                 path: "ticketmanagement",
                 element: <TicketManagement/>,
+            },
+            {
+                path: "tickets",
+                element: <OfficerRedirect/>,
             },
             {
                 path: "ticket/:ticketId/details",

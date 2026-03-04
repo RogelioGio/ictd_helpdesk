@@ -37,7 +37,7 @@ class TicketResource extends JsonResource
                 "assetNumber" => $this->assetSerialNumber ? $this->assetSerialNumber : 'N/A',
                 'priority' => [
                     'id' => $this->priority_id ? $this->priority_id : 'N/A',
-                    'name' => $this->priority ? $this->priority->name : 'Not Assigned',
+                    'name' => $this->priority ? $this->priority->name : 'No Critical Level',
                 ],
                 'assignment' => $this->responder && $this->responder->count() > 0 ? $this->responder->map(function($responder) {
                     return [
@@ -49,7 +49,7 @@ class TicketResource extends JsonResource
                             'officeCode' => $responder->office_department_division ? $responder->office_department_division->officeCode : 'N/A',
                         ]
                     ];
-                }) : 'Not Assigned',
+                }) : [],
                 'resolution' => $this->resolution ? $this->resolution : 'N/A',
                 'findings' => $this->findings ? $this->findings : 'N/A',
                 'status' => [
