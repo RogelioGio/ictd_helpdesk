@@ -11,7 +11,7 @@ class UpdateTicketRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,8 +23,8 @@ class UpdateTicketRequest extends FormRequest
     {
         return [
         'description' => 'sometimes|string|max:255',
-        'status_id'   => 'sometimes|exists:ticket_statuses,id',
-        'priority_id' => 'sometimes|exists:ticket_relevances,id',
+        'status_id'   => 'sometimes|exists:ticketstatus,id',
+        'priority_id' => 'sometimes|exists:ticketrelevance,id',
         'findings'    => 'nullable|string',
         'resolution'  => 'nullable|string',
         'assetSerialNumber' => 'sometimes|string|max:100',
