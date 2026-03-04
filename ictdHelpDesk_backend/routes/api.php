@@ -49,20 +49,26 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('activities', ActivityController::class);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     });
-    Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
-    Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
+    //users
     Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']);
     Route::post('users/bulk-restore', [UserController::class, 'bulkRestore']);
-    Route::apiResource('tickets', TicketController::class);
-    Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
- 
     Route::apiResource('users', UserController::class);
-    
-    Route::apiResource('activities', ActivityController::class);
-    Route ::post('activities/{id}/restore', [ActivityController::class,'restore']);
+    //tickets
+    Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
+    Route::patch('tickets/{ticket}/responded', [TicketController::class, 'patchTicketResponded']);
+    Route::patch('tickets/{ticket}/close', [TicketController::class, 'closeTicket']);
+    Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
+    Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
+    Route::apiResource('tickets', TicketController::class);
+  
 
-    Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
+    
+    //activities
+   
+    Route ::post('activities/{id}/restore', [ActivityController::class,'restore']);
+    Route::apiResource('activities', ActivityController::class);
     Route::post('activitiesSpecifications/{id}/restore', [ActivitySpecificationController::class,'restore']);
+Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     
     
