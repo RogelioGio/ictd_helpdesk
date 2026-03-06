@@ -17,7 +17,7 @@ public function toArray($request): array
         'lastName'    => $this->lastName,
         'username'    => $this->username,
         'email'       => $this->email,
-        'designation' => $this->designation,
+        'account_role_id' => $this->account_role_id,
         'office_department_division' => [
             'officeCode' => $this->office_department_division ? $this->office_department_division->officeCode : "N/A",
             'id' => $this->office_department_division_id,

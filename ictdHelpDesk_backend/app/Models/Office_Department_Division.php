@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use \Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
+
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 class Office_Department_Division extends Model
 {
     use HasFactory, SoftDeletes;
@@ -19,5 +21,9 @@ class Office_Department_Division extends Model
     protected static function newFactory()
 {
     return \Database\Factories\Office_Department_DivisionFactory::new();
-}// TODO: Add relationships to other models if necessary
+}
+public function audits(): MorphMany
+{
+    return $this->morphMany(Audit::class, 'auditable');
+}
 }

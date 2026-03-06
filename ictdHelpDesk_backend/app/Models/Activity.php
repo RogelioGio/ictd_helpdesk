@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-
+use Illuminate\Database\Eloquent\Relations\MorphMany; 
 class Activity extends Model
 {
     use SoftDeletes; // Enables the deleted_at column functionality
@@ -36,4 +36,9 @@ class Activity extends Model
 
         return $this->hasMany(ActivitySpecifications::class, 'activity_id', 'id')->withTrashed();
     }
+
+    public function audits(): MorphMany
+{
+    return $this->morphMany(Audit::class, 'auditable');
+}
 }

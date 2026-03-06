@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\Api\SearchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
@@ -9,6 +9,8 @@ use App\Http\Controllers\OfficeDepartmentController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\ActivitySpecificationController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\AuditController;
+use App\Http\Controllers\AssignmentController;
 
 Route::post('/login', [AuthController::class, 'login']);
 // Route::get('/user', function (Request $request) {
@@ -61,14 +63,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
     Route::apiResource('tickets', TicketController::class);
-  
 
-    
-    //activities
-   
+
+    Route::get('/search/tickets', [TicketController::class, 'search']);
+    Route::get('/search/users', [UserController::class, 'search']);
+        
+    Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
+        //activities
+    Route::get('/audit-trail', [AuditController::class, 'index']);
     Route ::post('activities/{id}/restore', [ActivityController::class,'restore']);
     Route::apiResource('activities', ActivityController::class);
     Route::post('activitiesSpecifications/{id}/restore', [ActivitySpecificationController::class,'restore']);
-Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
-    
-    
+    Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
+        
+    Route::post('/tickets/{ticket}/requestAssign', [AssignmentController::class, 'assignTome']);   

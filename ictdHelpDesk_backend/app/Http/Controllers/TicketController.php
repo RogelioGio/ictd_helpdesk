@@ -52,6 +52,42 @@ class TicketController extends Controller
     ]);
 }
 
+public function search(Request $request)
+{
+    $searchTerm = $request->query('query', '');
+
+    $query = Ticket::query()
+        // Join all necessary tables
+        ->leftJoin('ticketstatus', 'ticket.status_id', '=', 'ticketstatus.id')
+        ->leftJoin('activity', 'ticket.activity_id', '=', 'activity.id')
+        ->leftJoin('users as requesters', 'ticket.requester_id', '=', 'requesters.id')
+        ->leftJoin('office_department_division', 'requesters.office_department_division_id', '=', 'office_department_division.id')
+        ->select([
+            'ticket.*', 
+            'ticketstatus.name as status_name', 
+            'office_department_division.name as office_name',
+            // --- ADDED THIS LINE ---
+            \DB::raw("CONCAT(requesters.firstName, ' ', requesters.lastName) as requester_name")
+        ]);
+
+    if (!empty($searchTerm)) {
+        $query->where(function ($q) use ($searchTerm) {
+            $q->where('ticket.ticketId', 'like', "%{$searchTerm}%")
+              ->orWhere('ticket.description', 'like', "%{$searchTerm}%")
+              ->orWhere('ticket.assetSerialNumber', 'like', "%{$searchTerm}%")
+              ->orWhere('ticket.findings', 'like', "%{$searchTerm}%")
+              ->orWhere('ticket.resolution', 'like', "%{$searchTerm}%")
+              
+              ->orWhere('ticketstatus.name', 'like', "%{$searchTerm}%")
+              ->orWhere('requesters.firstName', 'like', "%{$searchTerm}%")
+              ->orWhere('requesters.lastName', 'like', "%{$searchTerm}%")
+              ->orWhere('office_department_division.name', 'like', "%{$searchTerm}%");
+        });
+    }
+
+    return $query->orderBy('ticket.created_at', 'desc')->paginate(10);
+}
+
     /**
      * Store a newly created resource in storage.
      */
