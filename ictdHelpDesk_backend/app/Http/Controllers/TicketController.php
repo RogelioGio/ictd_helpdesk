@@ -20,12 +20,12 @@ class TicketController extends Controller
      * Display a listing of the resource.
      */
    public function index(Request $request)
-{   
+{
     // Start with the basic relationships to prevent 'null' property crashes
     $query = Ticket::with([
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
-        'status', 
+        'status',
         'requester'
     ]);
 
@@ -41,8 +41,8 @@ class TicketController extends Controller
         $message = 'Active tickets retrieved.';
     }
 
-    $tickets = $query->orderBy('status_id', 'asc') 
-                 ->orderBy('created_at', 'desc') 
+    $tickets = $query->orderBy('status_id', 'asc')
+                 ->orderBy('created_at', 'desc')
                  ->get();
 
     return TicketResource::collection($tickets)->additional([
@@ -71,7 +71,7 @@ class TicketController extends Controller
         $ticketId = $activityCode . '-' . $activitySpecificationCode . '-' . $officeDepartmentDivisionCode . '-' . $employeeId . '-' . $date . '-' . $uid;
 
         $ticket = Ticket::create(array_merge($data, ['ticketId' => $ticketId]));
-        
+
         broadcast(new TicketStatusUpdated($ticket->load(['activity', 'status', 'requester'])));
         return (new TicketResource($ticket))
             ->additional(['message' => 'Ticket created successfully.'])
@@ -189,14 +189,14 @@ public function show($ticketId)
             'ids' => 'required|array',
             'ids.*' => 'exists:ticket,id'
         ]);
-   
+
         Ticket::whereIn('id', $request->ids)->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Tickets deleted successfully.',
             'total' => count($request->ids),
-        
+
         ]);
 
     }
@@ -227,19 +227,21 @@ public function show($ticketId)
             'total' => $count
         ]);
 
-        
+
     }
 
- public function patchTicketResponded(Ticket $ticket, Request $request)
+public function patchTicketResponded(Ticket $ticket, Request $request)
 {
-    $request->validate([
-        'findings' => 'required|string',
-        'resolution' => 'nullable|string',
-    ]);
+    // $request->validate([
+    //     'findings' => 'required|string',
+    //     'resolution' => 'nullable|string',
+    // ]);
 
-    $ticket->findings = $request->findings;
-    $ticket->resolution = $request->resolution;
-    $ticket->status_id = 3; 
+    // $ticket->findings = $request->findings;
+    // $ticket->resolution = $request->resolution;
+    // Commented for now
+
+    $ticket->status_id = 3;
     $ticket->respondedDate = now();
     $ticket->save();
 
@@ -254,15 +256,15 @@ public function show($ticketId)
 
   public function closeTicket(Ticket $ticket, Request $request)
 {
-    $request->validate([
-        'resolution' => 'required|string',
-    ]);
+    // $request->validate([
+    //     'resolution' => 'required|string',
+    // ]);
 
-    $ticket->resolution = $request->resolution;
+    // $ticket->resolution = $request->resolution;
     $ticket->status_id = 4; // Closed
     $ticket->dateClosed = now();
     $ticket->save();
-     
+
     broadcast(new TicketStatusUpdated($ticket->load('status')));
 
     return response()->json([

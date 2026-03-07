@@ -132,7 +132,7 @@ export default function TicketManagement() {
             }
 
             return (
-                <Select onValueChange={handleChange} defaultValue={cell.row.original.priority?.id === "N/A" ? undefined : cell.row.original.priority?.id}>
+                <Select onValueChange={handleChange} defaultValue={cell.row.original.priority?.id ? cell.row.original.priority?.id : undefined }>
                     <SelectTrigger className="flex flex-row w-50" size="sm">
                         <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
                     </SelectTrigger>
@@ -197,7 +197,7 @@ export default function TicketManagement() {
                             </div>
                         </Badge>
                         {
-                            Array.isArray(status.assignment) && status.assignment.length > 0 && (
+                            Array.isArray(status.assignment) && status.assignment.length > 0 && status.status.id === 2 && (
                                 <Badge variant="outline">
                                     <span className="bg-slate-300 w-4 h-4 rounded-full text-xs text-center">{status.assignment.length}</span>
                                     <span>{status.status.name}</span>
@@ -354,7 +354,10 @@ export default function TicketManagement() {
                 </div>
             </div>
             <DeleteTicket open={deleteOpen} setOpen={setDeleteOpen} ticket={ticket} fetchTickets={fetchTickets}/>
-            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets} assignedOfficer={ticket?.assigment}/>
+            {
+                openAssign && 
+                <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets} assignedOfficer={ticket?.assigment} isDialogbox={true} />
+            }
         </div>
     )
 }

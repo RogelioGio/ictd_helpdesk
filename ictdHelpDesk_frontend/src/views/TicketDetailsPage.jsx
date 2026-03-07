@@ -1,20 +1,25 @@
 import axiosClient from "@/AxiosClient"
-import SidebarTicketAsignee from "@/components/TicketDetails/SidebarTicketAsignee"
+import SidebarTicketAsignee from "@/components/TicketDetails/TicketTimeline"
 import TicketDescriptionFindingResolution from "@/components/TicketDetails/TicketDescriptionFIndingResolution"
 import TicketSpecificDetails from "@/components/TicketDetails/TicketSpecificDetails"
 import ViewHeader from "@/components/TicketDetails/ViewHeader"
-import AssignTicket from "@/components/TicketManagement/AssignTicket"
 import DeleteTicket from "@/components/TicketManagement/DeleteTicket"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { format, formatDistanceToNow, formatDistanceToNowStrict, set } from "date-fns"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleDot, File, MessageCircle, MessageCircleQuestion, Notebook, UserCog, Wrench } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { toast } from "sonner"
 import { array } from "yup"
+import TicketTimeline from "@/components/TicketDetails/TicketTimeline"
+import { Badge } from "@/components/ui/badge"
+import AssignTicket from "@/components/TicketDetails/AssignTicket"
+
 
 export default function TicketDetailsPage() {
     const {ticketId} = useParams()
@@ -23,8 +28,40 @@ export default function TicketDetailsPage() {
     const [openAssign, setOpenAssign] = useState(false)
     const [openDelete, setOpenDelete] = useState(false);
 
+     const statusStyling = {
+        Open: {
+            color: "text-blue-700",
+            bg:"bg-blue-700/10",
+            icon: <MessageCircleQuestion strokeWidth={2} className="w-4 h-4 text-blue-700" data-icon="inline-end"/>
+        },
+        Assigned: {
+            color: "text-purple-700",
+            bg: "bg-purple-700/10",
+            icon: <UserCog strokeWidth={2} className="w-4 h-4 text-purple-700" data-icon="inline-end"/>
+        },
+        Responded: {
+            color: "text-emerald-700",
+            bg: "bg-emerald-700/10",
+            icon: <Wrench strokeWidth={2} className="w-4 h-4 text-emerald-700" data-icon="inline-end"/>
+        },
+        Resolved: {
+            color: "text-emerald-700",
+            bg: "bg-emerald-700/10",
+            icon: <CircleDot strokeWidth={2} className="w-4 h-4 text-emerald-700" data-icon="inline-end"/>
+        },
+        Closed: {
+            color: "text-slate-700",
+            bg: "bg-slate-700/10",
+            icon: <CircleDot strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
+        },
+        Cancelled: {
+            color: "text-red-700",
+            bg: "bg-red-700/10",
+            icon: <CircleDot strokeWidth={2} className="w-4 h-4 text-red-700" data-icon="inline-end"/>
+        }
+    };
+
     const getTicket = (ticketId) => {
-        console.log("Fetching ticket with ID:", ticketId);
         setIsLoading(true);
         if(ticketId === "null") return
         axiosClient.get(`api/tickets/${ticketId}`)
@@ -66,22 +103,49 @@ export default function TicketDetailsPage() {
                                 setOpenDelete={setOpenDelete}
                                 isLoading={isLoading}
                                 ticket={ticket}
-                                />                   
-                        <SidebarProvider
-                        style={{"--sidebar-width": "19rem",}}
-                        className="flex-1 min-h-0 relative items-stretch">
-                        <SidebarInset className="w-full flex-1 min-w-0 rounded-bl-xl flex">
-                            {/* Should be in a component will be change later */}
-                            
-                            <TicketSpecificDetails ticket={ticket} isLoading={isLoading}/>
-                            <TicketDescriptionFindingResolution ticket={ticket} isLoading={isLoading}/>
-                        </SidebarInset>
-                        <SidebarTicketAsignee assignee={ticket?.assignment} ticket={ticket} isLoading={isLoading} setOpenAssign={setOpenAssign}/>
-                    </SidebarProvider>
+                                getTicket={getTicket}
+                                /> 
+                        <Tabs defaultValue="details" className="w-full gap-0 flex-1">
+                                <TabsList className="px-4" variant="line">
+                                    <TabsTrigger value="details">
+                                        <File />
+                                        Details
+                                    </TabsTrigger>
+                                    <TabsTrigger value="officers">
+                                        <UserCog />
+                                        Assigned Officers
+                                        <Badge variant="secondary">
+                                            {ticket.assignment?.length || 0}    
+                                        </Badge>
+                                    </TabsTrigger>
+                                    <TabsTrigger value="feedback">
+                                        <MessageCircle />
+                                        Feedback
+                                    </TabsTrigger>
+                                    <TabsTrigger value="activity">
+                                        <Notebook />
+                                        Remarks
+                                    </TabsTrigger>
+                                </TabsList>
+                                <Separator />
+                                <TabsContent value="details" className="">
+                                    <div className="h-full grid grid-cols-l md:grid-cols-[1fr_auto]">
+                                        <div className="flex flex-col gap-10 w-full p-4">
+                                            <TicketDescriptionFindingResolution ticket={ticket} isLoading={isLoading}/>
+                                        </div>
+                                        <div className="flex flex-col gap-10 w-90 p-8 border-l border-slate-200">
+                                            <TicketSpecificDetails ticket={ticket} isLoading={isLoading}/>
+                                            <TicketTimeline isLoading={isLoading} ticket={ticket} />
+                                        </div>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="officers" className="">
+                                    <AssignTicket ticket={ticket} assignedOfficer={ticket.assignment}/>
+                                </TabsContent>
+                            </Tabs>   
                 </div>
             </div>
 
-            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} assignedOfficer={ticket.assignment} refreshTicket={getTicket}/>
             <DeleteTicket open={openDelete} setOpen={setOpenDelete} ticket={ticket} />
         </div>
     )

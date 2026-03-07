@@ -28,7 +28,7 @@ const AddTicket = ({setOpen, fetchTickets}) => {
             'assetSerialNumber': '',
             'description': '',
             'status_id': '1',
-            'requester_id': user.id,
+            'requester_id': user?.id,
         },
         onSubmit: (values) => {
             submitting ? null : setSubmitting(true);

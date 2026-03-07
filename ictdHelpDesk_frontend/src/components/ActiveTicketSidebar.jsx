@@ -1,5 +1,5 @@
-import { CircleChevronDown, CircleDot, CircleEqual, FileIcon, Flame, icons, MessageCircle, MessageCircleQuestionMark, OctagonAlert, UserCog, Wrench } from "lucide-react";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
+import { BadgeCheck, Bell, CircleCheck, CircleChevronDown, CircleDot, CircleEqual, FileIcon, Flame, Icon, icons, LogOut, MessageCircle, MessageCircleQuestionMark, OctagonAlert, User, UserCog, Wrench } from "lucide-react";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
 import { format, formatDistanceToNow } from "date-fns";
 import { useEffect, useState } from "react";
 import { Badge } from "./ui/badge";
@@ -7,13 +7,23 @@ import { Button } from "./ui/button";
 import axiosClient from "@/AxiosClient";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useNavigate, useParams } from "react-router-dom";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Switch } from "./ui/switch";
 
 const ActiveTicketSidebar = ({...props}) => {
     const [tickets, setTickets] = useState([]);
     const nav = useNavigate();
     const { ticketId } = useParams()
     const {user} = useAuth();
+    const {isMobile} = useSidebar();
+    const [activeTicketStatus, setActiveTicketStatus] = useState("all");
     
+    const isActive = (status) => {
+        return status === activeTicketStatus
+    }
+
+
     useEffect(() => {
         const fetchTickets = () => {
             axiosClient.get('/api/tickets')
@@ -30,23 +40,33 @@ const ActiveTicketSidebar = ({...props}) => {
     const ticketStatus = [
         {
             icon: <FileIcon className=""/>,
-            text: "All Tickets"
+            text: "All Active Tickets",
+            siteHeader : "Active Tickets"
         },
         {
             icon: <MessageCircleQuestionMark className=""/>,
-            text: "Open"
+            text: "Open Tickets",
+            siteHeader : "Open Tickets"
         },
         {
             icon: <UserCog className=""/>,
-            text: "Assigned"
+            text: "Assigned Tickets",
+            siteHeader : "Assigned Tickets"
         },
         {
             icon: <Wrench className=""/>,
-            text: "Responded"
+            text: "Responded Tickets",
+            siteHeader : "Responded Tickets"
+        },
+        {
+            icon: <BadgeCheck className=""/>,
+            text: "Resolved Tickets",
+            siteHeader : "Resolved Tickets"
         },
         {
             icon: <CircleDot className=""/>,
-            text: "Closed"
+            text: "Closed Tickets",
+            siteHeader : "Closed Tickets"
         }
     ]
     const priorityColors = {
@@ -92,7 +112,12 @@ const ActiveTicketSidebar = ({...props}) => {
                                 {
                                     ticketStatus.map((item, index) => (
                                         <SidebarMenuItem key={index}>
-                                            <SidebarMenuButton tooltip={{children: item.text, hidden:false}} className="px-2.5 md:px-2">
+                                            <SidebarMenuButton 
+                                                tooltip={{children: item.text, hidden:false}} 
+                                                className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
+                                                onClick={() => setActiveTicketStatus(item.text)}
+                                                isActive={isActive(item.text)}
+                                            >
                                                 {item.icon}
                                                 <span>{item.text}</span>
                                             </SidebarMenuButton>
@@ -103,11 +128,77 @@ const ActiveTicketSidebar = ({...props}) => {
                         </SidebarGroupContent>
                     </SidebarGroup>
                 </SidebarContent>
+                <SidebarFooter>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger>
+                            <Avatar className="size-8 rounded-lg grayscale">
+                                <AvatarImage src="https://github.com/shadcn.png" alt="User Profile" />
+                                <AvatarFallback>{user?.username ? user.username.charAt(0) : "U"}</AvatarFallback>
+                            </Avatar>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+                        side={isMobile ? "bottom" : "right"}
+                        align="end"
+                        sideOffset={4}
+                    >
+                    <DropdownMenuLabel className="p-0 font-normal">
+                        <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                            <Avatar className="h-8 w-8 rounded-lg">
+                            <AvatarImage src={user?.avatar || "https://github.com/shadcn.png"} alt={user?.username || "User Profile"} />
+                            <AvatarFallback className="rounded-lg">{user?.username ? user.username.charAt(0) : "U"}</AvatarFallback>
+                            </Avatar>
+                            <div className="grid flex-1 text-left text-sm leading-tight">
+                            <span className="truncate font-medium">{user?.name || "User Name"}</span>
+                            <span className="text-muted-foreground truncate text-xs">
+                                {user?.email || "No email provided"}
+                            </span>
+                            </div>
+                        </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        <DropdownMenuItem>
+                            <User />
+                            Account
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                            <UserCog />
+                            Settings
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                            <Bell />
+                            Notifications
+                        </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={logout}>
+                            <LogOut />
+                            Sign out
+                    </DropdownMenuItem>
+                    </DropdownMenuContent>
+                    </DropdownMenu>
+                </SidebarFooter>
             </Sidebar>
 
             <Sidebar collapsible="none" className="hidden flex-1 md:flex">
                 <SidebarHeader className="p-4 border-b">
-                    
+                    <div className="flex flex-row justify-between items-center mb-1">
+                        <div className="font-bold">
+                            <p>{ticketStatus.find(status => status.text === activeTicketStatus)?.siteHeader || "Active Tickets"}</p>
+                        </div>
+                        {
+                            activeTicketStatus !== "Open Tickets" ? 
+                            <div className="flex gap-2 items-center">
+                                <label htmlFor="isAssigned" className="text-sm text-slate-500">Assigned</label>
+                                <Switch id="isAssigned" />
+                            </div>
+                            : null
+                        }
+                    </div>
+                    <div>
+                        <input type="text" placeholder="Search tickets..." className="border border-gray-300 rounded-md px-3 py-1 w-full text-sm bg-slate-100" />
+                    </div>
                 </SidebarHeader>
                 <SidebarGroupContent>
                     {
@@ -132,11 +223,6 @@ const ActiveTicketSidebar = ({...props}) => {
                         ))
                     }
                 </SidebarGroupContent>
-                <SidebarFooter>
-                    <Button variant="outline" size="sm" className="w-full" onClick={logout}>
-                        Logout
-                    </Button>
-                </SidebarFooter>
             </Sidebar>
         </Sidebar>
     );

@@ -17,7 +17,10 @@ class Ticket extends Model
         'Responded' => 3,
         'Closed'    => 5,
     ];
-
+protected $casts = [
+    'assignementDate' => 'datetime',
+    'respondedDate'  => 'datetime',
+];
     protected $fillable = [
         'ticketId',
         'activity_id',

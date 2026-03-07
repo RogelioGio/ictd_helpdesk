@@ -2,23 +2,49 @@ import { useNavigate } from "react-router-dom";
 import axiosClient from "@/AxiosClient"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, CircleChevronDown, CircleEqualIcon, EllipsisVertical, Flame, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
+import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, EllipsisVertical, Flame, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { Skeleton } from "../ui/skeleton";
 import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthProvider";
+import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
+import { toast } from "sonner";
+import { format, formatDistanceToNow } from "date-fns";
 
-const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, ticketStatus, ticketPriority, udpateCriticality, setOpenDelete, isLoading}) => {
+const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, ticketStatus, ticketPriority, udpateCriticality, setOpenDelete, isLoading, getTicket}) => {
     const nav = useNavigate();
-    const {user} = useAuth();
-    // const isLoading = true
+    const {user, accountRole} = useAuth();
+    const [responding, setResponding] = useState(false);
 
     const handleChange = (value) => {
         requestAnimationFrame(() => {
             udpateCriticality(id, value);
         });
+    }
+
+    const handleResponded = (id) => {
+        setResponding(true)
+        toast.promise(axiosClient.patch(`api/tickets/${id}/responded`) , {
+            loading: "Updating ticket status...",
+            success: () => {
+                setResponding(false)
+                getTicket(ticket.ticketId)
+                return "Ticket marked as responded."
+            },
+            error: "Failed to update ticket status. Please try again."
+        })
+    }
+
+    const handleClose = (id) => {
+        axiosClient.patch(`api/tickets/${id}/close`)
+        .then(() => {
+            toast.success("Ticket closed successfully.")
+        })
+        .catch(() => {
+            toast.error("Failed to update ticket status. Please try again.")
+        })
     }
 
     const statusStyling = {
@@ -33,8 +59,8 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
             icon: <UserCog strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
         },
         Responded: {
-            color: "text-emerald-700",
-            bg: "bg-emerald-700/10",
+            color: "text-yellow-700",
+            bg: "bg-yellow-700/10",
             icon: <Wrench strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
         },
         Closed: {
@@ -44,37 +70,36 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
     }; 
     const Criticality = {
             Critical: {
-            icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
-            color: "text-red-500",
-            bg: "bg-red-500/10"
+                icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                color: "text-red-500",
+                bg: "bg-red-500/10"
             },
             High: {
-            icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
-            color: "text-yellow-500",
-            bg: "bg-yellow-500/10",
+                icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                color: "text-yellow-500",
+                bg: "bg-yellow-500/10",
             },
             Medium: {
-            icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
-            color: "text-green-500",
-            bg: "bg-green-500/10"
+                icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                color: "text-green-500",
+                bg: "bg-green-500/10"
             },
             Low: {
-            icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
-            color: "text-slate-500",
-            bg: "bg-slate-500/10"
+                icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                color: "text-slate-500",
+                bg: "bg-slate-500/10"
 
             }
         };
     return (
-        <div>
-            <div className="flex flex-row px-4">
+        <div className="flex flex-row px-4">
                 {
                     user?.account_role_id == 4 ? null : 
                     <Button variant="outline" size="icon" onClick={() => nav(-1)}>
                         <ArrowLeft className="w-4 h-4" data-icon="inline-start"/>
                     </Button>
                 }
-                <div className="px-4  pb-6 flex flex-row justify-between flex-1">
+                <div className="pl-4 flex flex-row justify-between flex-1 mb-4">
                     {
                         isLoading ? 
                         <div className="space-y-1.5">
@@ -84,89 +109,126 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                             <Skeleton className="w-48 h-4" />
                         </div>
                         : <>
-                        <div>
-                            
-                            <div className="flex flex-row gap-1.5 items-center">
-                                <div className={`gap-1 flex flex-row`}>
-                                    <Badge variant="outline" className={`${statusStyling[ticketStatus]?.bg || "bg-slate-700/10"} ${statusStyling[ticketStatus]?.color || "text-slate-700"}`}>
-                                    {statusStyling[ticketStatus]?.icon}
-                                    {ticketStatus}
-                                    </Badge>
-                                    <Badge variant="outline" className={`${Criticality[ticketPriority?.name]?.bg || "bg-slate-700/10"} ${Criticality[ticketPriority?.name]?.color || "text-slate-700"}`}>
-                                        {Criticality[ticketPriority?.name]?.icon}
-                                        {ticketPriority?.name}
-                                    </Badge>
+                        <div className="flex flex-row justify-between w-full items-center">
+                            <div className="flex flex-col gap-2">
+                                <div className="flex flex-row gap-2 items-center">
+                                        <div className="flex flex-row gap-1 items-center">
+                                            <p className="font-bold text-2xl">{ticketSpecification}</p>
+                                            <p className="text-sm text-slate-500">- {ticketActivity}</p>
+                                        </div>
+                                        <div className={`gap-1 flex flex-row`}>
+                                            <Badge variant="outline" className={`${statusStyling[ticketStatus]?.bg || "bg-slate-700/10"} ${statusStyling[ticketStatus]?.color || "text-slate-700"}`}>
+                                            {statusStyling[ticketStatus]?.icon}
+                                            {ticketStatus}
+                                            </Badge>
+                                        </div>
                                 </div>
-                                
-                                <div className="flex flex-row gap-1 items-center">
-                                <p className="font-bold text-2xl">{ticketSpecification}</p>
-                                <p className="text-sm text-slate-500">- {ticketActivity}</p>
-                                </div>
-                                
+                                <p className="text-xs text-slate-500">#{ticketId}</p>
                             </div>
-                            <div className="flex flex-row gap-2">
-                                <p className="text-sm text-slate-500">#{ticketId}</p>
-                            </div>
-                        </div>
-                        <div className="flex flex-row gap-2 ">
-                            {
-                                user?.account_role_id == 4 && ticket?.assignment?.some(a => a.id === user.id) ?  
-                                <div className="flex flex-row items-center gap-4">
-                                    <div>
-                                        <Button>
-                                            <Wrench className="w-4 h-4" data-icon="inline-start"/>
-                                            Responded
-                                        </Button>
+                            <div className="flex flex-row gap-2 items-center">
+                                {/* disabled={ticketStatus === "Closed" || ticketStatus === "Cancelled"} */}
+                                {
+                                    (accountRole === "System Admin" || accountRole === "User") && ticket?.status.id === 2 ?
+                                    <Button variant="outline" size="lg" onClick={() => handleResponded(id)} disabled={responding}>
+                                        <Wrench className=""/>
+                                        Mark as Responded
+                                    </Button>
+                                    : (accountRole === "System Admin" || accountRole === "User") && ticket?.status.id === 3 ?
+                                    <div className="px-4 flex flex-row gap-5">
+                                        <div className="flex flex-col justify-end items-end">
+                                            <p className="text-sm text-slate-500 font-medium">Reponse Time</p>
+                                            <p className="font-bold">{format(new Date(ticket?.respondedDate), "MMMM dd yyyy, hh:mm a")}</p>
+                                            <p className="text-xs text-slate-500">
+                                                {formatDistanceToNow(new Date(ticket?.respondedDate), { addSuffix: true })}
+                                            </p>
+                                        </div>
+                                        <div className={`${statusStyling["Responded"]?.bg || "bg-slate-700/10"} ${statusStyling["Responded"]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                            <Wrench className="w-6 h-6" data-icon="inline-end"/>
+                                        </div>      
                                     </div>
-                                </div>
-                                : user?.account_role_id == 1 && user?.account_role_id == 2 ? 
-                                <>    
-                                <Select defaultValue={ticketPriority.id ? ticketPriority.id : undefined} onValueChange={handleChange} disabled={isLoading}>
-                                    <SelectTrigger  className="w-50">
-                                        <label className="sr-only">Criticality Level</label>
-                                        <SelectValue placeholder="Assign Critial Level" />
-                                    </SelectTrigger>
-                                    <SelectContent>
+                                    : null
+                                }
+                                {
+                                    accountRole === "System Admin" || accountRole === "Manager" ?
+                                    <Select onValueChange={handleChange} defaultValue={ticketPriority?.id ? ticketPriority?.id : undefined} >
+                                        <SelectTrigger className="flex flex-row w-50 p-2">
+                                            <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
+                                        </SelectTrigger>
+                                        <SelectContent align="end">
                                         <SelectGroup>
-                                            <SelectLabel>Select Criticality Level</SelectLabel>
-                                            <SelectItem value={1}>
-                                                {Criticality.Critical.icon}
-                                                Critical</SelectItem>
-                                            <SelectItem value={2}>{Criticality.High.icon}High</SelectItem>
-                                            <SelectItem value={3}>{Criticality.Medium.icon}Medium</SelectItem>
-                                            <SelectItem value={4}>{Criticality.Low.icon}Low</SelectItem>
+                                            <SelectLabel>Set Priority</SelectLabel>
+                                            <SelectItem value={1}> 
+                                                {Criticality["Critical"].icon}
+                                                Critical
+                                                </SelectItem>
+                                            <SelectItem value={2}>
+                                                {Criticality["High"].icon}
+                                                High
+                                                </SelectItem>
+                                            <SelectItem value={3}>
+                                                {Criticality["Medium"].icon}
+                                                Medium
+                                                </SelectItem>
+                                            <SelectItem value={4}>
+                                                {Criticality["Low"].icon}
+                                                Low
+                                                </SelectItem>
                                         </SelectGroup>
                                     </SelectContent>
-                                </Select>
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>        
-                                        <Button variant="outline" size="icon">
-                                            <EllipsisVertical/>
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <DropdownMenuItem>
-                                            <Pencil className="w-4 h-4 mr-2" data-icon="inline-start"/>
-                                            Edit Ticket
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem variant="destructive"
-                                            onSelect={() => setOpenDelete(true)}
-                                        >
-                                            <Trash className="w-4 h-4 mr-2" data-icon="inline-start"/>
-                                            Delete Ticket
-                                        </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                                </> : null
-                            }
+                                    </Select>   
+                                    : null
+                                }
+                                {
+                                    accountRole === "System Admin" || accountRole === "Manager" ?
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="outline" size="icon">
+                                                <EllipsisVertical className="w-4 h-4" data-icon="inline-start"/>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            {
+                                                accountRole === "System Admin" ? 
+                                                <>
+                                                    <DropdownMenuItem>
+                                                        <ArrowUpFromLine />
+                                                        Export
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem>
+                                                        <Pencil />
+                                                        Edit
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator/>
+                                                    <DropdownMenuItem variant="destructive">
+                                                        <Archive />
+                                                        Archive
+                                                    </DropdownMenuItem>
+                                                
+                                                </>
+                                                : accountRole === "Manager" ?
+                                                <>
+                                                    <DropdownMenuItem>
+                                                        <ArrowUpFromLine />
+                                                        Export
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem variant="destructive">
+                                                        <Archive />
+                                                        Archive
+                                                    </DropdownMenuItem>
+                                                </>
+                                                : null
+                                            }
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                    : null
+                                }
+                                
+                            </div>
                         </div>
                         </>
                     }
                 </div>
             </div>
-            <Separator />
-        </div>
     );
 }
 

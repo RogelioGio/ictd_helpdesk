@@ -36,7 +36,7 @@ class TicketResource extends JsonResource
                 ],
                 "assetNumber" => $this->assetSerialNumber ? $this->assetSerialNumber : 'N/A',
                 'priority' => [
-                    'id' => $this->priority_id ? $this->priority_id : 'N/A',
+                    'id' => $this->priority_id ? $this->priority_id : null,
                     'name' => $this->priority ? $this->priority->name : 'No Critical Level',
                 ],
                 'assignment' => $this->responder && $this->responder->count() > 0 ? $this->responder->map(function($responder) {
@@ -59,7 +59,7 @@ class TicketResource extends JsonResource
                 'description' => $this->description,
                 'created_at' => $this->created_at,
                 'dateClosed' => $this->dateClosed ? $this->dateClosed : 'N/A',
-                'assignementDate' => $this->assignementDate ? $this->assignementDate : 'N/A',
+                'assignmentDate' => $this->assignementDate ? $this->assignementDate : 'N/A',
                 'respondedDate' => $this->respondedDate ? $this->respondedDate : 'N/A',
         ];
     }

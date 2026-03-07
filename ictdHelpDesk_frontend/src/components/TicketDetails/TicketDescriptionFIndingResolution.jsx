@@ -3,7 +3,7 @@ import { Skeleton } from "../ui/skeleton";
 const TicketDescriptionFindingResolution = ({ ticket, isLoading }) => {
 
     return(
-        <div className="py-4 px-6 space-y-10">
+        <div className="py-4 px-6 space-y-10 w-full">
             {
                 isLoading ? <>
                     <div>

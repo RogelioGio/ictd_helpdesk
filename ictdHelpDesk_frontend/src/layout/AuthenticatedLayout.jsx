@@ -53,12 +53,14 @@ export default function AuthenticatedLayout() {
                             {
                                 user?.account_role_id == 1 || user?.account_role_id == 2 || user?.account_role_id == 3 ?
                                 <AppsNavigations variant="inset" /> : 
-                                user?.account_role_id == 4 || user?.account_role_id == 5 ?
+                                user?.account_role_id == 4 ?
                                 <ActiveTicketSidebar /> :
                                 null
                             }
                             <SidebarInset className="no-scrollbar">
-                                <SiteHeader />
+                                {
+                                    user?.account_role_id == 5 ? null : <SiteHeader /> 
+                                }
                                     <Outlet />
                             </SidebarInset>
                         </SidebarProvider>

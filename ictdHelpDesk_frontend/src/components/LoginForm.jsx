@@ -45,9 +45,12 @@ const LoginForm = () => {
                 loading: 'Logging in...',
                 success: (response) => {
                     setUser(response.data.user);
-                    if([4, 5].includes(response.data.user.account_role_id)) {
+                    if([4].includes(response.data.user.account_role_id)) {
                         nav('/tickets');
                         return 'Login successful.';
+                    }else if([5].includes(response.data.user.account_role_id)){
+                        nav('/create-ticket')
+                        return 'Login successful'
                     }
                     nav('/');
                     return 'Login successful';
