@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 class TicketRelevance extends Model
 {
     protected $table = "ticketrelevance";
@@ -14,5 +14,8 @@ class TicketRelevance extends Model
         'description',
     ];
 
-    // TODO: Add relationships to other models if necessary
+   public function audits(): MorphMany
+{
+    return $this->morphMany(Audit::class, 'auditable');
+}
 }

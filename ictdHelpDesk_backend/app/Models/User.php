@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Scout\Searchable;
 
 class User extends Authenticatable
 {
 
-    use HasApiTokens, Notifiable, HasFactory, SoftDeletes;
+    use HasApiTokens, Notifiable, HasFactory, SoftDeletes,Searchable;
 
 
     protected $fillable = [
@@ -27,6 +28,21 @@ class User extends Authenticatable
         'office_department_division_id',
         'account_role_id',
     ];
+protected $hidden = [
+    'password', 
+    'remember_token',
+];
+
+public function toSearchableArray(): array
+{
+    return [
+        'firstName'   => $this->firstName,
+        'lastName'    => $this->lastName,
+        'email'       => $this->email,
+        'username'    => $this->username,
+        'account_role_id' => $this->account_role_id, // Is "Admin" hidden in here?
+    ];
+}
 
     public function AssignedTickets(){
         return $this->belongsToMany(Ticket::class, 'ticketassignment', 'user_id', 'ticket_id');

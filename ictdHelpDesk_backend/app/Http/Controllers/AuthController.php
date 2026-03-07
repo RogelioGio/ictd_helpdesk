@@ -40,4 +40,7 @@ class AuthController extends Controller
             "message" => "Logout successful"
         ], 200);
     }
+
+    
 }
+

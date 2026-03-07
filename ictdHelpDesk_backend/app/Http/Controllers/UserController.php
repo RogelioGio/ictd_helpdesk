@@ -52,6 +52,19 @@ public function index(Request $request)
     ]);
 }
 
+public function search(Request $request)
+{
+    $query = $request->query('query', '');
+
+    return User::search($query)
+        ->query(fn($db) => $db
+            ->leftJoin('office_department_division', 'users.office_department_division_id', '=', 'office_department_division.id')
+            ->select('users.*', 'office_department_division.name as office_name')
+        )
+        ->paginate(10);
+}
+
+
 public function show(Request $request, $id)
 {
     // Prevent showing current user data in this specific admin view

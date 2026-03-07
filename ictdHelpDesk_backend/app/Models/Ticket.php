@@ -4,12 +4,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
-
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Laravel\Scout\Searchable;
 class Ticket extends Model
 {
-    use softDeletes; // Enables the deleted_at column functionality
+    use softDeletes,Searchable; // Enables the deleted_at column functionality
     protected $table = "ticket";
+    protected $primaryKey = 'ticketId';
 
+    public $incrementing = false;
+    protected $keyType = 'string';
     // Define the hierarchy based on the names in your TicketStatus table
     protected const STATUS_HIERARCHY = [
         'Open'      => 1,
@@ -39,7 +43,18 @@ protected $casts = [
         // Add migration and create an descriptions
     ];
 
+public function getScoutKey(): mixed
+    {
+        return $this->ticketId;
+    }
 
+    /**
+     * 2. Tell Scout the name of the key column.
+     */
+    public function getScoutKeyName(): mixed
+    {
+        return 'ticketId';
+    }
 
     protected static function booted()
     {
@@ -70,7 +85,19 @@ protected $casts = [
             }
         });
     }
-
+public function toSearchableArray(): array
+{
+    return [
+        'id'                => (int) $this->id,
+        'ticketId'          => $this->ticketId,
+        'description'       => $this->description,
+        'assetSerialNumber' => $this->assetSerialNumber,
+        // THIS IS WHY "OPEN" WILL NOW WORK:
+        'status_name'       => $this->status->name ?? '', 
+        'requester_name'    => $this->requester->firstName ?? '',
+        'requester_last'    => $this->requester->lastName ?? '',
+    ];
+}
     public function activity(){
         return $this->belongsTo(Activity::class, 'activity_id', 'id');
     }
@@ -94,4 +121,15 @@ protected $casts = [
     public function requester(){
         return $this->belongsTo(User::class, 'requester_id', 'id');
     }
+
+    public function audits(): MorphMany
+    {
+        return $this->morphMany(Audit::class, 'auditable');
+    }
+
+    public function assignee()
+{
+    // This links the 'assigned_to' column to the User model
+    return $this->belongsTo(User::class, 'assigned_to');
+}
 }
