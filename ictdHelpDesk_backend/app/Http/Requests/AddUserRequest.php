@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class AddUserRequest extends FormRequest
 {
-  
+
     public function authorize(): bool
     {
         return true;
@@ -25,7 +25,7 @@ class AddUserRequest extends FormRequest
             ],
 
             'middleName' => 'nullable|string|min:3|max:50',
-            
+
              'lastName' => [
                 'required',
                 'string',
@@ -82,4 +82,4 @@ class AddUserRequest extends FormRequest
             'account_role_id' => 'account role',
         ];
     }
-} 
+}

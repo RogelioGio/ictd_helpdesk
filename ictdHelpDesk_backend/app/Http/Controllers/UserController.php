@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Requests\AddUserRequest;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\UpdateUserRequest;
-use App\Http\Resources\UserResource;    
+use App\Http\Resources\UserResource;
 use Illuminate\Support\Facades\Auth;
 class UserController extends Controller
 {

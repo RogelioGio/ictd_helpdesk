@@ -11,6 +11,7 @@ use App\Http\Controllers\ActivitySpecificationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
+use App\Models\Ticket;
 
 Route::post('/login', [AuthController::class, 'login']);
 // Route::get('/user', function (Request $request) {
@@ -31,7 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
     Route::delete('users/{id}/force', [UserController::class, 'forceDelete']);
     Route::post('users/{id}/reset-password', [UserController::class, 'resetPassword']);
-    Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']); 
+    Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']);
     Route::post('users/bulk-restore', [UserController::class, 'bulkRestore']);
     Route::post('', [UserController::class,'']);
     Route::apiResource('users', UserController::class);
@@ -47,10 +48,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::apiResource('tickets', TicketController::class);
     Route::patch('tickets/{ticket}/priority',[TicketController::class, 'patchTicketCriticalLevel']);
-    
+
     Route::apiResource('activities', ActivityController::class);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
     });
+
+
+
+
+
+    
     //users
     Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']);
     Route::post('users/bulk-restore', [UserController::class, 'bulkRestore']);
@@ -67,7 +74,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/search/tickets', [TicketController::class, 'search']);
     Route::get('/search/users', [UserController::class, 'search']);
-        
+
     Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
         //activities
     Route::get('/audit-trail', [AuditController::class, 'index']);
@@ -75,5 +82,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('activities', ActivityController::class);
     Route::post('activitiesSpecifications/{id}/restore', [ActivitySpecificationController::class,'restore']);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
-        
-    Route::post('/tickets/{ticket}/requestAssign', [AssignmentController::class, 'assignTome']);   
+
+    Route::post('/tickets/{ticket}/requestAssign', [AssignmentController::class, 'assignTome']);
+
+
+    Route::get('/report', [TicketController::class, 'testTicketReport']);

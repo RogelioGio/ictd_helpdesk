@@ -14,6 +14,10 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Events\TicketStatusUpdated;
+use Barryvdh\DomPDF\Facade\Pdf;
+
+
+
 class TicketController extends Controller
 {
     /**
@@ -63,8 +67,8 @@ public function search(Request $request)
         ->leftJoin('users as requesters', 'ticket.requester_id', '=', 'requesters.id')
         ->leftJoin('office_department_division', 'requesters.office_department_division_id', '=', 'office_department_division.id')
         ->select([
-            'ticket.*', 
-            'ticketstatus.name as status_name', 
+            'ticket.*',
+            'ticketstatus.name as status_name',
             'office_department_division.name as office_name',
             // --- ADDED THIS LINE ---
             \DB::raw("CONCAT(requesters.firstName, ' ', requesters.lastName) as requester_name")
@@ -77,7 +81,7 @@ public function search(Request $request)
               ->orWhere('ticket.assetSerialNumber', 'like', "%{$searchTerm}%")
               ->orWhere('ticket.findings', 'like', "%{$searchTerm}%")
               ->orWhere('ticket.resolution', 'like', "%{$searchTerm}%")
-              
+
               ->orWhere('ticketstatus.name', 'like', "%{$searchTerm}%")
               ->orWhere('requesters.firstName', 'like', "%{$searchTerm}%")
               ->orWhere('requesters.lastName', 'like', "%{$searchTerm}%")
@@ -319,6 +323,22 @@ public function getStatsTicket()
         'closed'    => Ticket::where('status_id', 4)->count(),
         'archived'  => Ticket::onlyTrashed()->count(),
     ]);
+}
+
+public function testTicketReport()
+{
+    // Fetch the data first
+    $entries = Ticket::with('activity')->get();
+    $totalTickets = $entries->count();
+    $resolvedTickets = $entries->where('status_id', 3)->count();
+    $openTickets = $entries->where('status_id', 1)->count();
+    $closedTickets = $entries->where('status_id', 4)->count();
+
+
+    // Use the absolute path if the short alias 'Pdf' is failing
+    $pdf = Pdf::loadView('reports.template', ['entries' => $entries, 'totalTickets' => $totalTickets, 'resolvedTickets' => $resolvedTickets, 'openTickets' => $openTickets, 'closedTickets' => $closedTickets]);
+
+    return $pdf->stream('ticket_report.pdf');
 }
 
 }
