@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('username')->unique()->after('password');
             $table->string('designation')->after('username');
             $table->foreignId('office_department_division_id')->constrained('office_department_division')->after('designation')->onDelete('cascade');
-            $table->foreignId('account_role_id')->constrained('accountRoles')->after('office_department_division_id')->onDelete('cascade');
+            $table->foreignId('account_role_id')->constrained('accountroles')->after('office_department_division_id')->onDelete('cascade');
         });
     }
 

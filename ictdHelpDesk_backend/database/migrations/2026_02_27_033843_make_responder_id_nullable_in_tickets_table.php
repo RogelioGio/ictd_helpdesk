@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('responder_id')
             ->nullable()
             ->change()
-            ->constrained('users')
+            // ->constrained('users')
             ->onDelete('set null')
             ->after('priority_id');
         });

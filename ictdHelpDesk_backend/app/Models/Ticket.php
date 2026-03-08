@@ -93,7 +93,7 @@ public function toSearchableArray(): array
         'description'       => $this->description,
         'assetSerialNumber' => $this->assetSerialNumber,
         // THIS IS WHY "OPEN" WILL NOW WORK:
-        'status_name'       => $this->status->name ?? '', 
+        'status_name'       => $this->status->name ?? '',
         'requester_name'    => $this->requester->firstName ?? '',
         'requester_last'    => $this->requester->lastName ?? '',
     ];

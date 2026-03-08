@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::table('ticket', function (Blueprint $table) {
             $table->foreignId('priority_id')
             ->nullable()
-            ->change() 
-            ->constrained('ticketrelevance')
+            ->change()
+            // ->constrained('ticketrelevance')
             ->onDelete('set null')
             ->after('status_id');
         });

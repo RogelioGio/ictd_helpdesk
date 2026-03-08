@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('activitySpecification', function (Blueprint $table) {
+        Schema::create('activityspecification', function (Blueprint $table) {
             $table->id();
             $table->string('activitySpecificationCode');
             $table->string('name');
