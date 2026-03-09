@@ -56,4 +56,17 @@ public function toSearchableArray(): array
     public function account_role(){
         return $this->belongsTo(AccountRoles::class, 'account_role_id', 'id');
     }
+
+    public function tickets()
+{
+    return $this->hasMany(Ticket::class);
+}
+
+/**
+ * Helper to get only the 5 most recent
+ */
+public function recentTickets()
+{
+    return $this->hasMany(Ticket::class)->latest()->limit(5);
+}
 }
