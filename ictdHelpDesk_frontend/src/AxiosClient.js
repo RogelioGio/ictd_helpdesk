@@ -3,6 +3,7 @@ import axios from 'axios';
 const axiosClient = axios.create({
     baseURL: 'http://localhost:8000', //TODO: Change this to your backend API URL
     withCredentials: true,
+    withXSRFToken: true,
     xsrfCookieName: 'XSRF-TOKEN',
     xsrfHeaderName: 'X-XSRF-TOKEN',
     headers: {

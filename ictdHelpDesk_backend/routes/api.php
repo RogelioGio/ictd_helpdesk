@@ -12,6 +12,7 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
 use App\Models\Ticket;
+use Illuminate\Support\Facades\Broadcast;
 
 Route::post('/login', [AuthController::class, 'login']);
 // Route::get('/user', function (Request $request) {
@@ -57,7 +58,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
-    
+
     //users
     Route::delete('users/bulk-archive', [UserController::class, 'bulkDestroy']);
     Route::post('users/bulk-restore', [UserController::class, 'bulkRestore']);

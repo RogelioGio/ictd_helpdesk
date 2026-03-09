@@ -12,6 +12,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { NavigationProvider } from "@/contexts/NavigationProvider";
 import ActiveTicketSidebar from "@/components/ActiveTicketSidebar";
 import TicketDetailsPage from "@/views/TicketDetailsPage";
+import { echoInstance } from "@/echo";
 
 
 export default function AuthenticatedLayout() {
@@ -35,6 +36,25 @@ export default function AuthenticatedLayout() {
                 });
         }
     }, [])
+
+    useEffect(() => {
+        if (!user) return;
+
+        const channelName = `App.Models.User.${user.id}`;
+        const channel = echoInstance.private(channelName);
+        
+        channel.on('pusher:subscription_succeeded', () => {
+        console.log('✅ Subscribed to:', channelName)
+        })
+        .on('pusher:subscription_error', (error) => {
+            console.error('❌ Subscription error for channel:', channelName, error);
+
+        return () => {
+            echoInstance.leave(channelName);
+        };
+    });
+
+    },[user?.id])
 
     const isOfficer = user?.account_role_id == 4;
     const handleSidebar = isOfficer ? "350px" : "16rem";
