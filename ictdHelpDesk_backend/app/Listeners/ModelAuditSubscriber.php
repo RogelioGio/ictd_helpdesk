@@ -12,7 +12,7 @@ class ModelAuditSubscriber
      * Handle the Eloquent event.
      * Laravel passes the model instance as the only argument here.
      */
-    public function handleAudit($model) 
+    public function handleAudit($model)
     {
         // 1. Determine the event name dynamically
         // Since we are inside a specific listener, we can check the model's state
@@ -29,12 +29,15 @@ class ModelAuditSubscriber
         // 3. Get clean values
         $oldValues = array_diff_key($model->getOriginal(), array_flip($ignore));
         $newValues = array_diff_key($model->getAttributes(), array_flip($ignore));
+        $auditableId = $model->ticketId
+               ?? $model->employeeID
+               ?? $model->getKey();
 
         // 4. Create the Audit record
         Audit::create([
             'event'          => $eventName,
             'auditable_type' => get_class($model),
-            'auditable_id'   => $model->getKey(), // Handles 'ticketId' or 'id'
+            'auditable_id'   => $auditableId,
             'user_id'        => Auth::id(),
             'old_values'     => $eventName !== 'created' ? $oldValues : null,
             'new_values'     => $eventName !== 'deleted' ? $newValues : null,

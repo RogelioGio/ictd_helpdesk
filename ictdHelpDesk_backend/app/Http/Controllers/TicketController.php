@@ -30,7 +30,9 @@ class TicketController extends Controller
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
         'status',
-        'requester'
+        'requester',
+        'responder',
+        'priority'
     ]);
 
     // Handle different views based on the URL: ?status=archived or ?status=all
@@ -112,7 +114,6 @@ public function search(Request $request)
 
         $ticket = Ticket::create(array_merge($data, ['ticketId' => $ticketId]));
 
-        broadcast(new TicketStatusUpdated($ticket->load(['activity', 'status', 'requester'])));
         return (new TicketResource($ticket))
             ->additional(['message' => 'Ticket created successfully.'])
             ->response()
@@ -122,14 +123,14 @@ public function search(Request $request)
     /**
      * Display the specified resource.
      */
-public function show($ticketId)
+public function show($ticket)
 {
     // Include trashed parents so historical tickets don't crash
     $selectedTicket = Ticket::with([
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
         'status', 'priority', 'requester', 'responder'
-    ])->where('ticketId', $ticketId)->firstOrFail();
+    ])->where('ticketId', $ticket)->first();
 
     return new TicketResource($selectedTicket);
 }
@@ -272,20 +273,10 @@ public function show($ticketId)
 
 public function patchTicketResponded(Ticket $ticket, Request $request)
 {
-    // $request->validate([
-    //     'findings' => 'required|string',
-    //     'resolution' => 'nullable|string',
-    // ]);
-
-    // $ticket->findings = $request->findings;
-    // $ticket->resolution = $request->resolution;
-    // Commented for now
-
     $ticket->status_id = 3;
     $ticket->respondedDate = now();
     $ticket->save();
 
-    broadcast(new TicketStatusUpdated($ticket->load('status')));
 
     return response()->json([
         'message' => 'Ticket response updated successfully.',
@@ -294,6 +285,26 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     ], 200);
 }
 
+public function patchTicketResolved(Ticket $ticket, Request $request)
+{
+        // $request->validate([
+    //     'findings' => 'required|string',
+    //     'resolution' => 'nullable|string',
+    // ]);
+
+    // $ticket->findings = $request->findings;
+    // $ticket->resolution = $request->resolution;
+    // Commented for now
+
+        $ticket->status_id = 4; // Resolved
+        $ticket->save();
+
+        return response()->json([
+            'message' => 'Ticket response updated successfully.',
+            'data' => new TicketResource($ticket->load('status'))
+        ], 200);
+    }
+
   public function closeTicket(Ticket $ticket, Request $request)
 {
     // $request->validate([
@@ -301,11 +312,9 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     // ]);
 
     // $ticket->resolution = $request->resolution;
-    $ticket->status_id = 4; // Closed
+    $ticket->status_id = 5; // Closed
     $ticket->dateClosed = now();
     $ticket->save();
-
-    broadcast(new TicketStatusUpdated($ticket->load('status')));
 
     return response()->json([
         'success' => true,

@@ -1,4 +1,4 @@
-import { BadgeCheck, Bell, CircleCheck, CircleChevronDown, CircleDot, CircleEqual, FileIcon, Flame, Icon, icons, LogOut, MessageCircle, MessageCircleQuestionMark, OctagonAlert, User, UserCog, Wrench } from "lucide-react";
+import { BadgeCheck, Bell, CircleCheck, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, FileIcon, Flame, Icon, icons, LogOut, MessageCircle, MessageCircleQuestionMark, OctagonAlert, User, UserCog, Wrench } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
 import { format, formatDistanceToNow } from "date-fns";
 import { useEffect, useState } from "react";
@@ -245,9 +245,14 @@ const TicketSlot = ({ticket, setTicketId}) => {
             icon: UserCog
         },
         Responded: {
+            color: "text-yellow-700",
+            bg: "bg-yellow-700/10",
+            icon: Wrench
+        },
+        Resolved: {
             color: "text-emerald-700",
             bg: "bg-emerald-700/10",
-            icon: Wrench
+            icon: ClipboardCheck
         },
         Closed: {
             color: "text-slate-700",

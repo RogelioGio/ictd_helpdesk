@@ -33,9 +33,9 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
             subtext: "Ticket has been assigned"
         },
         Responded: {
-            color: "text-emerald-700",
-            bg: "bg-emerald-700/10",
-            icon: <Wrench strokeWidth={2} className="size-5 text-emerald-700" data-icon="inline-end"/>,
+            color: "text-yellow-700",
+            bg: "bg-yellow-700/10",
+            icon: <Wrench strokeWidth={2} className="size-5 text-yellow-700" data-icon="inline-end"/>,
             text: "Responded",
             subtext: "An officer has responded "
         },

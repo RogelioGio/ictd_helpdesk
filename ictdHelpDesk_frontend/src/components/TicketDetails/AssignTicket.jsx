@@ -49,12 +49,12 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
             id: "select",
             header: ({ table }) => (
                 <div className="flex items-center justify-center">
-                    <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} />
+                    <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} disabled={[3, 4, 5, 6].includes(ticket.status.id)} />
                 </div>
             ),
             cell: ({ row }) => (
                 <div className="flex items-center justify-center">
-                    <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} />
+                    <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} disabled={[3, 4, 5, 6].includes(ticket.status.id)}/>
                 </div>
             )
         },
@@ -140,15 +140,17 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
     },[])
 
     const handleAssign = () => {
+        const isAssigned = [3, 4, 5, 6].includes(ticket.status.id); 
         const assignedIds = table.getSelectedRowModel().rows.map(row => row.original.id);
         const req = axiosClient.patch(`api/tickets/${ticket.id}/assign`, {
                 "assigned_to" : assignedIds
             })
 
+        if (isAssigned) return
+
         toast.promise( req, {
             loading: "Assigning officers...",
             success: (data) => {
-                setOpen(false);
                 if (refreshTicket) {
                     refreshTicket(ticket.id);
                 } else if (fetchTicket) {
@@ -223,12 +225,15 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
                                     Officers</TabsTrigger>
                             </TabsList>
                         </div>
-                        <div>
-                            <Button className="text-xs" size="sm" disabled={!isNewAssigned(assignedOfficer) || table.getSelectedRowModel().rows.map(row => row.original.id).length === 0} onClick={handleAssign}>
-                                <UserCog className="w-3 h-3" data-icon="inline-start"/>
-                                Assign Officer
-                            </Button>
-                        </div>
+                        {
+                            [3, 4, 5, 6].includes(ticket.status.id) ? null : 
+                            <div>
+                                <Button className="text-xs" size="sm" disabled={!isNewAssigned(assignedOfficer) || table.getSelectedRowModel().rows.map(row => row.original.id).length === 0} onClick={handleAssign}>
+                                    <UserCog className="w-3 h-3" data-icon="inline-start"/>
+                                    Assign Officer
+                                </Button>
+                            </div>
+                        }
                     </div>
                 </div>
                 <div className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between h-full">

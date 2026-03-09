@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import axiosClient from "@/AxiosClient"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, EllipsisVertical, Flame, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
+import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, ClipboardCheck, EllipsisVertical, Flame, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { Skeleton } from "../ui/skeleton";
 import { Badge } from "../ui/badge";
@@ -17,6 +17,8 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
     const nav = useNavigate();
     const {user, accountRole} = useAuth();
     const [responding, setResponding] = useState(false);
+    const [resolving, setResolving] = useState(false);
+    const [closing, setClosing] = useState(false);
 
     const handleChange = (value) => {
         requestAnimationFrame(() => {
@@ -37,14 +39,38 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
         })
     }
 
+    const handleResolving = (id) => {
+        setResolving(true)
+
+        toast.promise(axiosClient.patch(`api/tickets/${id}/resolve`) , {
+            loading: "Updating ticket status...",
+            success: () => {                
+                setResolving(false)
+                getTicket(ticket.ticketId)
+                return "Ticket marked as resolved."
+            },
+            error: "Failed to update ticket status. Please try again."
+        })
+    }
+
     const handleClose = (id) => {
-        axiosClient.patch(`api/tickets/${id}/close`)
-        .then(() => {
-            toast.success("Ticket closed successfully.")
+        setClosing(true)
+        toast.promise(axiosClient.patch(`api/tickets/${id}/close`) , {
+            loading: "Updating ticket status...",
+            success: () => {
+                setClosing(false)
+                getTicket(ticket.ticketId)
+                return "Ticket closed successfully."
+            },
+            error: "Failed to update ticket status. Please try again."
         })
-        .catch(() => {
-            toast.error("Failed to update ticket status. Please try again.")
-        })
+        // axiosClient.patch(`api/tickets/${id}/close`)
+        // .then(() => {
+        //     toast.success("Ticket closed successfully.")
+        // })
+        // .catch(() => {
+        //     toast.error("Failed to update ticket status. Please try again.")
+        // })
     }
 
     const statusStyling = {
@@ -71,21 +97,25 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
     const Criticality = {
             Critical: {
                 icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                bigIcon: <Flame strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-red-500",
                 bg: "bg-red-500/10"
             },
             High: {
                 icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                bigIcon: <OctagonAlert strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-yellow-500",
                 bg: "bg-yellow-500/10",
             },
             Medium: {
                 icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                bigIcon: <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-green-500",
                 bg: "bg-green-500/10"
             },
             Low: {
                 icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
+                bigIcon: <CircleChevronDown strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-slate-500",
                 bg: "bg-slate-500/10"
 
@@ -128,8 +158,32 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                             <div className="flex flex-row gap-2 items-center">
                                 {/* disabled={ticketStatus === "Closed" || ticketStatus === "Cancelled"} */}
                                 {
-                                    (accountRole === "System Admin" || accountRole === "User") && ticket?.status.id === 2 ?
-                                    <Button variant="outline" size="lg" onClick={() => handleResponded(id)} disabled={responding}>
+                                    (accountRole === "System Admin" || accountRole === "Officer") && [3].includes(ticket?.status.id) ?
+                                    <div className="flex flex-row gap-5 items-center">
+                                        <Button variant="outline" size="lg" onClick={() => handleResolving(ticket?.id)} disabled={resolving}>
+                                            <ClipboardCheck className=""/>
+                                            Mark as Resolved
+                                        </Button>
+                                        <div className="px-4 flex flex-row gap-5">
+                                            <div className="flex flex-col justify-end items-end">
+                                                <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
+                                                <p className="font-bold">{ticket.priority.name}</p>
+                                            </div>
+                                            <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                                {Criticality[ticket.priority.name]?.bigIcon}
+                                            </div>      
+                                        </div>
+                                    </div>
+                                    :null
+                                }
+                                {
+                                    (accountRole === "System Admin" || accountRole === "User") && [4].includes(ticket?.status.id)  ?
+                                    <Button variant="outline" size="lg" onClick={() => handleClose(ticket?.id)} disabled={responding}>
+                                        <CircleDot className=""/>
+                                        Close Ticket
+                                    </Button>
+                                    : (accountRole === "System Admin" || accountRole === "User") && ticket?.status.id === 2 ?
+                                    <Button variant="outline" size="lg" onClick={() => handleResponded(ticket?.id)} disabled={responding}>
                                         <Wrench className=""/>
                                         Mark as Responded
                                     </Button>
@@ -150,32 +204,46 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                                 }
                                 {
                                     accountRole === "System Admin" || accountRole === "Manager" ?
-                                    <Select onValueChange={handleChange} defaultValue={ticketPriority?.id ? ticketPriority?.id : undefined} >
-                                        <SelectTrigger className="flex flex-row w-50 p-2">
-                                            <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
-                                        </SelectTrigger>
-                                        <SelectContent align="end">
-                                        <SelectGroup>
-                                            <SelectLabel>Set Priority</SelectLabel>
-                                            <SelectItem value={1}> 
-                                                {Criticality["Critical"].icon}
-                                                Critical
-                                                </SelectItem>
-                                            <SelectItem value={2}>
-                                                {Criticality["High"].icon}
-                                                High
-                                                </SelectItem>
-                                            <SelectItem value={3}>
-                                                {Criticality["Medium"].icon}
-                                                Medium
-                                                </SelectItem>
-                                            <SelectItem value={4}>
-                                                {Criticality["Low"].icon}
-                                                Low
-                                                </SelectItem>
-                                        </SelectGroup>
-                                    </SelectContent>
-                                    </Select>   
+                                        [3, 4, 5, 6].includes(ticket.status.id) ?
+                                        <div className="px-4 flex flex-row gap-5">
+                                            <div className="flex flex-col justify-end items-end">
+                                                <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
+                                                <p className="font-bold">{ticket.priority.name}</p>
+                                                <p className="text-xs text-slate-500">
+                                                    Level
+                                                </p>
+                                            </div>
+                                            <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${statusStyling["Responded"]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                                {Criticality[ticket.priority.name]?.bigIcon}
+                                            </div>      
+                                        </div>
+                                        :
+                                        <Select onValueChange={handleChange} defaultValue={ticketPriority?.id ? ticketPriority?.id : undefined} >
+                                            <SelectTrigger className="flex flex-row w-50 p-2">
+                                                <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
+                                            </SelectTrigger>
+                                            <SelectContent align="end">
+                                            <SelectGroup>
+                                                <SelectLabel>Set Priority</SelectLabel>
+                                                <SelectItem value={1}> 
+                                                    {Criticality["Critical"].icon}
+                                                    Critical
+                                                    </SelectItem>
+                                                <SelectItem value={2}>
+                                                    {Criticality["High"].icon}
+                                                    High
+                                                    </SelectItem>
+                                                <SelectItem value={3}>
+                                                    {Criticality["Medium"].icon}
+                                                    Medium
+                                                    </SelectItem>
+                                                <SelectItem value={4}>
+                                                    {Criticality["Low"].icon}
+                                                    Low
+                                                    </SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                        </Select>
                                     : null
                                 }
                                 {
@@ -194,10 +262,14 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                                                         <ArrowUpFromLine />
                                                         Export
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem>
-                                                        <Pencil />
-                                                        Edit
-                                                    </DropdownMenuItem>
+                                                    {
+                                                        [3, 4, 5, 6].includes(ticket.status.id) ?
+                                                        null :  
+                                                        <DropdownMenuItem>
+                                                            <Pencil />
+                                                            Edit
+                                                        </DropdownMenuItem> 
+                                                    }
                                                     <DropdownMenuSeparator/>
                                                     <DropdownMenuItem variant="destructive">
                                                         <Archive />

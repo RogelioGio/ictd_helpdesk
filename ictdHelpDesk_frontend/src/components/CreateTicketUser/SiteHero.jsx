@@ -14,16 +14,16 @@ const SiteHero = ({ fetchTickets }) => {
                 <h1 className="pb-5 pt-2">Submit a Request • Track Progress • Find Answers</h1>
             </div>
             <div className="px-8 flex flex-col gap-4"> {/* Keeps buttons stacked on the right */}
-                <Dialog open={openAdd} setOpen={setOpenAdd} >
-                    <DialogTrigger asChild>
-                        <Button size="lg" className="h-16 w-80 text-xl rounded-md justify-start px-8 shadow-sm" onClick={() => setOpenAdd(true)}>
+                <Dialog open={openAdd} onOpenChange={setOpenAdd} >
+                    <DialogTrigger>
+                        <Button size="lg" className="h-16 w-80 text-xl rounded-md justify-start px-8 shadow-sm">
                             <FilePenLine className="size-6 mr-5" />
                             <span>Submit a ticket</span>
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-5xl">
                         <AddTicket setOpen={setOpenAdd} fetchTickets={fetchTickets}/>
-                    </DialogContent>                
+                    </DialogContent>
                 </Dialog>
                 <Button size="lg" variant="outline" className="h-16 w-80 text-xl rounded-md justify-start px-8 shadow-sm">
                     <FileText className="size-6 mr-5" />

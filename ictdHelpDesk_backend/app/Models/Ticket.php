@@ -10,11 +10,6 @@ class Ticket extends Model
 {
     use softDeletes,Searchable; // Enables the deleted_at column functionality
     protected $table = "ticket";
-    protected $primaryKey = 'ticketId';
-
-    public $incrementing = false;
-    protected $keyType = 'string';
-    // Define the hierarchy based on the names in your TicketStatus table
     protected const STATUS_HIERARCHY = [
         'Open'      => 1,
         'Assigned'  => 2,
@@ -115,7 +110,7 @@ public function toSearchableArray(): array
     }
 
     public function responder(){
-        return $this->belongsToMany(User::class, 'ticketassignment', 'ticket_id', 'user_id');
+        return $this->belongsToMany(User::class, 'ticketassignment', 'ticket_id', 'user_id')->withTimestamps();
     }
 
     public function requester(){

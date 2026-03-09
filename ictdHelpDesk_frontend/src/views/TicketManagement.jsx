@@ -110,6 +110,7 @@ export default function TicketManagement() {
         accessorKey: "priority",
         header: "Priority",
         cell: ({ cell }) => {
+            const currentStatus = [3, 4, 5, 6].includes(cell.row.original.status.id);
             const styling = {
                 Critical: {
                 icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
@@ -131,6 +132,14 @@ export default function TicketManagement() {
                 });
             }
 
+            if(currentStatus) {
+                return (
+                    <div className="flex flex-row gap-2">
+                        {styling[cell.row.original.priority.name.trim()]?.icon}
+                        <p>{cell.row.original.priority.name}</p>
+                    </div>
+                )
+            }
             return (
                 <Select onValueChange={handleChange} defaultValue={cell.row.original.priority?.id ? cell.row.original.priority?.id : undefined }>
                     <SelectTrigger className="flex flex-row w-50" size="sm">
@@ -178,8 +187,8 @@ export default function TicketManagement() {
                         icon: <UserCog strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
                     },
                     Responded: {
-                        color: "text-emerald-700",
-                        bg: "bg-emerald-700/10",
+                        color: "text-yellow-700",
+                        bg: "bg-yellow-700/10",
                         icon: <Wrench strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
                     },
                     Closed: {
@@ -240,14 +249,18 @@ export default function TicketManagement() {
                             <Eye className="w-4 h-4" data-icon="inline-start"/>
                             Details
                         </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => {
-                            setTicket(ticket);
-                            setOpenAssign(true);
-                            console.log("Assigning ticket:", ticket);
-                        }}>
-                            <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                            Assign
-                        </DropdownMenuItem>
+                        {
+                            [3, 4, 5, 6].includes(ticket.status.id) ?
+                            null : 
+                            <DropdownMenuItem onSelect={() => {
+                                setTicket(ticket);
+                                setOpenAssign(true);
+                                console.log("Assigning ticket:", ticket);
+                            }}>
+                                <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                                Assign
+                            </DropdownMenuItem>
+                        }
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive"
                             onSelect={() => {

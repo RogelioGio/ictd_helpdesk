@@ -27,7 +27,7 @@ export default function CreateTicketUsers() {
     return (
         <div className="flex flex-1 flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2 overflow-hidden">
-                <div className="flex flex-col pt-4 md:pt-6 flex-1 gap-10">
+                <div className="flex flex-col pt-4 md:pt-6 flex-1 gap-5">
                     <SiteHeader />
                     <SiteHero fetchTickets={fetchTickets} />
                     <DataTables data={tickets} isLoading={isLoading}/>
