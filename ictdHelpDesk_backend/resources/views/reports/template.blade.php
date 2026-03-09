@@ -19,7 +19,7 @@
     <div class="header">
         <table style="width: 100%; border-collapse:collapse; margin-bottom: 20px;">
             <tr>
-                <td style="width: 20%; text-align: right;"><img src="{{ public_path('lra-new-logo.png') }}" alt="Company Logo" width="80"></td>
+                <td style="width: 20%; text-align: right;"><img src="{{ public_path('/lra-new-logo.png') }}" alt="Company Logo" width="80"></td>
                 <td style="text-align: center; font-size: 14px; width: 60%;">
                     <p style="margin: 0">Republic of the Philippines</p>
                     <p style="margin: 0; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
