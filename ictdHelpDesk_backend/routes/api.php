@@ -65,19 +65,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('users/{id}/restore', [UserController::class, 'restore']);
     Route::apiResource('users', UserController::class);
     //tickets
+    Route::get('tickets/recent', [TicketController::class, 'recentCreated']);
     Route::patch('tickets/{ticket}/assign', [TicketController::class, 'patchTicketAssignment']);
     Route::patch('tickets/{ticket}/responded', [TicketController::class, 'patchTicketResponded']);
     Route::patch('tickets/{ticket}/resolve', [TicketController::class, 'patchTicketResolved']);
     Route::patch('tickets/{ticket}/close', [TicketController::class, 'closeTicket']);
     Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
+    Route::get('/tickets/recent', [TicketController::class, 'getRecentTickets']);
+    Route::post('/tickets/{ticket}/requestAssign', [AssignmentController::class, 'assignTome']);
+    Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
     Route::apiResource('tickets', TicketController::class);
-
+    
 
     Route::get('/search/tickets', [TicketController::class, 'search']);
     Route::get('/search/users', [UserController::class, 'search']);
 
-    Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
         //activities
     Route::get('/audit-trail', [AuditController::class, 'index']);
     Route ::post('activities/{id}/restore', [ActivityController::class,'restore']);
@@ -85,7 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('activitiesSpecifications/{id}/restore', [ActivitySpecificationController::class,'restore']);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
 
-    Route::post('/tickets/{ticket}/requestAssign', [AssignmentController::class, 'assignTome']);
+
 
 
     Route::get('/report', [TicketController::class, 'testTicketReport']);

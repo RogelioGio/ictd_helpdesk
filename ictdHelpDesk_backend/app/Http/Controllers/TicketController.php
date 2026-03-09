@@ -15,17 +15,17 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Events\TicketStatusUpdated;
 use Barryvdh\DomPDF\Facade\Pdf;
-
+use App\Models\RecentTickets;
 
 
 class TicketController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-   public function index(Request $request)
+public function index(Request $request)
 {
-    // Start with the basic relationships to prevent 'null' property crashes
+    
+    $user = Auth::user();
+
+    // 1. Initialize query
     $query = Ticket::with([
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
@@ -35,69 +35,141 @@ class TicketController extends Controller
         'priority'
     ]);
 
-    // Handle different views based on the URL: ?status=archived or ?status=all
-    if ($request->query('status') === 'archived') {
-        $query->onlyTrashed();
-        $message = 'Archived tickets retrieved.';
-    } elseif ($request->query('status') === 'all') {
-        $query->withTrashed();
-        $message = 'All tickets (including archived) retrieved.';
+    // 2. GET ROLE FROM URL
+    $requestedRole = $request->query('role', $user->role_id ?? 3);
+
+    // 3. APPLY ROLE-BASED FILTERS
+    if ($requestedRole === 1) {
+        $message_role = "Manager View";
+    } elseif ($requestedRole === 2) {
+        $query->where('responder_id', $user->id);
+        $message_role = "Officer View";
     } else {
-        $query->withoutTrashed(); // Default: only show active tickets
-        $message = 'Active tickets retrieved.';
+        $query->where('requester_id', $user->id);
+        $message_role = "User View";
     }
 
-    $tickets = $query->orderBy('status_id', 'asc')
-                 ->orderBy('created_at', 'desc')
-                 ->get();
+    // 4. HANDLE ARCHIVE STATUS
+    if ($request->query('status') === 'archived') {
+        $query->onlyTrashed();
+        $status_msg = 'Archived';
+    } elseif ($request->query('status') === 'all') {
+        $query->withTrashed();
+        $status_msg = 'All';
+    } else {
+        $query->withoutTrashed();
+        $status_msg = 'Active';
+    }
 
+    // 5. SORTING AND EXECUTION
+    $tickets = $query->orderBy('status_id', 'asc')
+                     ->orderBy('created_at', 'desc')
+                     ->get();
+
+    // 6. RETURN VIA RESOURCE WITH APPENDED USER INFO
     return TicketResource::collection($tickets)->additional([
         'success' => true,
-        'message' => $message,
-        'meta'    => ['total' => $tickets->count()]
+        'message' => "{$message_role}: {$status_msg} tickets retrieved.",
+        'meta'    => [
+            'total' => $tickets->count(),
+            'applied_role_id' => $requestedRole,
+            // --- APPENDING USER ID FOR ACCURACY ---
+            'queried_for_user_id' => $user->id, 
+            "user_{$user->id}_status" => "Verified" 
+        ]
     ]);
 }
-
 public function search(Request $request)
 {
     $searchTerm = $request->query('query', '');
 
-    $query = Ticket::query()
-        // Join all necessary tables
-        ->leftJoin('ticketstatus', 'ticket.status_id', '=', 'ticketstatus.id')
-        ->leftJoin('activity', 'ticket.activity_id', '=', 'activity.id')
-        ->leftJoin('users as requesters', 'ticket.requester_id', '=', 'requesters.id')
-        ->leftJoin('office_department_division', 'requesters.office_department_division_id', '=', 'office_department_division.id')
-        ->select([
-            'ticket.*',
-            'ticketstatus.name as status_name',
-            'office_department_division.name as office_name',
-            // --- ADDED THIS LINE ---
-            \DB::raw("CONCAT(requesters.firstName, ' ', requesters.lastName) as requester_name")
-        ]);
-
-    if (!empty($searchTerm)) {
-        $query->where(function ($q) use ($searchTerm) {
-            $q->where('ticket.ticketId', 'like', "%{$searchTerm}%")
-              ->orWhere('ticket.description', 'like', "%{$searchTerm}%")
-              ->orWhere('ticket.assetSerialNumber', 'like', "%{$searchTerm}%")
-              ->orWhere('ticket.findings', 'like', "%{$searchTerm}%")
-              ->orWhere('ticket.resolution', 'like', "%{$searchTerm}%")
-
-              ->orWhere('ticketstatus.name', 'like', "%{$searchTerm}%")
-              ->orWhere('requesters.firstName', 'like', "%{$searchTerm}%")
-              ->orWhere('requesters.lastName', 'like', "%{$searchTerm}%")
-              ->orWhere('office_department_division.name', 'like', "%{$searchTerm}%");
-        });
+    if (empty($searchTerm)) {
+        return Ticket::with(['status', 'requester'])->latest()->paginate(10);
     }
 
-    return $query->orderBy('ticket.created_at', 'desc')->paginate(10);
+    $results = Ticket::search($searchTerm)
+        ->query(function ($query) use ($searchTerm) {
+            $query->select('ticket.*')
+                // 1. Join the tables manually
+                ->leftJoin('ticketstatus', 'ticket.status_id', '=', 'ticketstatus.id')
+                ->leftJoin('users as requesters', 'ticket.requester_id', '=', 'requesters.id')
+                
+                // 2. Wrap all conditions in a closure to ensure ( ... ) in SQL
+                ->where(function ($q) use ($searchTerm) {
+                    // Search Ticket Columns
+                    $q->where('ticket.ticketId', 'like', "%{$searchTerm}%")
+                      ->orWhere('ticket.description', 'like', "%{$searchTerm}%")
+                      
+                      // 3. Search Status (matches 'OPEN' or 'CLOSED')
+                      ->orWhere('ticketstatus.name', 'like', "%{$searchTerm}%")
+                      
+                      // 4. Search Owner/Requester
+                      ->orWhere('requesters.firstName', 'like', "%{$searchTerm}%")
+                      ->orWhere('requesters.lastName', 'like', "%{$searchTerm}%")
+                      ->orWhereRaw("CONCAT(requesters.firstName, ' ', requesters.lastName) LIKE ?", ["%{$searchTerm}%"]);
+                })
+                // Eager load for the JSON response
+                ->with(['status', 'requester']);
+        })
+        ->paginate(10);
+
+    return response()->json([
+        'success' => true,
+        'search_debug' => [
+            'term' => $searchTerm,
+            'total_matches' => $results->total(),
+        ],
+        'data' => $results->items(),
+        'pagination' => [
+            'total' => $results->total(),
+            'current_page' => $results->currentPage(),
+        ]
+    ]);
+}
+public function recordRecentView($ticketId)
+{
+    $user = Auth::user(); // Get the full user object to check roles
+
+    // 1. Check if user is logged in
+    if ($user) {
+        
+        // --- ROLE CHECK FOR TESTING ---
+        // If you only want Officers to have a "Recently Viewed" list:
+        // if ($user->role !== 'officer') { return; } 
+        // ------------------------------
+
+        // updateOrCreate checks if this user already viewed THIS ticket.
+        RecentTickets::updateOrCreate(
+            ['user_id' => $user->id, 'ticket_id' => $ticketId],
+            ['updated_at' => now()]
+        );
+
+        // 2. Get all recent views for this user, newest first
+        $allRecent = RecentTickets::where('user_id', $user->id)
+            ->orderBy('updated_at', 'desc')
+            ->get();
+
+        // 3. If there are more than 5, delete the older ones
+        if ($allRecent->count() > 5) {
+            $idsToDelete = $allRecent->slice(5)->pluck('id');
+            RecentTickets::whereIn('id', $idsToDelete)->delete();
+        }
+    }
+}
+    public function recentCreated()
+{
+    $user = Auth::user();
+    if (!$user) {
+        return redirect()->route('login');
+    }
+    $recentTickets = Ticket::where('requester_id', $user->id)
+        ->latest()
+        ->limit(5)
+        ->get();
+    return view('dashboard', compact('recentTickets'));
 }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(AddTicketRequest $request)
+public function store(AddTicketRequest $request)
     {
         $data = $request->validated();
         $user = User::find($data['requester_id']);
@@ -131,6 +203,8 @@ public function show($ticket)
         'activitySpecification' => fn($q) => $q->withTrashed(),
         'status', 'priority', 'requester', 'responder'
     ])->where('ticketId', $ticket)->first();
+
+       $this->recordRecentView($selectedTicket->id);
 
     return new TicketResource($selectedTicket);
 }
@@ -215,7 +289,7 @@ public function show($ticket)
         $ticket->assignementDate = now();
         $ticket->save();
 
-        broadcast(new TicketResource($ticket->load('status','responder')));
+    
         return response()->json([
             'message' => 'Ticket assignment updated successfully.',
             'data' => new TicketResource($ticket->load('responder'))
