@@ -70,6 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('tickets/{ticket}/responded', [TicketController::class, 'patchTicketResponded']);
     Route::patch('tickets/{ticket}/resolve', [TicketController::class, 'patchTicketResolved']);
     Route::patch('tickets/{ticket}/close', [TicketController::class, 'closeTicket']);
+    Route::patch('tickets/{ticket}/cancel', [TicketController::class, 'cancelTicket']);
     Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
     Route::get('/tickets/recent', [TicketController::class, 'getRecentTickets']);

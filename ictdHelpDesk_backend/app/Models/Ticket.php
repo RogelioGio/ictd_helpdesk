@@ -174,5 +174,9 @@ public function toSearchableArray(): array
 public function recentTicket(){
     return $this->belongsTo(RecentTickets::class, 'ticket_id', 'ticketId');
     }
-
+public function cancellation()
+{
+    // A ticket has one cancellation record
+    return $this->hasOne(Cancellation::class, 'ticket_id');
+}
 }
