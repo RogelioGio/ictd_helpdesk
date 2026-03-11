@@ -22,7 +22,7 @@ class TicketController extends Controller
 {
 public function index(Request $request)
 {
-    
+
     $user = Auth::user();
 
     // 1. Initialize query
@@ -74,8 +74,8 @@ public function index(Request $request)
             'total' => $tickets->count(),
             'applied_role_id' => $requestedRole,
             // --- APPENDING USER ID FOR ACCURACY ---
-            'queried_for_user_id' => $user->id, 
-            "user_{$user->id}_status" => "Verified" 
+            'queried_for_user_id' => $user->id,
+            "user_{$user->id}_status" => "Verified"
         ]
     ]);
 }
@@ -93,16 +93,16 @@ public function search(Request $request)
                 // 1. Join the tables manually
                 ->leftJoin('ticketstatus', 'ticket.status_id', '=', 'ticketstatus.id')
                 ->leftJoin('users as requesters', 'ticket.requester_id', '=', 'requesters.id')
-                
+
                 // 2. Wrap all conditions in a closure to ensure ( ... ) in SQL
                 ->where(function ($q) use ($searchTerm) {
                     // Search Ticket Columns
                     $q->where('ticket.ticketId', 'like', "%{$searchTerm}%")
                       ->orWhere('ticket.description', 'like', "%{$searchTerm}%")
-                      
+
                       // 3. Search Status (matches 'OPEN' or 'CLOSED')
                       ->orWhere('ticketstatus.name', 'like', "%{$searchTerm}%")
-                      
+
                       // 4. Search Owner/Requester
                       ->orWhere('requesters.firstName', 'like', "%{$searchTerm}%")
                       ->orWhere('requesters.lastName', 'like', "%{$searchTerm}%")
@@ -132,10 +132,10 @@ public function recordRecentView($ticketId)
 
     // 1. Check if user is logged in
     if ($user) {
-        
+
         // --- ROLE CHECK FOR TESTING ---
         // If you only want Officers to have a "Recently Viewed" list:
-        // if ($user->role !== 'officer') { return; } 
+        // if ($user->role !== 'officer') { return; }
         // ------------------------------
 
         // updateOrCreate checks if this user already viewed THIS ticket.
@@ -205,7 +205,7 @@ public function show($ticket)
     $selectedTicket = Ticket::with([
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
-        'status', 'priority', 'requester', 'responder'
+        'status', 'priority', 'requester', 'responder', 'feedback'
     ])->where('ticketId', $ticket)->first();
 
        $this->recordRecentView($selectedTicket->id);
@@ -370,16 +370,26 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     ], 200);
 }
 
-public function patchTicketResolved(Ticket $ticket, Request $request)
-{
-        // $request->validate([
-    //     'findings' => 'required|string',
-    //     'resolution' => 'nullable|string',
-    // ]);
+    public function patchTicketResolved(Ticket $ticket, Request $request)
+    {
+            $request->validate([
+            'findings' => 'required|string',
+            'resolution' => 'nullable|string',
+        ]);
 
-    // $ticket->findings = $request->findings;
-    // $ticket->resolution = $request->resolution;
-    // Commented for now
+        if (!$ticket) {
+            return response()->json([
+                'message' => 'Ticket not found.'
+            ], 404);
+        } else if ($ticket->status_id !== 3) {
+            return response()->json([
+                'message' => 'Only tickets with status "Responded" can be marked as resolved.'
+            ], 400);
+        }
+
+        $ticket->findings = $request->findings;
+        $ticket->resolution = $request->resolution;
+
 
         $ticket->status_id = 4; // Resolved
         $ticket->save();

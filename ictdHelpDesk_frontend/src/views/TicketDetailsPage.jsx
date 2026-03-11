@@ -19,6 +19,7 @@ import { array } from "yup"
 import TicketTimeline from "@/components/TicketDetails/TicketTimeline"
 import { Badge } from "@/components/ui/badge"
 import AssignTicket from "@/components/TicketDetails/AssignTicket"
+import ResolveTicket from "@/components/TicketDetails/ResolveTicket"
 
 
 export default function TicketDetailsPage() {
@@ -27,6 +28,7 @@ export default function TicketDetailsPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [openAssign, setOpenAssign] = useState(false)
     const [openDelete, setOpenDelete] = useState(false);
+    const [openResolve, setOpenResolve] = useState(false)
 
      const statusStyling = {
         Open: {
@@ -104,6 +106,7 @@ export default function TicketDetailsPage() {
                                 isLoading={isLoading}
                                 ticket={ticket}
                                 getTicket={getTicket}
+                                openResolve={setOpenResolve}
                                 /> 
                         <Tabs defaultValue="details" className="w-full gap-0 flex-1">
                                 <TabsList className="px-4" variant="line">
@@ -130,7 +133,7 @@ export default function TicketDetailsPage() {
                                 <Separator />
                                 <TabsContent value="details" className="">
                                     <div className="h-full grid grid-cols-l md:grid-cols-[1fr_auto]">
-                                        <div className="flex flex-col gap-10 w-full p-4">
+                                        <div className="flex flex-col gap-10 w-full p-4 min-w-0">
                                             <TicketDescriptionFindingResolution ticket={ticket} isLoading={isLoading}/>
                                         </div>
                                         <div className="flex flex-col gap-10 w-90 p-8 border-l border-slate-200">
@@ -139,14 +142,17 @@ export default function TicketDetailsPage() {
                                         </div>
                                     </div>
                                 </TabsContent>
+                                <TabsContent value="feedback" className="">
+                                    Hello
+                                </TabsContent>
                                 <TabsContent value="officers" className="">
                                     <AssignTicket ticket={ticket} assignedOfficer={ticket.assignment}/>
                                 </TabsContent>
                             </Tabs>   
                 </div>
             </div>
-
             <DeleteTicket open={openDelete} setOpen={setOpenDelete} ticket={ticket} />
+            <ResolveTicket open={openResolve} setOpen={setOpenResolve} ticket={ticket} />
         </div>
     )
 }

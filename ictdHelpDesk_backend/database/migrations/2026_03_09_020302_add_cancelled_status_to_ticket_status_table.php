@@ -12,13 +12,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        DB::table('ticketstatus')->insert([
-            'id' => 6,
-            'name' => 'Cancelled',
-            'description' => 'The ticket has been cancelled by the requester or administration. No further action will be taken.',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // DB::table('ticketstatus')->insert([
+        //     'id' => 6,
+        //     'name' => 'Cancelled',
+        //     'description' => 'The ticket has been cancelled by the requester or administration. No further action will be taken.',
+        //     'created_at' => now(),
+        //     'updated_at' => now(),
+        // ]);
     }
 
     /**

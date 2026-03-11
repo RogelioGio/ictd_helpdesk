@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import axiosClient from "@/AxiosClient"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, ClipboardCheck, EllipsisVertical, Flame, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
+import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, ClipboardCheck, EllipsisVertical, FileCheck, Flame, MessageCircle, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { Skeleton } from "../ui/skeleton";
 import { Badge } from "../ui/badge";
@@ -12,8 +12,9 @@ import { useAuth } from "@/contexts/AuthProvider";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
-const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, ticketStatus, ticketPriority, udpateCriticality, setOpenDelete, isLoading, getTicket}) => {
+const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, ticketStatus, ticketPriority, udpateCriticality, setOpenDelete, isLoading, getTicket, openResolve}) => {
     const nav = useNavigate();
     const {user, accountRole} = useAuth();
     const [responding, setResponding] = useState(false);
@@ -89,8 +90,14 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
             bg: "bg-yellow-700/10",
             icon: <Wrench strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
         },
+        Resolved: {
+            color: "text-emerald-700",
+            bg: "bg-emerald-700/10",
+            icon: <ClipboardCheck strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
+        },
         Closed: {
             color: "text-slate-700",
+            icon: <CircleDot strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>,
             bg: "bg-slate-700/10"
         }
     }; 
@@ -99,25 +106,29 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                 icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <Flame strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-red-500",
-                bg: "bg-red-500/10"
+                bg: "bg-red-500/10",
+                border: "border-red-500"
             },
             High: {
                 icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <OctagonAlert strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-yellow-500",
                 bg: "bg-yellow-500/10",
+                border: "border-yellow-500"
             },
             Medium: {
                 icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-green-500",
-                bg: "bg-green-500/10"
+                bg: "bg-green-500/10",
+                border: "border-green-500"
             },
             Low: {
                 icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <CircleChevronDown strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
                 color: "text-slate-500",
-                bg: "bg-slate-500/10"
+                bg: "bg-slate-500/10",
+                border: "border-slate-500"
 
             }
         };
@@ -160,7 +171,7 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                                 {
                                     (accountRole === "System Admin" || accountRole === "Officer") && [3].includes(ticket?.status.id) ?
                                     <div className="flex flex-row gap-5 items-center">
-                                        <Button variant="outline" size="lg" onClick={() => handleResolving(ticket?.id)} disabled={resolving}>
+                                        <Button variant="outline" size="lg" onClick={() => openResolve(true)} disabled={resolving}>
                                             <ClipboardCheck className=""/>
                                             Mark as Resolved
                                         </Button>
@@ -169,7 +180,7 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                                                 <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
                                                 <p className="font-bold">{ticket.priority.name}</p>
                                             </div>
-                                            <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                            <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
                                                 {Criticality[ticket.priority.name]?.bigIcon}
                                             </div>      
                                         </div>
@@ -178,10 +189,29 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                                 }
                                 {
                                     (accountRole === "System Admin" || accountRole === "User") && [4].includes(ticket?.status.id)  ?
-                                    <Button variant="outline" size="lg" onClick={() => handleClose(ticket?.id)} disabled={responding}>
-                                        <CircleDot className=""/>
-                                        Close Ticket
-                                    </Button>
+                                    <>
+                                        {
+                                            !ticket?.feedback?.id ?
+                                            <Button size="lg" onClick = {()=> nav(`/ticket/${ticket?.ticketId}/details/leave_feedback`)} disabled={closing}>
+                                                <MessageCircle/>
+                                                Leave Feedback
+                                            </Button>
+                                            : null
+                                        }
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <span className="inline-block w-fit">
+                                                    <Button variant="outline" size="lg" onClick={() => handleClose(ticket?.id)} disabled={!ticket?.feedback?.id || closing}>
+                                                        <CircleDot className=""/>
+                                                        Close Ticket
+                                                    </Button>
+                                                </span>
+                                            </TooltipTrigger>
+                                            <TooltipContent side={"bottom"}>
+                                                Please create feedback first before closing the ticket
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </>
                                     : (accountRole === "System Admin" || accountRole === "User") && ticket?.status.id === 2 ?
                                     <Button variant="outline" size="lg" onClick={() => handleResponded(ticket?.id)} disabled={responding}>
                                         <Wrench className=""/>
@@ -209,11 +239,8 @@ const ViewHeader = ({id, ticket, ticketSpecification, ticketId, ticketActivity, 
                                             <div className="flex flex-col justify-end items-end">
                                                 <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
                                                 <p className="font-bold">{ticket.priority.name}</p>
-                                                <p className="text-xs text-slate-500">
-                                                    Level
-                                                </p>
                                             </div>
-                                            <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${statusStyling["Responded"]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                            <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
                                                 {Criticality[ticket.priority.name]?.bigIcon}
                                             </div>      
                                         </div>

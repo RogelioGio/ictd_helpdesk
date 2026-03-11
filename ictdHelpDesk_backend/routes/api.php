@@ -11,6 +11,7 @@ use App\Http\Controllers\ActivitySpecificationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\ReportsController;
 use App\Models\Ticket;
 use Illuminate\Support\Facades\Broadcast;
@@ -80,12 +81,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tickets/recent', [TicketController::class, 'getRecentTickets']);
     Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
     Route::apiResource('tickets', TicketController::class);
-    
+
 
     Route::get('/search/tickets', [TicketController::class, 'search']);
     Route::get('/search/users', [UserController::class, 'search']);
 
-        //activities
+    //activities
     Route::get('/audit-trail', [AuditController::class, 'index']);
     Route ::post('activities/{id}/restore', [ActivityController::class,'restore']);
     Route::apiResource('activities', ActivityController::class);
@@ -96,3 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/report/summary', [ReportsController::class, 'generateSummaryReport']);
     Route::get('/report', [TicketController::class, 'testTicketReport']);
+
+    Route::post('tickets/{ticket}/feedback', [FeedbackController::class, 'handleSubmit']);
+    Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
+
+    Route::get('/feedback/dimensions', [FeedbackController::class, 'getDimensions']);

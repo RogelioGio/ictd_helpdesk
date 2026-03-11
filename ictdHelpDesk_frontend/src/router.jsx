@@ -11,6 +11,7 @@ import UserManagement from "./views/UserManagement";
 import TicketDetailsPage from "./views/TicketDetailsPage";
 import OfficerRedirect from "./views/OfficerRedirect";
 import CreateTicketUsers from "./views/CreateTicketUsers";
+import CreateFeedback from "./views/CreateFeedback";
 
 const router = createBrowserRouter([
     {
@@ -44,6 +45,10 @@ const router = createBrowserRouter([
             {
                 path: "ticket/:ticketId/details",
                 element: <TicketDetailsPage/>
+            },
+            {
+                path: "ticket/:ticketId/details/leave_feedback",
+                element: <CreateFeedback/>
             },
             {
                 path: "systemreport",
