@@ -50,6 +50,9 @@ class TicketResource extends JsonResource
                         ]
                     ];
                 }) : [],
+                'feedback' => $this->feedback ? [
+                    'id' => $this->feedback->id,
+                ] : [],
                 'resolution' => $this->resolution ? $this->resolution : 'N/A',
                 'findings' => $this->findings ? $this->findings : 'N/A',
                 'cancellation_reason' => $this->cancellation_reason ? $this->cancellation_reason : 'N/A',

@@ -3,7 +3,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Sidebar, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuItem } from "../ui/sidebar"
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
-import { format, formatDistanceToNow } from "date-fns";
+import { differenceInDays, format, formatDistanceToNow } from "date-fns";
 import { useAuth } from "@/contexts/AuthProvider";
 import { useEffect } from "react";
 
@@ -21,6 +21,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
         Open: {
             color: "text-blue-700",
             bg:"bg-blue-700/10",
+            border: "border-blue-700",
             icon: <MessageCircleQuestion strokeWidth={2} className="size-5 text-blue-700" data-icon="inline-end"/>,
             text: "Open",
             subtext: "Ticket has been created"
@@ -28,6 +29,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
         Assigned: {
             color: "text-purple-700",
             bg: "bg-purple-700/10",
+            border: "border-purple-700",
             icon: <UserCog strokeWidth={2} className="size-5 text-purple-700" data-icon="inline-end"/>,
             text: "Assigned",
             subtext: "Ticket has been assigned"
@@ -35,6 +37,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
         Responded: {
             color: "text-yellow-700",
             bg: "bg-yellow-700/10",
+            border: "border-yellow-700",
             icon: <Wrench strokeWidth={2} className="size-5 text-yellow-700" data-icon="inline-end"/>,
             text: "Responded",
             subtext: "An officer has responded "
@@ -42,6 +45,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
         Resolved: {
             color: "text-emerald-700",
             bg: "bg-emerald-700/10",
+            border: "border-emerald-700",
             icon: <CircleDot strokeWidth={2} className="size-5 text-emerald-700" data-icon="inline-end"/>,
             text: "Resolved",
             subtext: "The issue in the ticket"
@@ -49,6 +53,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
         Closed: {
             color: "text-slate-700",
             bg: "bg-slate-700/10",
+            border: "border-slate-700",
             icon: <CircleDot strokeWidth={2} className="size-5" data-icon="inline-end"/>,
             text: "Closed",
             subtext: "Ticket has been closed."
@@ -56,6 +61,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
         Cancelled: {
             color: "text-red-700",
             bg: "bg-red-700/10",
+            border: "border-red-700",
             icon: <CircleDot strokeWidth={2} className="size-5 text-red-700" data-icon="inline-end"/>,
             text: "Cancelled",
             subtext: "Ticket has been cancelled."
@@ -96,20 +102,19 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, ...props})
                             return (
                                 <div key={item.key} className="flex">
                                 <div className="flex flex-col items-center mr-4">
-                                    <div className={`size-10 flex shrink-0 items-center justify-center rounded-md ${styling.bg}`}>
+                                    <div className={`size-10 flex shrink-0 items-center justify-center rounded-md ${styling.bg} border ${styling.border}`}>
                                         {styling.icon}
                                     </div>
                                     {/* Line only shows if there is a NEXT active status */}
                                     {index !== activeStatuses.length - 1 && (
-                                        <div className="w-0.5 h-7 bg-slate-400"/>
+                                        <div className="w-0.5 h-7 bg-slate-200/50"/>
                                     )}
                                 </div>
                                 <div className="flex flex-col items-start w-full">
                                     <div className="flex flex-row items-center justify-between w-full">
                                         <p className={`font-medium ${styling.color}`}>{styling.text}</p>
-                                        <p className="text-xs text-slate-500">{format(new Date(item.date), "MMM dd, yyyy, h:mm a")}</p>
                                     </div>
-                                    <p className="text-xs">{formatDistanceToNow(new Date(item.date), { addSuffix: true })}</p>
+                                    <p className="text-xs text-slate-400">{differenceInDays(new Date(), item.date) >= 1 ? format(new Date(item.date), "MM/dd/yy, h:mm a") : formatDistanceToNow(new Date(item.date), { addSuffix: true })}</p>
                                 </div>
                             </div>
                             )

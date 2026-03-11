@@ -10,7 +10,7 @@ use Auth;
 
 class Ticket extends Model
 {
-    use softDeletes,Searchable; // Enables the deleted_at column functionality
+    use softDeletes,Searchable;
     protected $table = "ticket";
 
 
@@ -166,13 +166,17 @@ public function toSearchableArray(): array
     }
 
     public function assignee()
-{
-    // This links the 'assigned_to' column to the User model
-    return $this->belongsTo(User::class, 'assigned_to');
-}
+    {
+        // This links the 'assigned_to' column to the User model
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
 
-public function recentTicket(){
-    return $this->belongsTo(RecentTickets::class, 'ticket_id', 'ticketId');
+    public function recentTicket(){
+        return $this->belongsTo(RecentTickets::class, 'ticket_id', 'id');
+    }
+
+    public function feedback(){
+        return $this->hasOne(Feedback::class);
     }
 
 }

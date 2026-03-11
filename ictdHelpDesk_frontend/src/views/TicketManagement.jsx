@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleQuestionMark, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Trash, UserCog, Wrench } from "lucide-react";
+import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Trash, UserCog, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -191,9 +191,20 @@ export default function TicketManagement() {
                         bg: "bg-yellow-700/10",
                         icon: <Wrench strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
                     },
+                    Resolved: {
+                        color: "text-emerald-700",
+                        bg: "bg-emerald-700/10",
+                        icon: <ClipboardCheck strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
+                    },
                     Closed: {
-                    color: "text-slate-700",
-                    bg: "bg-slate-700/10"
+                        color: "text-slate-700",
+                        bg: "bg-slate-700/10",
+                        icon: <CircleDot strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
+                    },
+                    Cancelled: {
+                        color: "text-red-700",
+                        bg: "bg-red-700/10",
+                        icon: <CircleMinus strokeWidth={2} className="w-4 h-4 text-red-700" data-icon="inline-end"/>
                     }
                 };
             return (
@@ -323,8 +334,16 @@ export default function TicketManagement() {
                                                 Responded
                                             </SelectItem>
                                             <SelectItem value="4">
+                                                <ClipboardCheck className="w-4 h-4" data-icon="inline-start"/>
+                                                Resolved
+                                            </SelectItem>
+                                            <SelectItem value="5">
                                                 <CircleDot className="w-4 h-4" data-icon="inline-start"/>
                                                 Closed
+                                            </SelectItem>
+                                            <SelectItem value="6">
+                                            <CircleMinus className="w-4 h-4" data-icon="inline-start"/>
+                                                Cancelled
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -342,8 +361,14 @@ export default function TicketManagement() {
                                             <Wrench className="w-4 h-4" data-icon="inline-start"/>
                                             Responded</TabsTrigger>
                                         <TabsTrigger value="4" className="hover:cursor-pointer">
+                                            <ClipboardCheck className="w-4 h-4" data-icon="inline-start"/>
+                                            Resolved</TabsTrigger>
+                                        <TabsTrigger value="5" className="hover:cursor-pointer">
                                             <CircleDot className="w-4 h-4" data-icon="inline-start"/>
                                             Closed</TabsTrigger>
+                                        <TabsTrigger value="6" className="hover:cursor-pointer">
+                                            <CircleMinus className="w-4 h-4" data-icon="inline-start"/>
+                                            Cancelled</TabsTrigger>
                                     </TabsList>
                                 </div>
                                 <Dialog open={open} onOpenChange={setOpen}>
