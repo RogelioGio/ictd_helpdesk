@@ -16,7 +16,7 @@ use App\Http\Requests\UpdateTicketRequest;
 use App\Events\TicketStatusUpdated;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\RecentTickets;
-
+use App\Models\Cancellation;
 
 class TicketController extends Controller
 {
@@ -406,7 +406,52 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         'data' => new TicketResource($ticket->load('status'))
     ], 200);
 }
+public function cancelTicket(Ticket $ticket, Request $request)
+{
+    $user = Auth::user();       
 
+    // 1. Authorization Guard
+    if (!$user || (int)$user->account_role_id !== 5) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized. Only managers can cancel tickets.'
+        ], 403);
+    }
+
+    
+    if ((int)$ticket->status_id === 6) {
+        return response()->json([
+            'success' => false,
+            'message' => 'This ticket is already cancelled.'
+        ], 400);
+    }
+
+   
+    $request->validate([
+        'cancel_reason_id' => 'required',
+        'custom_reason'    => 'required_if:cancel_reason_id,other|nullable|string|max:1000',
+    ]);
+
+  
+    Cancellation::create([
+        'ticket_id'        => $ticket->id,
+        'cancelled_by'     => $user->id,
+        'cancel_reason_id' => $request->cancel_reason_id === 'other' ? null : $request->cancel_reason_id,
+        'custom_reason'    => $request->custom_reason,
+        'cancelled_at'     => now(),
+    ]);
+
+    $ticket->status_id = 6; 
+    $ticket->save();
+
+    return (new TicketResource($ticket->load(['status', 'cancellation'])))
+        ->additional([
+            'success' => true, 
+            'message' => 'Ticket successfully cancelled by ' . $user->firstName
+        ])
+        ->response()
+        ->setStatusCode(200);
+}
 public function getStatsTicket()
 {
     return response()->json([

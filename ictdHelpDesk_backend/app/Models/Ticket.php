@@ -178,5 +178,9 @@ public function toSearchableArray(): array
     public function feedback(){
         return $this->hasOne(Feedback::class);
     }
-
+public function cancellation()
+{
+    // A ticket has one cancellation record
+    return $this->hasOne(Cancellation::class, 'ticket_id');
+}
 }
