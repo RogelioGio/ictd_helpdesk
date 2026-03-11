@@ -185,7 +185,11 @@ public function store(AddTicketRequest $request)
         $ticketId = $activityCode . '-' . $activitySpecificationCode . '-' . $officeDepartmentDivisionCode . '-' . $employeeId . '-' . $date . '-' . $uid;
 
         $ticket = Ticket::create(array_merge($data, ['ticketId' => $ticketId]));
+   
 
+      $ticket->statusHistory()->attach($ticket->status_id, [
+    'user_id' => Auth::id(),
+]);
         return (new TicketResource($ticket))
             ->additional(['message' => 'Ticket created successfully.'])
             ->response()
@@ -289,7 +293,11 @@ public function show($ticket)
         $ticket->assignementDate = now();
         $ticket->save();
 
-    
+
+        //status pivot !
+       $ticket->statusHistory()->attach($ticket->status_id, [
+    'user_id' => Auth::id(),
+]);
         return response()->json([
             'message' => 'Ticket assignment updated successfully.',
             'data' => new TicketResource($ticket->load('responder'))
@@ -351,6 +359,9 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     $ticket->respondedDate = now();
     $ticket->save();
 
+    $ticket->statusHistory()->attach($ticket->status_id, [
+    'user_id' => Auth::id(),
+    ]);
 
     return response()->json([
         'message' => 'Ticket response updated successfully.',
@@ -373,6 +384,10 @@ public function patchTicketResolved(Ticket $ticket, Request $request)
         $ticket->status_id = 4; // Resolved
         $ticket->save();
 
+$ticket->statusHistory()->attach($ticket->status_id, [
+    'user_id' => Auth::id(),
+]);
+    
         return response()->json([
             'message' => 'Ticket response updated successfully.',
             'data' => new TicketResource($ticket->load('status'))
@@ -434,6 +449,10 @@ public function cancelTicket(Ticket $ticket, Request $request)
     $ticket->status_id = 6; 
     $ticket->save();
 
+  $ticket->statusHistory()->attach($ticket->status_id, [
+    'user_id' => Auth::id(),
+]);
+    
     return (new TicketResource($ticket->load(['status', 'cancellation'])))
         ->additional([
             'success' => true, 
@@ -468,5 +487,53 @@ public function testTicketReport()
 
     return $pdf->stream('ticket_report.pdf');
 }
+
+// public function generateSummaryReport(Request $request)
+// {
+//     $query = Ticket::query()->with(['requester.office_department_division', 'status', 'priority']);
+
+// if ($request->status_filter) {
+//         $query->where('status_id', $request->status_filter);
+//     }
+    
+//     // ... filtering logic (same as before) ...
+//     $entries = $query->get();
+
+//     // 1. Define your dynamic headers
+//     $headers = ['Department', 'Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled', 'Total'];
+
+//     // 2. Prepare your dynamic rows
+//     $rows = $entries->groupBy(fn($t) => $t->requester->office_department_division->name ?? 'Unassigned')
+//         ->map(fn($dept) => [
+//             $dept->where('status_id', 1)->count(),
+//             $dept->where('status_id', 2)->count(),
+//             $dept->where('status_id', 3)->count(),
+//             $dept->where('status_id', 4)->count(),
+//             $dept->where('status_id', 5)->count(),
+//             $dept->where('status_id', 6)->count(),
+//             $dept->count(),
+//         ]);
+
+//     $data = [
+//         'reportTitle'    => 'DEPARTMENT SUMMARY REPORT',
+//         'reportPeriod'   => $request->filter_type ?? 'All Time',
+//         'headers'        => $headers,
+//         'rows'           => $rows,
+//         'totalTickets'   => $entries->count(),
+//         'resolvedTickets'=> $entries->where('status_id', 4)->count(),
+//         'openTickets'    => $entries->where('status_id', 1)->count(),
+//         'closedTickets'  => $entries->where('status_id', 5)->count(),
+//     ];
+
+//     return Pdf::loadView('reports.template', $data)
+//               ->setPaper('a4')
+//               ->stream();
+// }
+
+// // Helper to show what was filtered on the PDF header
+// private function getFilterLabel($id) {
+//     $labels = [1 => 'Open', 2 => 'Assigned', 3 => 'Responded', 4 => 'Resolved', 5 => 'Closed', 6 => 'Cancelled'];
+//     return $labels[$id] ?? 'All Tickets';
+// }
 
 }

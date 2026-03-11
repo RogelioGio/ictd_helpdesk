@@ -69,4 +69,8 @@ public function recentTickets()
 {
     return $this->hasMany(Ticket::class)->latest()->limit(5);
 }
+public function pendingRequests()
+{
+    return $this->hasMany(RequestAssignment::class, 'user_id');
+}
 }

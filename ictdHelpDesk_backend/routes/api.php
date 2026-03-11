@@ -11,6 +11,7 @@ use App\Http\Controllers\ActivitySpecificationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\ReportsController;
 use App\Models\Ticket;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -71,10 +72,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('tickets/{ticket}/resolve', [TicketController::class, 'patchTicketResolved']);
     Route::patch('tickets/{ticket}/close', [TicketController::class, 'closeTicket']);
     Route::patch('tickets/{ticket}/cancel', [TicketController::class, 'cancelTicket']);
+    Route::post('/tickets/{ticket}/request', [AssignmentController::class, 'requestAssignment']);
+    Route::post('/assignments/{assignment}/accept', [AssignmentController::class, 'accept']);
+    Route::post('/assignments/{assignment}/reject', [AssignmentController::class, 'reject']);
     Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
     Route::get('/tickets/recent', [TicketController::class, 'getRecentTickets']);
-    Route::post('/tickets/{ticket}/requestAssign', [AssignmentController::class, 'assignTome']);
     Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
     Route::apiResource('tickets', TicketController::class);
     
@@ -91,5 +94,5 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
-
+    Route::get('/report/summary', [ReportsController::class, 'generateSummaryReport']);
     Route::get('/report', [TicketController::class, 'testTicketReport']);

@@ -2,78 +2,80 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>System Report</title>
+    <title>Dynamic Summary Report</title>
     <style>
-        body { font-family: 'Helvetica', sans-serif; color: #333; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header table tr td { vertical-align: middle;}
-        .header table {font-family: "Times New Roman", Times, serif;}
-        .reportTitle .specificDetails th {border: 1px solid #333; font-size: 12px; padding: 1px}
-        .entryTable {border: 1px solid; border-collapse: collapse;}
-        .entryTableHeader th {background-color: #f2f2f2; border: 1px solid #333; font-size: 12px; border-collapse: collapse;}
-        .entryTableBody td {border: 1px solid #333; padding: 5px; font-size: 12px; border-collapse: collapse;}
-        .footer {text-align: center; font-size: 10px; margin-top: 20px; color: #777; border-collapse: collapse;}
+        /* Base Page Setup */
+        body { font-family: 'Helvetica', sans-serif; color: #333; margin: 0; padding: 0; }
+        
+        /* Top Header Logo Section */
+        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .header-table td { vertical-align: middle; }
+        
+        /* Metadata/User Info Section */
+        .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #000; }
+        .info-table th { background-color: #f2f2f2; border: 1px solid #000; font-size: 12px; padding: 8px; text-align: center; }
+        .info-table td { border: 1px solid #000; padding: 5px; font-size: 11px; text-align: left; }
+        
+        /* Main Dynamic Data Table */
+        .entryTable { width: 100%; border-collapse: collapse; border: 1px solid #000; }
+        .entryTable thead th { background-color: #f2f2f2; border: 1px solid #000; font-size: 10px; padding: 8px; text-align: center; }
+        .entryTable tbody td { border: 1px solid #000; padding: 5px; font-size: 11px; text-align: center; }
+        
+        /* Utility Classes */
+        .text-left { text-align: left !important; padding-left: 10px !important; }
+        .footer { margin-top: 30px; font-size: 10px; text-align: center; color: #777; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <table style="width: 100%; border-collapse:collapse; margin-bottom: 20px;">
+    <div class="header-table">
+        <table style="width: 100%;">
             <tr>
-                <td style="width: 20%; text-align: right;"><img src="{{ public_path('/lra-new-logo.png') }}" alt="Company Logo" width="80"></td>
-                <td style="text-align: center; font-size: 14px; width: 60%;">
-                    <p style="margin: 0">Republic of the Philippines</p>
-                    <p style="margin: 0; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
-                    <p style="margin: 0">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+                <td style="width: 20%;"><img src="{{ public_path('/lra-new-logo.png') }}" width="60"></td>
+                <td style="text-align: center;">
+                    <p style="margin: 0; font-weight: bold; font-size: 14px;">LAND REGISTRATION AUTHORITY</p>
+                    <p style="margin: 0; font-size: 12px;">ICTD Service Desk</p>
                 </td>
+                
                 <td style="width: 20%; text-align: right; vertical-align: top;">
-                    <p style="margin: 0; font-size: 14px;">ICTD Service Desk</p>
-                    <p style="margin: 0; font-size: 14px;">Generated Report</p>
+                    <p style="margin: 0; font-size: 12px; font-weight: bold;">Ticket Summary Report</p>
+                    <p style="margin: 2; font-size: 11px;">Generated Date:<br> {{ now()->timezone('Asia/Manila')->format('F j, Y, g:i a') }}</p>
                 </td>
-            </tr>
-        </table>
-    </div>
-    <div class="reportTitle">
-        <table style="width: 100%; border-collapse:collapse; margin-bottom: 20px; border: 1px solid #000;">
-            <tr>
-                <th colspan="4" style="background-color: #f2f2f2; border: 1px solid #000; letter-spacing: 5px;">TICKET SUMMARY REPORT</th>
-            </tr>
-            <tr class="specificDetails">
-                <th>
-                    Total Number of Tickets
-                </th>
-                <th>
-                    Total Resolved Tickets
-                </th>
-                <th>
-                    Total Open Tickets
-                </th>
-                <th>
-                    Total Closed Tickets
-                </th>
-            </tr>
-            <tr>
-                <td style="text-align: center; border: 1px solid #000;">{{ $totalTickets ?? 0 }}</td>
-                <td style="text-align: center; border: 1px solid #000;">{{ $resolvedTickets ?? 0 }}</td>
-                <td style="text-align: center; border: 1px solid #000;">{{ $openTickets ?? 0}}</td>
-                <td style="text-align: center; border: 1px solid #000;">{{ $closedTickets ?? 0}}</td>
             </tr>
         </table>
     </div>
 
-    <table class="entryTable" style="width: 100%; border-collapse: collapse;">
-        <thead class="entryTableHeader">
+    <table class="info-table">
+        <thead>
             <tr>
-                <th style="width: 50%">Reference ID</th>
-                <th style="width: 45%">Entry Details</th>
-                <th style="width: 5%">Status</th>
+                <th colspan="4">TICKET SUMMARY REPORT</th>
             </tr>
         </thead>
-        <tbody class="entryTableBody">
-            @foreach($entries as $entry)
+        <tbody>
+            <tr>
+                <td colspan="2"><strong>Generated by:</strong> {{ auth()->user()->Firstname ?? 'System' }}</td>
+                <td colspan="2"><strong>Report Period:</strong> {{ $reportPeriod ?? date('Y-m-d') }}</td>
+            </tr>
+            <tr>
+                <td colspan="4" style="font-weight: bold;">Department</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="entryTable">
+        <thead>
+            <tr>
+                @foreach($headers as $header)
+                    <th @if($loop->first) class="text-left" @endif>{{ $header }}</th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($rows as $label => $values)
                 <tr>
-                    <td>#{{ $entry->ticketId ?? 'No Ticket ID' }}</td>
-                    <td>{{ $entry->description }}</td>
-                    <td>{{ $entry->status->name ?? 'N/A' }}</td>
+                    <td class="text-left"><strong>{{ $label }}</strong></td>
+                    @foreach($values as $value)
+                        <td>{{ $value }}</td>
+                    @endforeach
                 </tr>
             @endforeach
         </tbody>

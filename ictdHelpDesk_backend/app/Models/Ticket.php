@@ -36,7 +36,7 @@ protected $casts = [
         'priority_id',
         'responder_id',
         'requester_id',
-        'assignmentDate',
+        'assignementDate',
         'findings',
         'resolution',
         'dateClosed',
@@ -45,18 +45,18 @@ protected $casts = [
         // Add migration and create an descriptions
     ];
 
-public function getScoutKey(): mixed
-    {
-        return $this->ticketId;
-    }
+// public function getScoutKey(): mixed
+//     {
+//         return $this->ticketId;
+//     }
 
-    /**
-     * 2. Tell Scout the name of the key column.
-     */
-    public function getScoutKeyName(): mixed
-    {
-        return 'ticketId';
-    }
+//     /**
+//      * 2. Tell Scout the name of the key column.
+//      */
+//     public function getScoutKeyName(): mixed
+//     {
+//         return 'ticketId';
+//     }
 
 protected static function booted()
 {
@@ -124,18 +124,23 @@ public function cancel()
     ]);
 }
 
-public function toSearchableArray(): array
+// public function toSearchableArray(): array
+// {
+//     // ONLY include real columns from the 'ticket' table.
+//     return [
+//         'id'                => (int) $this->id,
+//         'ticketId'          => $this->ticketId,
+//         'description'       => $this->description,
+//         'assetSerialNumber' => $this->assetSerialNumber,
+//     ];
+// }
+public function statusHistory()
 {
-    // ONLY include real columns from the 'ticket' table.
-    return [
-        'id'                => (int) $this->id,
-        'ticketId'          => $this->ticketId,
-        'description'       => $this->description,
-        'assetSerialNumber' => $this->assetSerialNumber,
-    ];
+    return $this->belongsToMany(TicketStatus::class, 'tickettimeline', 'ticket_id', 'status_id')
+                ->withPivot('user_id') 
+                ->withTimestamps()
+                ->orderBy('tickettimeline.created_at', 'desc');
 }
-
-
     public function activity(){
         return $this->belongsTo(Activity::class, 'activity_id', 'id');
     }
@@ -165,11 +170,6 @@ public function toSearchableArray(): array
         return $this->morphMany(Audit::class, 'auditable');
     }
 
-    public function assignee()
-{
-    // This links the 'assigned_to' column to the User model
-    return $this->belongsTo(User::class, 'assigned_to');
-}
 
 public function recentTicket(){
     return $this->belongsTo(RecentTickets::class, 'ticket_id', 'ticketId');
@@ -179,4 +179,9 @@ public function cancellation()
     // A ticket has one cancellation record
     return $this->hasOne(Cancellation::class, 'ticket_id');
 }
+
+public function requests() {
+    return $this->hasMany(RequestAssignment::class, 'ticket_id');
+}
+
 }
