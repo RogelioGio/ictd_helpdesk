@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Laravel\Scout\Searchable;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Auth;
 
 class Ticket extends Model
@@ -26,6 +27,7 @@ class Ticket extends Model
 protected $casts = [
     'assignementDate' => 'datetime',
     'respondedDate'  => 'datetime',
+    'dateClosed'     => 'datetime',
 ];
     protected $fillable = [
         'ticketId',
@@ -188,4 +190,12 @@ public function requests() {
     return $this->hasMany(RequestAssignment::class, 'ticket_id');
 }
 
+public function cancelReasons(): BelongsToMany
+    {
+        return $this->belongsToMany(CancelReason::class, 'cancellations', 'ticket_id', 'cancel_reason_id')
+                    ->withPivot('custom_reason')
+                    ->withTimestamps();
+    }
 }
+
+
