@@ -18,6 +18,7 @@ public function toArray($request): array
         'username'    => $this->username,
         'email'       => $this->email,
         'account_role_id' => $this->account_role_id,
+        'designation' => $this->designation,
         'office_department_division' => [
             'officeCode' => $this->office_department_division ? $this->office_department_division->officeCode : "N/A",
             'id' => $this->office_department_division_id,
@@ -28,7 +29,7 @@ public function toArray($request): array
             'name' => $this->account_role ? $this->account_role->name : 'No Role Found',
         ]
     ];
-    
+
 }
     public function with($request): array
     {

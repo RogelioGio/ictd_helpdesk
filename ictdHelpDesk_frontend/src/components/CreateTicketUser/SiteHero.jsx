@@ -3,9 +3,11 @@ import { Button } from "../ui/button";
 import AddTicket from "../TicketManagement/AddTicket";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { useNavigate } from "react-router-dom";
 
 const SiteHero = ({ fetchTickets }) => {
     const [openAdd, setOpenAdd] = useState(false)
+    const nav = useNavigate();
     
     return (
         <div className="px-4 py-4 flex flex-row gap-4 rounded-lg bg-secondary/90 justify-between items-center">
@@ -25,7 +27,7 @@ const SiteHero = ({ fetchTickets }) => {
                         <AddTicket setOpen={setOpenAdd} fetchTickets={fetchTickets}/>
                     </DialogContent>
                 </Dialog>
-                <Button size="lg" variant="outline" className="h-16 w-80 text-xl rounded-md justify-start px-8 shadow-sm">
+                <Button size="lg" variant="outline" className="h-16 w-80 text-xl rounded-md justify-start px-8 shadow-sm" onClick={() => nav('/review-tickets')}>
                     <FileText className="size-6 mr-5" />
                     <span>Review your tickets</span>
                 </Button>

@@ -24,61 +24,49 @@ public function index(Request $request)
 {
 
     $user = Auth::user();
-
-    // 1. Initialize query
     $query = Ticket::with([
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
         'status',
         'requester',
         'responder',
-        'priority'
-    ]);
-
-    // 2. GET ROLE FROM URL
-    $requestedRole = $request->query('role', $user->role_id ?? 3);
+        'priority',
+        'timeline'])->roleFilter()
+        ->when($request->isActive === "true", fn($q) => $q->whereNot('status_id', 5))
+        ->when($request->criticality_id, fn($q, $criticalityId) => $q->where('priority_id', $criticalityId));
 
     // 3. APPLY ROLE-BASED FILTERS
-    if ($requestedRole === 1) {
-        $message_role = "Manager View";
-    } elseif ($requestedRole === 2) {
-        $query->where('responder_id', $user->id);
-        $message_role = "Officer View";
-    } else {
-        $query->where('requester_id', $user->id);
-        $message_role = "User View";
-    }
+    // if ($requestedRole === 1) {
+    //     $message_role = "Manager View";
+    // } elseif ($requestedRole === 2) {
+    //     $query->where('responder_id', $user->id);
+    //     $message_role = "Officer View";
+    // } else {
+    //     $query->where('requester_id', $user->id);
+    //     $message_role = "User View";
+    // }
 
-    // 4. HANDLE ARCHIVE STATUS
-    if ($request->query('status') === 'archived') {
-        $query->onlyTrashed();
-        $status_msg = 'Archived';
-    } elseif ($request->query('status') === 'all') {
-        $query->withTrashed();
-        $status_msg = 'All';
-    } else {
-        $query->withoutTrashed();
-        $status_msg = 'Active';
-    }
+    // if ($request->query('status') === 'archived') {
+    //     $query->onlyTrashed();
+    //     $status_msg = 'Archived';
+    // } elseif ($request->query('status') === 'all') {
+    //     $query->withTrashed();
+    //     $status_msg = 'All';
+    // } else {
+    //     $query->withoutTrashed();
+    //     $status_msg = 'Active';
+    // }
 
-    // 5. SORTING AND EXECUTION
     $tickets = $query->orderBy('status_id', 'asc')
                      ->orderBy('created_at', 'desc')
                      ->get();
 
-    // 6. RETURN VIA RESOURCE WITH APPENDED USER INFO
     return TicketResource::collection($tickets)->additional([
         'success' => true,
-        'message' => "{$message_role}: {$status_msg} tickets retrieved.",
-        'meta'    => [
-            'total' => $tickets->count(),
-            'applied_role_id' => $requestedRole,
-            // --- APPENDING USER ID FOR ACCURACY ---
-            'queried_for_user_id' => $user->id,
-            "user_{$user->id}_status" => "Verified"
-        ]
+        'message' => 'Tickets retrieved successfully.',
     ]);
 }
+
 public function search(Request $request)
 {
     $searchTerm = $request->query('query', '');
@@ -185,16 +173,16 @@ public function store(AddTicketRequest $request)
         $ticketId = $activityCode . '-' . $activitySpecificationCode . '-' . $officeDepartmentDivisionCode . '-' . $employeeId . '-' . $date . '-' . $uid;
 
         $ticket = Ticket::create(array_merge($data, ['ticketId' => $ticketId]));
-   
 
-      $ticket->statusHistory()->attach($ticket->status_id, [
+
+      $ticket->timeline()->attach($ticket->status_id, [
     'user_id' => Auth::id(),
-]);
-        return (new TicketResource($ticket))
-            ->additional(['message' => 'Ticket created successfully.'])
-            ->response()
-            ->setStatusCode(201);
-    }
+    ]);
+            return (new TicketResource($ticket))
+                ->additional(['message' => 'Ticket created successfully.'])
+                ->response()
+                ->setStatusCode(201);
+        }
 
     /**
      * Display the specified resource.
@@ -205,7 +193,7 @@ public function show($ticket)
     $selectedTicket = Ticket::with([
         'activity' => fn($q) => $q->withTrashed(),
         'activitySpecification' => fn($q) => $q->withTrashed(),
-        'status', 'priority', 'requester', 'responder', 'feedback'
+        'status', 'priority', 'requester', 'responder', 'feedback', 'timeline'
     ])->where('ticketId', $ticket)->first();
 
        $this->recordRecentView($selectedTicket->id);
@@ -295,7 +283,7 @@ public function show($ticket)
 
 
         //status pivot !
-       $ticket->statusHistory()->attach($ticket->status_id, [
+       $ticket->timeline()->attach($ticket->status_id, [
     'user_id' => Auth::id(),
 ]);
         return response()->json([
@@ -356,11 +344,11 @@ public function show($ticket)
 public function patchTicketResponded(Ticket $ticket, Request $request)
 {
     $ticket->status_id = 3;
-    $ticket->respondedDate = now();
     $ticket->save();
 
-    $ticket->statusHistory()->attach($ticket->status_id, [
-    'user_id' => Auth::id(),
+    $ticket->timeline()->attach(
+        $ticket->status_id, [
+        'user_id' => Auth::id(),
     ]);
 
     return response()->json([
@@ -394,10 +382,10 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         $ticket->status_id = 4; // Resolved
         $ticket->save();
 
-$ticket->statusHistory()->attach($ticket->status_id, [
+$ticket->timeline()->attach($ticket->status_id, [
     'user_id' => Auth::id(),
 ]);
-    
+
         return response()->json([
             'message' => 'Ticket response updated successfully.',
             'data' => new TicketResource($ticket->load('status'))
@@ -423,7 +411,7 @@ $ticket->statusHistory()->attach($ticket->status_id, [
 }
 public function cancelTicket(Ticket $ticket, Request $request)
 {
-    $user = Auth::user();       
+    $user = Auth::user();
 
     // 1. Authorization Guard
     if (!$user || (int)$user->account_role_id !== 5) {
@@ -433,7 +421,7 @@ public function cancelTicket(Ticket $ticket, Request $request)
         ], 403);
     }
 
-    
+
     if ((int)$ticket->status_id === 6) {
         return response()->json([
             'success' => false,
@@ -441,13 +429,13 @@ public function cancelTicket(Ticket $ticket, Request $request)
         ], 400);
     }
 
-   
+
     $request->validate([
         'cancel_reason_id' => 'required',
         'custom_reason'    => 'required_if:cancel_reason_id,other|nullable|string|max:1000',
     ]);
 
-  
+
     Cancellation::create([
         'ticket_id'        => $ticket->id,
         'cancelled_by'     => $user->id,
@@ -456,16 +444,16 @@ public function cancelTicket(Ticket $ticket, Request $request)
         'cancelled_at'     => now(),
     ]);
 
-    $ticket->status_id = 6; 
+    $ticket->status_id = 6;
     $ticket->save();
 
-  $ticket->statusHistory()->attach($ticket->status_id, [
+  $ticket->timeline()->attach($ticket->status_id, [
     'user_id' => Auth::id(),
 ]);
-    
+
     return (new TicketResource($ticket->load(['status', 'cancellation'])))
         ->additional([
-            'success' => true, 
+            'success' => true,
             'message' => 'Ticket successfully cancelled by ' . $user->firstName
         ])
         ->response()
@@ -505,7 +493,7 @@ public function testTicketReport()
 // if ($request->status_filter) {
 //         $query->where('status_id', $request->status_filter);
 //     }
-    
+
 //     // ... filtering logic (same as before) ...
 //     $entries = $query->get();
 

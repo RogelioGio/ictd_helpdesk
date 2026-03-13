@@ -167,65 +167,13 @@ const DataTables = ({data, isLoading}) => {
                             <h2 className="text-2xl font-bold tracking-tight">Your Recent Tickets</h2>
                             <p className="text-muted-foreground text-sm">Here are the tickets you have submitted recently.</p>
                         </div>
-                        {/* <div className="overflow-hidden rounded-lg border">
-                            <Table>
-                                <TableHeader>
-                                    {
-                                        table.getHeaderGroups().map((headerGroup) => (
-                                            <TableRow key={headerGroup.id}>
-                                                {headerGroup.headers.map((header) => (
-                                                    <TableHead key={header.id}>
-                                                        {
-                                                            header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())
-                                                        }
-                                                    </TableHead>
-                                                ))}
-                                            </TableRow>
-                                        ))
-                                    }
-                                </TableHeader>
-                                <TableBody>
-                                    {   
-                                        isLoading ? 
-                                        Array.from({ length: 5 }).map((_, i) => (
-                                            <TableRow key={`skeleton-${i}`}>
-                                                {table.getVisibleLeafColumns().map((column) => {
-                                                    const hasAccessor = !!(column.columnDef.accessorKey || column.columnDef.accessorFn);
-                                                    const isNamedDataColumn = ["fullname", "office/department/division"].includes(column.id);
-                                                    const isDataColumn = (hasAccessor || isNamedDataColumn) &&
-                                                                        column.id !== "select" && 
-                                                                        column.id !== "actions";
-                                                    return (
-                                                        <TableCell key={column.id}>
-                                                            {isDataColumn ? <Skeleton className="h-6 w-full" /> : null}
-                                                        </TableCell>
-                                                    )
-                                                })}
-                                            </TableRow>
-                                        )) 
-                                        : table.getRowModel().rows.length ?
-                                        table.getRowModel().rows.map((row) => (
-                                            <TableRow key={row.id}>
-                                                {
-                                                    row.getVisibleCells().map((cell) => (
-                                                        <TableCell key={cell.id}>
-                                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                                        </TableCell>
-                                                    ))
-                                                }
-                                            </TableRow>
-                                        )): null
-                                    }
-                                </TableBody>
-                            </Table>
-                        </div> */}
                     </div>
                     <div className="mx-4 grid grid-cols-5 grid-rows-2 gap-4 md:mx-6 lg:mx-8 ">
                         {
                             data ? 
-                            data.map((ticket) => (
-                                <RecentTicketCard ticket={ticket} key={ticket.id}/>
-                            ))
+                                data.map((ticket) => (
+                                    <RecentTicketCard ticket={ticket} key={ticket.id}/>
+                                ))
                             : null
                         }
                     </div>
@@ -293,18 +241,18 @@ const RecentTicketCard = ({ticket}) => {
 
     return (
         <Card className="pb-2 flex flex-col justify-between">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <Badge variant="outline" className={statusStyling[ticket.status.name]?.bg + " " + statusStyling[ticket.status.name]?.color}>
-                    <div className="flex items-center gap-2">
-                        {statusStyling[ticket.status.name]?.icon}
-                        <p>{ticket.status.name}</p>
-                    </div>
-                </Badge>
-                <CardDescription>
-                    {formatDistanceToNow(new Date(ticket.created_at), { addSuffix: true })}
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardHeader className="">
+                <div className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <Badge variant="outline" className={statusStyling[ticket.status.name]?.bg + " " + statusStyling[ticket.status.name]?.color}>
+                        <div className="flex items-center gap-2">
+                            {statusStyling[ticket.status.name]?.icon}
+                            <p>{ticket.status.name}</p>
+                        </div>
+                    </Badge>
+                    <CardDescription>
+                        {formatDistanceToNow(new Date(ticket.created_at)) > 1 ? formatDistanceToNow(new Date(ticket.created_at)) : format(new Date(ticket.created_at), 'MMM dd yyyy, hh:mmaa')}
+                    </CardDescription>
+                </div>
                 <div className="flex flex-row items-start gap-2">
                     <div className={criticalityStyling[ticket.priority.name.trim()]?.bg + " " + criticalityStyling[ticket.priority.name.trim()]?.color + " rounded-md p-2 flex items-center justify-center w-10 h-10"}>
                             {criticalityStyling[ticket.priority.name.trim()]?.icon}
@@ -314,8 +262,11 @@ const RecentTicketCard = ({ticket}) => {
                         <p className="text-xs text-slate-500"> {ticket?.activity?.name}</p>
                     </div>
                 </div>
-            </CardContent>
-            <CardFooter className="border-t flex flex-row justify-between [.border-t]:pt-2">
+            </CardHeader>
+            {/* <CardContent>
+                
+            </CardContent> */}
+            <CardFooter className="border-t flex flex-row justify-between [.border-t]:pt-2 pr-2">
                 <div className="flex flex-row items-center gap-4 text-xs text-gray-500">
                     <div className="flex items-center justify-center">
                         <UserCog strokeWidth={2} className="w-4 h-4 inline mr-1" data-icon="inline-start"/>

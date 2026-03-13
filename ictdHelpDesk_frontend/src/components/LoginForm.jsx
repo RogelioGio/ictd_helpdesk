@@ -52,7 +52,7 @@ const LoginForm = () => {
                         nav('/create-ticket')
                         return 'Login successful'
                     }
-                    nav('/');
+                    nav('/dashboard');
                     return 'Login successful';
                 },
                 error: (err) => err.response?.data?.message || 'Login failed',

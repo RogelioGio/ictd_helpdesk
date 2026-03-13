@@ -29,7 +29,12 @@ export default function TicketManagement() {
 
     const fetchTickets = useCallback(() => {
         setIsLoading(true); 
-        axiosClient.get('api/tickets').then(({data}) => {
+        axiosClient.get('api/tickets', {
+            params:{
+                isActive: false,
+                criticality_id: "",
+            }
+        }).then(({data}) => {
             setTickets(data.data);
             setIsLoading(false);
         }).catch(error => {            

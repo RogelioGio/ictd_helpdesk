@@ -16,7 +16,7 @@ import { echoInstance } from "@/echo";
 
 
 export default function AuthenticatedLayout() {
-    const { user, setUser } = useAuth({});
+    const { user, setUser, accountRole } = useAuth();
     const [loading, setLoading] = useState(false);
     const [tickets, setTickets] = useState([]);
     const [ticketId, setTicketId] = useState(null);
@@ -29,6 +29,13 @@ export default function AuthenticatedLayout() {
             axiosClient.get('/api/user')
             .then(response => {
                     setUser(response.data);
+                    // Redirect when user only
+                    // if(response.data.account_role_id === 5){
+                    //     nav("create-ticket")
+                    // } else {
+                    //     nav("dashboard")
+                    // }
+                    // setLoading(false);
                     setLoading(false);
                 })
                 .catch(error => {
@@ -43,22 +50,13 @@ export default function AuthenticatedLayout() {
         const channelName = `App.Models.User.${user.id}`;
         const channel = echoInstance.private(channelName);
         
-        channel.on('pusher:subscription_succeeded', () => {
-        console.log('✅ Subscribed to:', channelName)
-        })
-        .on('pusher:subscription_error', (error) => {
-            console.error('❌ Subscription error for channel:', channelName, error);
-
         return () => {
             echoInstance.leave(channelName);
         };
-    });
-
-    },[user?.id])
+    }, [user?.id])
 
     const isOfficer = user?.account_role_id == 4;
-    const handleSidebar = isOfficer ? "350px" : "16rem";
-    
+    const handleSidebar =  isOfficer ? "25rem" : "250px";
         return (
             <>
                 {!loading ? 
@@ -71,11 +69,10 @@ export default function AuthenticatedLayout() {
                         >
                             {/* <AppsNavigations variant="inset" /> */}
                             {
-                                user?.account_role_id == 1 || user?.account_role_id == 2 || user?.account_role_id == 3 ?
-                                <AppsNavigations variant="inset" /> : 
-                                user?.account_role_id == 4 ?
-                                <ActiveTicketSidebar /> :
-                                null
+                                accountRole === "Officer" ?
+                                <ActiveTicketSidebar/>  
+                                : accountRole === "User" ? null 
+                                : <AppsNavigations variant="inset" />
                             }
                             <SidebarInset className="no-scrollbar">
                                 {

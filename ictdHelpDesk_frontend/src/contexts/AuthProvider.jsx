@@ -8,8 +8,8 @@ const AuthContext = createContext({
 
 export const AuthContextProvider = ({ children }) => {
     const roleMapping = {
-        1: "System Admin",
-        2: "Adminnistrator",
+        1: "SystemAdmin",
+        2: "Administrator",
         3: "Manager",
         4: "Officer",
         5: "User"

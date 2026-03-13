@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useNavigate, useParams } from "react-router-dom";
 import { set } from "date-fns";
 
-const FeedbackForm = ({ticket}) => {
+const FeedbackForm = ({ ticket, setDone }) => {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(1);
@@ -36,7 +36,7 @@ const FeedbackForm = ({ticket}) => {
           loading: "Submitting your feedback...",
           success: () => {
             setSubmitting(false);
-            nav(-1);
+            setDone(true);
             return "Feedback submitted successfully!";
           },
           error: "Failed to submit feedback. Please try again.",
@@ -97,11 +97,14 @@ const FeedbackForm = ({ticket}) => {
     <div className="flex-1 flex flex-col items-center justify-center ">
       {!start ? (
         <>
-          <div className="flex flex-col items-center gap-1">
-            <p className="font-bold text-4xl">
-              Help us build the tools you actually want to use.
+          <div className="flex flex-col items-center gap-5">
+             <p className="text-sm text-slate-800">
+              Before Closing your ticket, we would like to ask for your feedback regarding the service you received.
             </p>
-            <p className="text-sm text-slate-400">
+            <p className="font-bold text-4xl">
+              Help us build the service you actually want to use.
+            </p>
+            <p className="text-sm text-slate-800">
               Please answer the following question on rating the service
               provided.
             </p>
@@ -148,19 +151,9 @@ const FeedbackDimensionQuestion = ({
 }) => {
   const ratings = [
     {
-      label: "Very Dissatisfied",
-      description: "Higit na hindi nasiyahan",
-      value: 1,
-    },
-    {
-      label: "Dissatisfied",
-      description: "Hindi nasiyahan",
-      value: 2,
-    },
-    {
-      label: "Neutral",
-      description: "Nasa gitna",
-      value: 3,
+      label: "Very Satisfied",
+      description: "Higit na nasiyahan",
+      value: 5,
     },
     {
       label: "Satisfied",
@@ -168,9 +161,19 @@ const FeedbackDimensionQuestion = ({
       value: 4,
     },
     {
-      label: "Very Satisfied",
-      description: "Higit na nasiyahan",
-      value: 5,
+      label: "Neutral",
+      description: "Nasa gitna",
+      value: 3,
+    },
+    {
+      label: "Dissatisfied",
+      description: "Hindi nasiyahan",
+      value: 2,
+    },
+    {
+      label: "Very Dissatisfied",
+      description: "Higit na hindi nasiyahan",
+      value: 1,
     },
   ];
   const fields = [
@@ -210,7 +213,7 @@ const FeedbackDimensionQuestion = ({
                   {dimension.id}/7
                 </span>
               </p>
-              <p className="text-sm text-slate-400">{dimension.description}</p>
+              <p className="text-sm text-slate-800">{dimension.description}</p>
             </div>
           </div>
           <RadioGroup
@@ -220,13 +223,14 @@ const FeedbackDimensionQuestion = ({
           >
             {ratings.map((rating) => (
               <label
-                className="flex flex-row justify-between w-md h-fit p-4 border border-slate-500/50 rounded-md hover:cursor-pointer hover:bg-slate-200/20 transition-all ease-in-out"
+                className={`flex flex-row justify-between w-md h-fit p-4 border border-slate-500/50 rounded-md hover:cursor-pointer hover:bg-slate-200/20 transition-all ease-in-out data-[state=checked]:border-slate-500 ${selectedValue === String(rating.value) ? "border-slate-500 bg-slate-200/50" : "border-slate-500/50"
+                  }`}
                 htmlFor={rating.value}
                 key={rating.value}
               >
                 <div>
                   <p className="font-medium">{rating.label}</p>
-                  <p className="text-sm text-slate-400">{rating.description}</p>
+                  <p className="text-sm text-slate-700">{rating.description}</p>
                 </div>
                 <RadioGroupItem
                   value={String(rating.value)}
@@ -246,7 +250,7 @@ const FeedbackDimensionQuestion = ({
                   {step}/7
                 </span>
               </p>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-800">
                 Please take some time to fill out the given fields
               </p>
             </div>
@@ -266,7 +270,7 @@ const FeedbackDimensionQuestion = ({
                   >
                     {field.label}
                   </label>
-                  <p className="text-xs text-slate-500/50">{field.subText}</p>
+                  <p className="text-xs text-slate-800">{field.subText}</p>
                 </div>
                 <div className="relative">
                   <textarea

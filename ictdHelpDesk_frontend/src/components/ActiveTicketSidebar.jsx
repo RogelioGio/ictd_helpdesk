@@ -1,6 +1,6 @@
-import { BadgeCheck, Bell, CircleCheck, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, FileIcon, Flame, Icon, icons, LogOut, MessageCircle, MessageCircleQuestionMark, OctagonAlert, User, UserCog, Wrench } from "lucide-react";
+import { BadgeCheck, Bell, CircleCheck, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, Command, FileIcon, FileOutput, FileStack, Flame, Icon, icons, LogOut, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Plus, User, UserCog, Wrench } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
-import { format, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow, isMonday } from "date-fns";
 import { useEffect, useState } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -10,14 +10,18 @@ import { useNavigate, useParams } from "react-router-dom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Switch } from "./ui/switch";
+import UserProfile from "./UserProfile";
+import UserTicketSlot from "./ReviewTicket/UserTIcketSlot";
+import { Skeleton } from "./ui/skeleton";
 
 const ActiveTicketSidebar = ({...props}) => {
     const [tickets, setTickets] = useState([]);
     const nav = useNavigate();
     const { ticketId } = useParams()
-    const {user} = useAuth();
+    const {user, accountRole} = useAuth();
     const {isMobile} = useSidebar();
-    const [activeTicketStatus, setActiveTicketStatus] = useState("all");
+    const [activeTicketStatus, setActiveTicketStatus] = useState("Active Tickets");
+    const loading = tickets.length === 0;
     
     const isActive = (status) => {
         return status === activeTicketStatus
@@ -26,7 +30,11 @@ const ActiveTicketSidebar = ({...props}) => {
 
     useEffect(() => {
         const fetchTickets = () => {
-            axiosClient.get('/api/tickets')
+            axiosClient.get('/api/tickets',{
+                params: {
+                    role: 2
+                }
+            })
                 .then(({data}) => {
                     setTickets(data.data);
                 })
@@ -35,40 +43,46 @@ const ActiveTicketSidebar = ({...props}) => {
                 });
         }
         fetchTickets();
-    }, [ticketId, nav]);
+    }, []);
 
     const ticketStatus = [
         {
             icon: <FileIcon className=""/>,
-            text: "All Active Tickets",
-            siteHeader : "Active Tickets"
-        },
-        {
-            icon: <MessageCircleQuestionMark className=""/>,
-            text: "Open Tickets",
-            siteHeader : "Open Tickets"
-        },
-        {
-            icon: <UserCog className=""/>,
-            text: "Assigned Tickets",
-            siteHeader : "Assigned Tickets"
+            text: "Active Tickets",
+            siteHeader : "Active",
+            userHeader : "My Active Tickets"
         },
         {
             icon: <Wrench className=""/>,
             text: "Responded Tickets",
-            siteHeader : "Responded Tickets"
+            siteHeader : "Responded",
+            userHeader : "Responded Tickets"
         },
         {
-            icon: <BadgeCheck className=""/>,
+            icon: <ClipboardCheck className=""/>,
             text: "Resolved Tickets",
-            siteHeader : "Resolved Tickets"
+            siteHeader : "Resolved",
+            userHeader : "Resolved Tickets"
         },
         {
             icon: <CircleDot className=""/>,
             text: "Closed Tickets",
-            siteHeader : "Closed Tickets"
+            siteHeader : "Closed",
+            userHeader : "Closed Tickets"
         }
     ]
+    const OfficerReport = [
+        {
+            icon: FileStack,
+            text: "Ticket Assignment History"
+        },
+        {
+            icon: FileOutput,
+            text: "Request History"
+        }
+    ]
+
+
     const priorityColors = {
         1: "bg-red-500/10 text-red-500",
         2: "bg-yellow-500/10 text-yellow-500",
@@ -93,15 +107,25 @@ const ActiveTicketSidebar = ({...props}) => {
                 <SidebarHeader>
                     <SidebarMenu>
                         <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" className="md:h-8 md:p-0">
-                            <div className="rounded-md bg-gray-200/80 p-2 flex items-center justify-center size-8">
-                                <Wrench className="h-6 w-6"/>
-                            </div>
-                            <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate text-xs font-normal font-google">Land Registration Authority</span>
-                                <span className=" truncate font-google font-bold text-lg">IT Service Desk</span>
-                            </div>
-                        </SidebarMenuButton>
+                            <SidebarMenuButton size="lg" className="md:h-8 md:p-0" asChild tooltip={{children: "Create Ticket", hidden: accountRole === "Officer"}}>
+                                {
+                                    accountRole === "Officer"? 
+                                    <div className="flex flex-row">
+                                        <div className="rounded-md bg-gray-200/80 p-2 flex items-center justify-center size-10">
+                                            <Wrench className={`h-4 w-4 ${isMobile ? 'size-4' : ''}`} />
+                                        </div>
+                                        <div className="grid flex-1 text-left text-sm leading-tight">
+                                            <span className="truncate text-xs font-normal font-google">Land Registration Authority</span>
+                                            <span className=" truncate font-google font-bold text-lg">IT Service Desk</span>
+                                        </div>
+                                    </div> :
+                                    <a href="#">
+                                        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                                            <Plus className="size-4" />
+                                        </div>
+                                    </a>
+                                }
+                            </SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>
                 </SidebarHeader>
@@ -110,10 +134,22 @@ const ActiveTicketSidebar = ({...props}) => {
                         <SidebarGroupContent className="px-1.5 md:px-0">
                             <SidebarMenu>
                                 {
+                                    isMobile ? 
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton 
+                                            className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer hover:bg-primary hover:text-white bg-primary text-white"
+                                        >
+                                            <Plus className="size-4" />
+                                            <span>Create Ticket</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                    : null
+                                }
+                                {
                                     ticketStatus.map((item, index) => (
                                         <SidebarMenuItem key={index}>
                                             <SidebarMenuButton 
-                                                tooltip={{children: item.text, hidden:false}} 
+                                                tooltip={{children: item.text, hidden: isMobile}} 
                                                 className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
                                                 onClick={() => setActiveTicketStatus(item.text)}
                                                 isActive={isActive(item.text)}
@@ -127,57 +163,75 @@ const ActiveTicketSidebar = ({...props}) => {
                             </SidebarMenu>
                         </SidebarGroupContent>
                     </SidebarGroup>
+                    <SidebarGroup className="mt-auto">
+                        <SidebarGroupContent className="px-1.5 md:px-0">
+                            <SidebarMenu>
+                                {
+                                    accountRole === "Officer" &&
+                                    OfficerReport.map((item, index) => (
+                                        <SidebarMenuItem key={index}>
+                                            <SidebarMenuButton
+                                                tooltip={{children: item.text, hidden:false}}
+                                                className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
+                                                onClick={() => setActiveTicketStatus(item.text)}
+                                                isActive={isActive(item.text)}
+                                            >
+                                                <item.icon className="h-4 w-4"/>
+                                                <span>{item.text}</span>
+                                            </SidebarMenuButton>    
+                                        </SidebarMenuItem>
+                                    ))
+                                }
+                            </SidebarMenu>
+                        </SidebarGroupContent>
+                    </SidebarGroup>
                 </SidebarContent>
                 <SidebarFooter>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger>
-                            <Avatar className="size-8 rounded-lg grayscale">
-                                <AvatarImage src="https://github.com/shadcn.png" alt="User Profile" />
-                                <AvatarFallback>{user?.username ? user.username.charAt(0) : "U"}</AvatarFallback>
-                            </Avatar>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
-                        side={isMobile ? "bottom" : "right"}
-                        align="end"
-                        sideOffset={4}
-                    >
-                    <DropdownMenuLabel className="p-0 font-normal">
-                        <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                            <Avatar className="h-8 w-8 rounded-lg">
-                            <AvatarImage src={user?.avatar || "https://github.com/shadcn.png"} alt={user?.username || "User Profile"} />
-                            <AvatarFallback className="rounded-lg">{user?.username ? user.username.charAt(0) : "U"}</AvatarFallback>
-                            </Avatar>
-                            <div className="grid flex-1 text-left text-sm leading-tight">
-                            <span className="truncate font-medium">{user?.name || "User Name"}</span>
-                            <span className="text-muted-foreground truncate text-xs">
-                                {user?.email || "No email provided"}
-                            </span>
+                    {
+                        isMobile ? 
+                        <UserProfile  data={user}/> :
+                        <DropdownMenu>
+                            <DropdownMenuTrigger>
+                                <Avatar className="w-8 h-8 rounded-lg grayscale">
+                                    <AvatarImage src={`https://api.dicebear.com/9.x/initials/svg?seed=${user?.username || 'User'}`} alt="User Profile" />
+                                    <AvatarFallback>{user?.username ? user.username.charAt(0) : "U"}</AvatarFallback>
+                                </Avatar>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+                            side={isMobile ? "bottom" : "right"}
+                            align="end"
+                            sideOffset={4}
+                        >
+                        <DropdownMenuLabel className="p-0 font-normal">
+                            <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                                <Avatar className="w-8 h-8 rounded-lg">
+                                    <AvatarImage src={`https://api.dicebear.com/9.x/initials/svg?seed=${user?.username || 'User'}`} alt="User Profile" />
+                                    <AvatarFallback>{user?.username ? user.username.charAt(0) : "U"}</AvatarFallback>
+                                </Avatar>
+                                <div className="grid flex-1 text-left text-sm leading-tight">
+                                <span className="truncate font-medium">{user?.username?.charAt(0).toUpperCase() + user?.username.slice(1) || "User Name"}</span>
+                                <span className="text-muted-foreground truncate text-xs">
+                                    {user?.email || "No email provided"}
+                                </span>
+                                </div>
                             </div>
-                        </div>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuGroup>
-                        <DropdownMenuItem>
-                            <User />
-                            Account
+                        </DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                            <DropdownMenuItem>
+                                <Bell />
+                                Notifications
+                            </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={logout}>
+                                <LogOut />
+                                Sign out
                         </DropdownMenuItem>
-                        <DropdownMenuItem>
-                            <UserCog />
-                            Settings
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                            <Bell />
-                            Notifications
-                        </DropdownMenuItem>
-                        </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={logout}>
-                            <LogOut />
-                            Sign out
-                    </DropdownMenuItem>
-                    </DropdownMenuContent>
-                    </DropdownMenu>
+                        </DropdownMenuContent>
+                        </DropdownMenu>
+                    }
                 </SidebarFooter>
             </Sidebar>
 
@@ -185,10 +239,14 @@ const ActiveTicketSidebar = ({...props}) => {
                 <SidebarHeader className="p-4 border-b">
                     <div className="flex flex-row justify-between items-center mb-1">
                         <div className="font-bold">
-                            <p>{ticketStatus.find(status => status.text === activeTicketStatus)?.siteHeader || "Active Tickets"}</p>
+                            <p>{
+                                accountRole === "Officer" ? 
+                                ticketStatus.find(status => status.text === activeTicketStatus)?.siteHeader 
+                                : ticketStatus.find(status => status.text === activeTicketStatus)?.userHeader    
+                            }</p>
                         </div>
                         {
-                            activeTicketStatus !== "Open Tickets" ? 
+                            activeTicketStatus == "Active Tickets" && accountRole === "Officer" ? 
                             <div className="flex gap-2 items-center">
                                 <label htmlFor="isAssigned" className="text-sm text-slate-500">Assigned</label>
                                 <Switch id="isAssigned" />
@@ -202,24 +260,21 @@ const ActiveTicketSidebar = ({...props}) => {
                 </SidebarHeader>
                 <SidebarGroupContent>
                     {
-                        // Array.from({length: 5}).map((_, index) => (
-                        //     <div
-                        //         href="#"
-                        //         key={index}
-                        //         className="flex flex-col items-start gap-2 border-b p-4 text-sm leading-tight whitespace-nowrap last:border-b-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
-                                
-                        //         <div className="flex w-full items-center gap-2">
-                        //             <span>Hello</span>{" "}
-                        //         </div>
-                        //         <span className="font-medium"></span>
-                        //         <span className="line-clamp-2 w-65 text-xs whitespace-break-spaces">
-                                    
-                        //         </span>
-                                
-                        //     </div>
-                        // ))
+                        loading ? 
+                        Array.from({length: 5}).map((_, index) => (
+                        <div key={index} className="flex flex-col items-start gap-3 border-b p-4 text-sm leading-tight whitespace-nowrap last:border-b-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                            <div className="flex flex-row gap-2">
+                                <Skeleton className="size-10" />
+                                <div>
+                                    <Skeleton className="w-32 h-3 mt-1" />
+                                    <Skeleton className="w-24 h-3 mt-2" />
+                                </div>
+                            </div>
+                            <Skeleton className="w-65 h-3" />
+                            <Skeleton className="w-30 h-3" />
+                        </div>)) : 
                         tickets.map((ticket, index) => (
-                            <TicketSlot key={index} ticket={ticket}/>
+                            <UserTicketSlot key={index} ticket={ticket} />
                         ))
                     }
                 </SidebarGroupContent>

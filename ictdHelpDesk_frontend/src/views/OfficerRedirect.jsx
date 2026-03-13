@@ -3,16 +3,20 @@ import { Loader, Wrench } from "lucide-react";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import bgImage from "../assets/LoginRegistrationImage.jpg"; 
+import { useAuth } from "@/contexts/AuthProvider";
 
 export default function OfficerRedirect() {
     const nav = useNavigate();
+    const {accountRole} = useAuth();
 
     useEffect(() => {
         axiosClient.get('/api/tickets')
             .then(({data}) => {
                 const firstTicketId = data.data[0]?.ticketId;
                 if (firstTicketId) {
-                    nav(`/ticket/${firstTicketId}/details`);
+                    accountRole === "Officer" ?
+                    nav(`/ticket/${firstTicketId}/details`)
+                    : nav(`/review-tickets/${firstTicketId}/details`);
                 } else {
                     nav('/dashboard'); // Redirect to dashboard if no tickets are available
                 }})

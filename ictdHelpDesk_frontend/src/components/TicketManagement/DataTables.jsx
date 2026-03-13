@@ -14,6 +14,7 @@ import EditUser from "@/components/UserManagement/EditUser";
 import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordAlert";
 import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 import { Skeleton } from "../ui/skeleton";
+import { useNavigate } from "react-router-dom";
 
 const DataTables = ({data, columns, columnVisibiity, isLoading = true}) => {
     const table = useReactTable({
@@ -26,7 +27,7 @@ const DataTables = ({data, columns, columnVisibiity, isLoading = true}) => {
         getPaginationRowModel: getPaginationRowModel(),
         getSortedRowModel: getSortedRowModel()
     })
-    
+    const nav = useNavigate();
     
     
     return (    
@@ -69,7 +70,7 @@ const DataTables = ({data, columns, columnVisibiity, isLoading = true}) => {
                         )) 
                         : table.getRowModel().rows.length ?
                         table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id}>
+                            <TableRow key={row.id} onClick={() => nav(`/ticket/${row.original.ticketId}/details`)} className="cursor-pointer">
                                 {
                                     row.getVisibleCells().map((cell) => (
                                         <TableCell key={cell.id}>

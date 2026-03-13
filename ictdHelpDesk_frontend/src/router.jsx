@@ -12,16 +12,13 @@ import TicketDetailsPage from "./views/TicketDetailsPage";
 import OfficerRedirect from "./views/OfficerRedirect";
 import CreateTicketUsers from "./views/CreateTicketUsers";
 import CreateFeedback from "./views/CreateFeedback";
+import { UserReviewTicket } from "./views/UserReviewTicket";
 
 const router = createBrowserRouter([
     {
         path: "/",
         element: <AuthenticatedLayout/>,
         children: [
-            {
-                path: "/",
-                element: <Dashboard/>
-            },
             {
                 path: "dashboard",
                 element: <Dashboard/>
@@ -41,6 +38,20 @@ const router = createBrowserRouter([
             {
                 path: "create-ticket",
                 element: <CreateTicketUsers />
+            },
+            {
+                path: "review-tickets",
+                element: <UserReviewTicket/>,
+                children: [
+                    {
+                        index: true, 
+                        element: <OfficerRedirect /> 
+                    },
+                    {
+                        path: ":ticketId/details",
+                        element: <TicketDetailsPage/>
+                    }
+                ]
             },
             {
                 path: "ticket/:ticketId/details",

@@ -34,11 +34,11 @@ const UserProfile = ({data}) => {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
                             <Avatar className="w-8 h-8 rounded-lg grayscale">
-                                <AvatarImage src="https://github.com/shadcn.png" alt="User Profile" />
+                                <AvatarImage src={`https://api.dicebear.com/9.x/initials/svg?seed=${data?.username || 'User'}`} alt="User Profile" />
                                 <AvatarFallback>{data?.username ? data.username.charAt(0) : "U"}</AvatarFallback>
                             </Avatar>
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-medium">{data?.username || "User Name"}</span>
+                                <span className="truncate font-medium">{data?.username?.charAt(0).toUpperCase() + data?.username.slice(1) || "User Name"}</span>
                                 <span className="text-xs text-muted-foreground">{data?.email || "No email provided"}</span>
                             </div>
                             <EllipsisVertical/>
@@ -53,11 +53,11 @@ const UserProfile = ({data}) => {
                     <DropdownMenuLabel className="p-0 font-normal">
                         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                             <Avatar className="h-8 w-8 rounded-lg">
-                            <AvatarImage src={data?.avatar || "https://github.com/shadcn.png"} alt={data?.username || "User Profile"} />
+                            <AvatarImage src={`https://api.dicebear.com/9.x/initials/svg?seed=${data?.username || 'User'}`} alt={data?.username || "User Profile"} />
                             <AvatarFallback className="rounded-lg">{data?.username ? data.username.charAt(0) : "U"}</AvatarFallback>
                             </Avatar>
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                            <span className="truncate font-medium">{data?.name || "User Name"}</span>
+                            <span className="truncate font-medium">{data?.username?.charAt(0).toUpperCase() + data?.username.slice(1) || "User Name"}</span>
                             <span className="text-muted-foreground truncate text-xs">
                                 {data?.email || "No email provided"}
                             </span>
@@ -66,14 +66,6 @@ const UserProfile = ({data}) => {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                        <DropdownMenuItem>
-                            <User />
-                            Account
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                            <UserCog />
-                            Settings
-                        </DropdownMenuItem>
                         <DropdownMenuItem>
                             <Bell />
                             Notifications

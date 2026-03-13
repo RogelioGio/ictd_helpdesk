@@ -96,13 +96,7 @@ export default function TicketDetailsPage() {
                 <div className="flex flex-col pt-4 md:pt-6 flex-1">
                     <ViewHeader 
                                 id={ticket.id}
-                                ticketSpecification={ticket.activitySpecification?.name}
-                                ticketId={ticket.ticketId}
-                                ticketActivity={ticket.activity?.name}
-                                ticketStatus={ticket.status?.name}
-                                ticketPriority={ticket.priority}
                                 udpateCriticality={updateTicketCriticalLevel}
-                                setOpenDelete={setOpenDelete}
                                 isLoading={isLoading}
                                 ticket={ticket}
                                 getTicket={getTicket}
@@ -138,7 +132,7 @@ export default function TicketDetailsPage() {
                                         </div>
                                         <div className="flex flex-col gap-10 w-90 p-8 border-l border-slate-200">
                                             <TicketSpecificDetails ticket={ticket} isLoading={isLoading}/>
-                                            <TicketTimeline isLoading={isLoading} ticket={ticket} />
+                                            <TicketTimeline isLoading={isLoading} ticket={ticket} timeline={ticket.timeline} />
                                         </div>
                                     </div>
                                 </TabsContent>
@@ -152,7 +146,7 @@ export default function TicketDetailsPage() {
                 </div>
             </div>
             <DeleteTicket open={openDelete} setOpen={setOpenDelete} ticket={ticket} />
-            <ResolveTicket open={openResolve} setOpen={setOpenResolve} ticket={ticket} />
+            <ResolveTicket open={openResolve} setOpen={setOpenResolve} ticket={ticket} getTicket={getTicket}/>
         </div>
     )
 }

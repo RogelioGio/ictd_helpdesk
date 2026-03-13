@@ -134,13 +134,26 @@ public function cancel()
 //         'assetSerialNumber' => $this->assetSerialNumber,
 //     ];
 // }
-public function statusHistory()
-{
-    return $this->belongsToMany(TicketStatus::class, 'tickettimeline', 'ticket_id', 'status_id')
-                ->withPivot('user_id') 
-                ->withTimestamps()
-                ->orderBy('tickettimeline.created_at', 'desc');
-}
+    public function scopeRoleFilter($query)
+    {
+        $user = Auth::user();
+
+        return match ($user->account_role_id) {
+            1, 2, 3 => $query,
+            4       => $query->whereHas('responder', function ($q) use ($user) {
+                        $q->where('user_id', $user->id);
+                    }),
+            5       => $query->where('requester_id', $user->id),
+            default => $query->whereNull('id'),
+        };
+    }
+    public function timeline()
+    {
+        return $this->belongsToMany(TicketStatus::class, 'tickettimeline', 'ticket_id', 'status_id')
+                    ->using(TicketTimeline::class)
+                    ->withTimestamps()
+                    ->withPivot('user_id');
+    }
     public function activity(){
         return $this->belongsTo(Activity::class, 'activity_id', 'id');
     }
@@ -178,14 +191,15 @@ public function statusHistory()
     public function feedback(){
         return $this->hasOne(Feedback::class);
     }
-public function cancellation()
-{
-    // A ticket has one cancellation record
-    return $this->hasOne(Cancellation::class, 'ticket_id');
-}
 
-public function requests() {
-    return $this->hasMany(RequestAssignment::class, 'ticket_id');
-}
+    public function cancellation()
+    {
+        // A ticket has one cancellation record
+        return $this->hasOne(Cancellation::class, 'ticket_id');
+    }
+
+    public function requests() {
+        return $this->hasMany(RequestAssignment::class, 'ticket_id');
+    }
 
 }

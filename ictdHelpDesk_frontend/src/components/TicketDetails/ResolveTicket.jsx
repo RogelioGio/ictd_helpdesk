@@ -7,7 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import axiosClient from "@/AxiosClient";
 
-const ResolveTicket = ({open, setOpen, ticket}) => {
+const ResolveTicket = ({open, setOpen, ticket, getTicket}) => {
     const [submitting, setSubmitting] = useState(false);
     const Criticality = {
         Critical: {
@@ -90,6 +90,7 @@ const ResolveTicket = ({open, setOpen, ticket}) => {
                     success: () => {
                         setOpen(false);
                         formik.resetForm();
+                        getTicket(ticket?.ticketId);
                         return "Ticket resolved successfully!";
                     },
                      error: (err) => {

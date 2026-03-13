@@ -39,6 +39,17 @@ class TicketResource extends JsonResource
                     'id' => $this->priority_id ? $this->priority_id : null,
                     'name' => $this->priority ? $this->priority->name : 'No Critical Level',
                 ],
+                'timeline' => $this->timeline ? $this->timeline->map(function($status) {
+                    return [
+                        'name' => $status->name,
+                        'created_at' => $status->pivot->created_at,
+                        'updated_at' => $status->pivot->updated_at,
+                        'user' => [
+                            'id' => $status->pivot->user_id,
+                            'name' => $status->pivot->user ? $status->pivot->user->firstName . ' ' . $status->pivot->user->lastName : 'N/A',
+                        ]
+                    ];
+                }) : [],
                 'assignment' => $this->responder && $this->responder->count() > 0 ? $this->responder->map(function($responder) {
                     return [
                         'id' => $responder->id,
