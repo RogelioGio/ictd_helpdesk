@@ -97,7 +97,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/report/summary', [ReportsController::class, 'generateSummaryReport']);
     Route::get('/report', [TicketController::class, 'testTicketReport']);
-
+    Route::get('/report/ticketstatus', [ReportsController::class,'generateTicketStatusReport']);
+    Route::get('/report/officer-performance', [ReportsController::class, 'generateOfficerPerformanceReport']);
+    Route::get('/report/cancelled-tickets', [ReportsController::class, 'generateCancellationRateReport']);
     Route::post('tickets/{ticket}/feedback', [FeedbackController::class, 'handleSubmit']);
     Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
 
