@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/bin/meilisearch.exe
+/bin/meilisearch*
+/bin

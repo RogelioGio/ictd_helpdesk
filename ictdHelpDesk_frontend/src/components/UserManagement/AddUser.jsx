@@ -16,7 +16,7 @@ import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { set } from "date-fns";
 
-const AddUser = ({ setOpen, fetchUsers}) => {
+const AddUser = ({ setOpen, fetchUsers, officeDepartmentDivisionOptions}) => {
   const [submitting, setSubmitting] = useState(false);
   const formik = useFormik({
     enableReinitialize: true,
@@ -67,7 +67,7 @@ const AddUser = ({ setOpen, fetchUsers}) => {
         <DialogDescription className="text-sm text-gray-700 lg:hidden flex sm:text-left text-center">
           Add a new user to the system by filling out the form below.
         </DialogDescription>
-        <AdduserForm formik={formik} />
+        <AdduserForm formik={formik} officeDepartmentDivisionOptions={officeDepartmentDivisionOptions}/>
         <DialogFooter className="flex justify-end space-x-2 pt-4">
           <DialogClose asChild>
             <Button variant="outline" size="lg">

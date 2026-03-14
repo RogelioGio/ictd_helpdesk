@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, Trash, User, UserCog, Users, UserStarIcon, Wrench } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, ShieldUser, Trash, User, UserCog, Users, UserStarIcon, Wrench } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
@@ -28,6 +28,12 @@ export default function UserManagement() {
     const [openResetPassword, setOpenResetPassword] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
     const [activeRoleFilter, setActiveRoleFilter] = useState("all-user");
+    const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
+    const [params, setParams] = useState({
+        office_department_division_id: "",
+        account_role_id: ""
+    })
+    const [searchTerm, setSearchTerm] = useState("");
 
     const filterRoles = useMemo(() => {
         if(activeRoleFilter === "all-user") return allUsers;
@@ -153,7 +159,7 @@ export default function UserManagement() {
 
     function fetchUsers() {
                 setLoading(true)
-            axiosClient.get('api/users')
+            axiosClient.get('api/users', { params: params })
                 .then(({data}) => {
                     setAllUsers(data.data);
                     setLoading(false);
@@ -167,9 +173,56 @@ export default function UserManagement() {
     }
     useEffect(() => {
         fetchUsers();
-    }, []);
+    }, [params]);
 
     const [visibleColumns, setVisibleColumns] = useState({})
+
+    const AccountRolesStyle = [
+        {
+            icon: Contact,
+            text: "All Users",
+            value: "all"
+        },
+        {
+            icon: ShieldUser,
+            text: "Administrators",
+            value: 2
+        },
+        {
+            icon: MonitorCog,
+            text: "Managers",
+            value: 3
+        },
+        {
+            icon: Wrench,
+            text: "Officers",
+            value: 4
+        },
+        {
+            icon: User,
+            text: "Users",
+            value: 5
+        }
+    ]
+
+    useEffect(() => {
+        axiosClient.get("/api/departments")
+        .then((response) => {
+            setOfficeDepartmentDivisionOptions(response.data.data);
+        })
+        .catch((error) => {
+            console.error("Error fetching office/department/division options:", error);
+        });
+    },[])
+
+    useEffect(() => {
+    setLoading(true);
+    const delayDebounceFn = setTimeout(() => {
+        setParams({ ...params, search: searchTerm });
+    }, 1000);
+
+    return () => clearTimeout(delayDebounceFn);
+    }, [searchTerm]);
 
     const table = useReactTable({
         columns,
@@ -182,111 +235,115 @@ export default function UserManagement() {
 
 
 
-
     return (
         <div className="flex flex-1 flex-col">
                 <div className="@container/main flex flex-1 flex-col gap-2">
                     <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
-                        <Tabs 
-                        defaultValue="all-user" 
-                        className="w-full flex-col justify-start gap-6 flex-1"
-                        onValueChange={(value) => setActiveRoleFilter(value)}>
-                            <div className="flex items-center justify-between px-4 lg:px-6">
-                                <div className="flex flex-row gap-2">
-                                        <label htmlFor="view-selector" className="sr-only">
-                                    User Types
+                        <div className="flex lg:flex-row flex-col px-6 justify-between gap-5">
+                            <div className="lg:hidden flex flex-col gap-2 w-full">
+                                <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                                    Search Employee
                                 </label>
-                                <Select defaultValue="all-users" onValueChange={(value) => setActiveRoleFilter(value)}>
-                                    <SelectTrigger className="flex w-fit @4xl/main:hidden"
-                                        size="sm"
-                                        id="view-selector"
-                                    >
-                                        <SelectValue placeholder="Select User Type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all-user">
-                                            <Users className="w-4 h-4" data-icon="inline-start"/>
-                                            All Users
-                                        </SelectItem>
-                                        <SelectItem value="3">
-                                            <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                                            Admins
-                                        </SelectItem>
-                                        <SelectItem value="4">
-                                            <Users className="w-4 h-4" data-icon="inline-start"/>
-                                            Managers</SelectItem>
-                                        <SelectItem value="5">
-                                            <Shield className="w-4 h-4" data-icon="inline-start"/>
-                                            Officers</SelectItem>
-                                        <SelectItem value="6">
-                                            <User className="w-4 h-4" data-icon="inline-start"/>
-                                            Users</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
-                                    <TabsTrigger value="all-user" className="hover:cursor-pointer">
-                                        <Contact className="w-4 h-4" data-icon="inline-start"/>
-                                        All Users</TabsTrigger>
-                                    <TabsTrigger value="3" className="hover:cursor-pointer">
-                                        <MonitorCog className="w-4 h-4" data-icon="inline-start"/>
-                                        Administrator</TabsTrigger>
-                                    <TabsTrigger value="4" className="hover:cursor-pointer">
-                                        <Users className="w-4 h-4" data-icon="inline-start"/>
-                                        Managers</TabsTrigger>
-                                    <TabsTrigger value="5" className="hover:cursor-pointer">
-                                        <Wrench className="w-4 h-4" data-icon="inline-start"/>
-                                        Officers</TabsTrigger>
-                                    <TabsTrigger value="6" className="hover:cursor-pointer">
-                                        <User className="w-4 h-4" data-icon="inline-start"/>
-                                        Users</TabsTrigger>
-                                </TabsList>
-                                <div className="flex items-center gap-2">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="outline">
-                                                    <span className="hidden lg:inline">Toggle Columns</span>
-                                                    <span className="inline lg:hidden">Table</span>
-                                                    <ChevronDown className="size-4 ml-1"/>
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" className="w-auto min-w-40 p-2">
-                                                {
-                                                    table.getAllColumns().filter((col) => typeof col.accessorFn !== "undefined" && col.getCanHide()).map((col) => {
-                                                    return (
-                                                            <DropdownMenuCheckboxItem 
-                                                                key={col.id} 
-                                                                className="capitalize" 
-                                                                checked={col.getIsVisible()}
-                                                                onCheckedChange={(checked) => {
-                                                                    col.toggleVisibility(!!checked);
-                                                                }}>
-                                                                    {col.columnDef.header}   
-                                                            </DropdownMenuCheckboxItem>
-                                                        )
-                                                    })
-                                                }
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                <input type="text" placeholder="Enter employee name..." onChange={(e) => setSearchTerm(e.target.value)} className="w-full text-sm border border-gray-300 rounded-md py-2 px-2 focus:outline-none focus:ring-2 focus:ring-slate-500"/>
+                            </div>
+                            <div className="flex-row flex gap-5 items-center">
+                                <div className="hidden lg:flex flex-col gap-2">
+                                    <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                                        Search Employee
+                                    </label>
+                                    <input type="text" placeholder="Enter employee name..." onChange={(e) => setSearchTerm(e.target.value)} className="w-sm text-sm border border-gray-300 rounded-md py-2 px-2 focus:outline-none focus:ring-2 focus:ring-slate-500"/>
+                                </div>
+                                <div className="flex-col flex gap-2">
+                                    <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                                        Account Roles
+                                    </label>
+                                    <Select defaultValue="all" onValueChange={(value) => setParams({...params, account_role_id: value})} >
+                                        <SelectTrigger className="flex"
+                                            size="lg"
+                                            id="Account-roles-selector"
+                                        >
+                                            <SelectValue placeholder="Select User Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {
+                                                AccountRolesStyle.map((role) => (
+                                                    <SelectItem key={role.text} value={role.value}>
+                                                        <role.icon className="w-4 h-4" data-icon="inline-start"/>
+                                                        {role.text}
+                                                    </SelectItem>
+                                                ))
+                                            }
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="flex-col flex gap-2">
+                                    <label htmlFor="view-selector" className="font-medium text-xs text-slate-500">
+                                        Office/Department/Division
+                                    </label>
+                                    <Select defaultValue="all" onValueChange={(value) => setParams({...params, office_department_division_id: value})}>
+                                        <SelectTrigger className="flex"
+                                            size="lg"
+                                            id="view-selector"
+                                        >
+                                            <SelectValue placeholder="Select Office/Department/Division" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem key="all" value="all">
+                                                All Office/Department/Division
+                                            </SelectItem>
+                                            {
+                                                officeDepartmentDivisionOptions.map((option) => (
+                                                    <SelectItem key={option.id} value={option.id}>
+                                                        {option.name}
+                                                    </SelectItem>
+                                                ))
+                                            }
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
-                            <Dialog open={open} onOpenChange={setOpen}>
-                                <DialogTrigger asChild>
-                                        <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
-                                            <Plus className="w-4 h-4" />
-                                            <span className="hidden @4xl/main:inline">Add User</span>
-                                        </Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-5xl">
-                                        <Adduser setOpen={setOpen} fetchUsers={fetchUsers} />
-                                </DialogContent>
-                            </Dialog>
-
+                            <div className="flex gap-2 items-end lg:w-fit w-full justify-between">
+                                <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="outline">
+                                                <span>Toggle Columns</span>
+                                                <ChevronDown className="size-4 ml-1"/>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end" className="w-auto min-w-40 p-2">
+                                            {
+                                                table.getAllColumns().filter((col) => typeof col.accessorFn !== "undefined" && col.getCanHide()).map((col) => {
+                                                return (
+                                                        <DropdownMenuCheckboxItem 
+                                                            key={col.id} 
+                                                            className="capitalize" 
+                                                            checked={col.getIsVisible()}
+                                                            onCheckedChange={(checked) => {
+                                                                col.toggleVisibility(!!checked);
+                                                            }}>
+                                                                {col.columnDef.header}   
+                                                        </DropdownMenuCheckboxItem>
+                                                    )
+                                                })
+                                            }
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                <Dialog open={open} onOpenChange={setOpen}>
+                                    <DialogTrigger asChild>
+                                            <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
+                                                <Plus className="w-4 h-4" />
+                                                <span className="hidden @4xl/main:inline">Add User</span>
+                                            </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="sm:max-w-5xl">
+                                            <Adduser setOpen={setOpen} fetchUsers={fetchUsers} officeDepartmentDivisionOptions={officeDepartmentDivisionOptions} />
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
                         </div>
-                        <TabsContent value={activeRoleFilter} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                        <div className="px-6 h-full flex flex-col justify-between">
                             <DataTables data={filterRoles} columns={columns} columnVisibility={visibleColumns} isLoading={loading} />
-                        </TabsContent>
-
-                        </Tabs>    
+                        </div>
                     </div>
                 </div>
 

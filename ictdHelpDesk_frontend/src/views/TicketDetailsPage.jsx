@@ -1,17 +1,17 @@
 import axiosClient from "@/AxiosClient"
 import SidebarTicketAsignee from "@/components/TicketDetails/TicketTimeline"
-import TicketDescriptionFindingResolution from "@/components/TicketDetails/TicketDescriptionFIndingResolution"
+import TicketDescriptionFindingResolution from "@/components/TicketDetails/TicketContent"
 import TicketSpecificDetails from "@/components/TicketDetails/TicketSpecificDetails"
 import ViewHeader from "@/components/TicketDetails/ViewHeader"
 import DeleteTicket from "@/components/TicketManagement/DeleteTicket"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { format, formatDistanceToNow, formatDistanceToNowStrict, set } from "date-fns"
-import { ArrowLeft, CircleDot, File, MessageCircle, MessageCircleQuestion, Notebook, UserCog, Wrench } from "lucide-react"
+import { ArrowLeft, CircleDot, File, MessageCircle, MessageCircleQuestion, Notebook, User, UserCog, Wrench } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -20,6 +20,9 @@ import TicketTimeline from "@/components/TicketDetails/TicketTimeline"
 import { Badge } from "@/components/ui/badge"
 import AssignTicket from "@/components/TicketDetails/AssignTicket"
 import ResolveTicket from "@/components/TicketDetails/ResolveTicket"
+import TicketContent from "@/components/TicketDetails/TicketContent"
+import TicketAssignedOfficers from "@/components/TicketDetails/TicketAssignedOfficers"
+import TicketSidebarContent from "@/components/TicketDetails/TicketSidebarContent"
 
 
 export default function TicketDetailsPage() {
@@ -29,6 +32,7 @@ export default function TicketDetailsPage() {
     const [openAssign, setOpenAssign] = useState(false)
     const [openDelete, setOpenDelete] = useState(false);
     const [openResolve, setOpenResolve] = useState(false)
+    const {isMobile} = useSidebar();
 
      const statusStyling = {
         Open: {
@@ -103,7 +107,8 @@ export default function TicketDetailsPage() {
                                 openResolve={setOpenResolve}
                                 /> 
                         <Tabs defaultValue="details" className="w-full gap-0 flex-1">
-                                <TabsList className="px-4" variant="line">
+                                {isMobile ?  
+                                    <TabsList className="px-4" variant="line">
                                     <TabsTrigger value="details">
                                         <File />
                                         Details
@@ -123,21 +128,16 @@ export default function TicketDetailsPage() {
                                         <Notebook />
                                         Remarks
                                     </TabsTrigger>
-                                </TabsList>
+                                </TabsList> : null
+                                }
                                 <Separator />
                                 <TabsContent value="details" className="">
-                                    <div className="h-full grid grid-cols-l md:grid-cols-[1fr_auto]">
-                                        <div className="flex flex-col gap-10 w-full p-4 min-w-0">
-                                            <TicketDescriptionFindingResolution ticket={ticket} isLoading={isLoading}/>
-                                        </div>
-                                        <div className="flex flex-col gap-10 w-90 p-8 border-l border-slate-200">
-                                            <TicketSpecificDetails ticket={ticket} isLoading={isLoading}/>
-                                            <TicketTimeline isLoading={isLoading} ticket={ticket} timeline={ticket.timeline} />
-                                        </div>
+                                    <div className="h-full grid grid-cols-1 lg:grid-cols-[1fr_400px] grid-rows-[min-content_min-content] gap-y-5 mx-6 2xl:mx-15 lg:grid-rows-[1fr]">
+                                        <TicketContent ticket={ticket} isLoading={isLoading}/>
+                                        <TicketSidebarContent ticket={ticket} isLoading={isLoading}/>
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="feedback" className="">
-                                    Hello
                                 </TabsContent>
                                 <TabsContent value="officers" className="">
                                     <AssignTicket ticket={ticket} assignedOfficer={ticket.assignment}/>

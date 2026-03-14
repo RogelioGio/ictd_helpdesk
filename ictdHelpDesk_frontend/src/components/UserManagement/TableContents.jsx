@@ -85,7 +85,11 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true }) => {
                                     }
                                 </TableRow>
                             )) : 
-                            null
+                            <TableRow>
+                                <TableCell colSpan={table.getVisibleLeafColumns().length} className="py-6 text-center">
+                                    No users found with ther given parameters.
+                                </TableCell>
+                            </TableRow>
                         }
                     </TableBody>
                 </Table>

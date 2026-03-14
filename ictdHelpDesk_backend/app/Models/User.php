@@ -29,7 +29,7 @@ class User extends Authenticatable
         'account_role_id',
     ];
 protected $hidden = [
-    'password', 
+    'password',
     'remember_token',
 ];
 
@@ -37,10 +37,19 @@ public function toSearchableArray(): array
 {
     return [
         'firstName'   => $this->firstName,
+        'middleName' => $this->middleName,
         'lastName'    => $this->lastName,
         'email'       => $this->email,
         'username'    => $this->username,
-        'account_role_id' => $this->account_role_id, // Is "Admin" hidden in here?
+        'designation' => $this->designation,
+
+        // Relations
+        'office_department_division' => $this->office_department_division ? $this->office_department_division->name : null,
+        'account_role' => $this->account_role ? $this->account_role->name : null,
+
+        // ID relations for filtering
+        'office_department_division_id' => $this->office_department_division_id,
+        'account_role_id' => $this->account_role_id,
     ];
 }
 

@@ -28,6 +28,7 @@ class TicketResource extends JsonResource
                 'requester' => [
                     'id' => $this->requester_id ? $this->requester_id : 'N/A',
                     'name' => $this->requester ? $this->requester->firstName . ' ' . $this->requester->lastName : 'N/A',
+                    'accountRole' => $this->requester && $this->requester->account_role ? $this->requester->account_role->name : 'N/A',
                     'office_department_division' => [
                         'id' => $this->requester && $this->requester->office_department_division ? $this->requester->office_department_division->id : 'N/A',
                         'name' => $this->requester && $this->requester->office_department_division ? $this->requester->office_department_division->name : 'N/A',
@@ -58,7 +59,9 @@ class TicketResource extends JsonResource
                             'id' => $responder->office_department_division ? $responder->office_department_division->id : 'N/A',
                             'name' => $responder->office_department_division ? $responder->office_department_division->name : 'N/A',
                             'officeCode' => $responder->office_department_division ? $responder->office_department_division->officeCode : 'N/A',
-                        ]
+                        ],
+                        'accountRole' => $responder->account_role ? $responder->account_role->name : 'N/A',
+                        'designation' => $responder->designation ? $responder->designation : 'N/A',
                     ];
                 }) : [],
                 'feedback' => $this->feedback ? [

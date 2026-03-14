@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 class UserController extends Controller
 {
 
-public function store(AddUserRequest $request)
+    public function store(AddUserRequest $request)
     {
         $data = $request->validated();
         $data['password'] = Hash::make($data['password']);
@@ -23,65 +23,79 @@ public function store(AddUserRequest $request)
             ->setStatusCode(201);
     }
 
-public function index(Request $request)
-{
-    $query = User::with(['office_department_division', 'account_role']);
+    public function index(Request $request)
+    {
 
-    // 1. Exclude the current authenticated user from the list
-    if ($request->user()) {
-        $query->where('id', '!=', $request->user()->id);
+        $users = User::search($request->query('search', ''))
+            ->when($request->office_department_division_id && $request->office_department_division_id !== 'all', function($scoutQuery) use ($request) {
+                $scoutQuery->where('office_department_division_id', $request->office_department_division_id);
+            })
+            ->when($request->account_role_id && $request->account_role_id !== 'all', function($scoutQuery) use ($request) {
+                $scoutQuery->where('account_role_id', $request->account_role_id);
+            })
+            ->query(
+                function($eloquentQuery) {
+                    $eloquentQuery->with(['office_department_division', 'account_role'])->withTrashed();
+                }
+            )->get();
+
+
+
+
+        // 1. Exclude the current authenticated user from the list
+        // if ($request->user()) {
+        //     $query->where('id', '!=', $request->user()->id);
+        // }
+
+        // 2. Handle soft delete filtering (Active vs Archived)
+        // if ($request->query('status') === 'archived') {
+        //     $query->onlyTrashed();
+        //     $message = 'Archived users retrieved.';
+        // } else {
+        //     $query->withoutTrashed();
+        //     $message = 'Users retrieved.';
+        // }
+
+        // $users = $query->get();
+
+        return UserResource::collection($users)->additional([
+            'success' => true,
+        ]);
     }
 
-    // 2. Handle soft delete filtering (Active vs Archived)
-    if ($request->query('status') === 'archived') {
-        $query->onlyTrashed();
-        $message = 'Archived users retrieved.';
-    } else {
-        $query->withoutTrashed();
-        $message = 'Users retrieved.';
+    public function search(Request $request)
+    {
+        $searchTerm = $request->query('query', '');
+
+        $user = User::search($searchTerm)->get();
+
+        return UserResource::collection($user)->additional([
+            'success' => true,
+            'message' => 'Search results retrieved.',
+            'meta'    => [
+                'total' => $user->count(),
+            ]
+        ]);
     }
 
-    $users = $query->get();
 
-    return UserResource::collection($users)->additional([
-        'success' => true,
-        'message' => $message,
-        'meta'    => [
-            'total' => $users->count(),
-        ]
-    ]);
-}
+    public function show(Request $request, $id)
+    {
+        // Prevent showing current user data in this specific admin view
+        if ($request->user()->id == $id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You cannot view your own account details through the management list.'
+            ], 403);
+        }
 
-public function search(Request $request)
-{
-    $query = $request->query('query', '');
+        $user = User::with(['office_department_division', 'account_role'])
+            ->withTrashed()
+            ->findOrFail($id);
 
-    return User::search($query)
-        ->query(fn($db) => $db
-            ->leftJoin('office_department_division', 'users.office_department_division_id', '=', 'office_department_division.id')
-            ->select('users.*', 'office_department_division.name as office_name')
-        )
-        ->paginate(10);
-}
-
-
-public function show(Request $request, $id)
-{
-    // Prevent showing current user data in this specific admin view
-    if ($request->user()->id == $id) {
-        return response()->json([
-            'success' => false,
-            'message' => 'You cannot view your own account details through the management list.'
-        ], 403);
+        return (new UserResource($user))
+            ->additional(['message' => 'User retrieved successfully.']);
     }
-
-    $user = User::with(['office_department_division', 'account_role'])
-        ->withTrashed()
-        ->findOrFail($id);
-
-    return (new UserResource($user))
-        ->additional(['message' => 'User retrieved successfully.']);
-}
 
     public function update(UpdateUserRequest $request, $id)
     {

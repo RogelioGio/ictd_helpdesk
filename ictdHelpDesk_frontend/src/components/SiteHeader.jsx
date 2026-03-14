@@ -16,7 +16,7 @@ const SiteHeader = () => {
         ...navigationItems.SystemAdminReport,
         {
             url: `/ticket/${ticketId}/details`,
-            title: `Ticket #${ticketId}`
+            title: `Ticket Details`
         },
         {
             url: `/ticket/${ticketId}/details/leave_feedback`,

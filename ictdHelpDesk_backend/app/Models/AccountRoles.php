@@ -6,18 +6,25 @@ use Illuminate\Database\Eloquent\Model;
 
 class AccountRoles extends Model
 {
+
+    public $touches = ['users'];
+
     use HasFactory;
     protected $table = "accountroles";
 
     protected $fillable = [
         'name',
         'description',
-        
+
     ];
-    
-      protected static function newFactory()
-{
-    return \Database\Factories\AccountRolesFactory::new();
-}
-  // TODO: Add relationships to other models if necessary
+
+    protected static function newFactory()
+    {
+        return \Database\Factories\AccountRolesFactory::new();
+    }
+
+    public function users() {
+        return $this->hasMany(User::class, 'account_role_id', 'id');
+    }
+
 }

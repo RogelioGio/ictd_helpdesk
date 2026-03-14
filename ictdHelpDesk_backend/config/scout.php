@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 return [
 
     /*
@@ -16,7 +18,7 @@ return [
     |
     */
 
-    'driver' => env('SCOUT_DRIVER', 'collection'),
+    'driver' => env('SCOUT_DRIVER', 'null'),
 
     /*
     |--------------------------------------------------------------------------
@@ -140,9 +142,19 @@ return [
         'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
-            // 'users' => [
-            //     'filterableAttributes'=> ['id', 'name', 'email'],
-            // ],
+            User::class => [
+                'filterableAttributes'=>
+                    ['account_role_id', 'office_department_division_id'],
+                'searchableAttributes' => [
+                    'firstName',
+                    'lastName',
+                    'username',
+                    'email',
+                    'designation',
+                    'office_department_division',
+                    'account_role',
+                ],
+            ],
         ],
     ],
 

@@ -123,18 +123,18 @@ const SelectInput = memo(({label, name, value, onChange, placeholder, required, 
     )
 })
 
-const AdduserForm = ({formik}) => {
-    const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
+const AdduserForm = ({formik, officeDepartmentDivisionOptions}) => {
+    // const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
     
-    useEffect(() => {
-        axiosClient.get("/api/departments")
-        .then((response) => {
-            setOfficeDepartmentDivisionOptions(response.data.data);
-        })
-        .catch((error) => {
-            console.error("Error fetching office/department/division options:", error);
-        });
-    },[])
+    // useEffect(() => {
+    //     axiosClient.get("/api/departments")
+    //     .then((response) => {
+    //         setOfficeDepartmentDivisionOptions(response.data.data);
+    //     })
+    //     .catch((error) => {
+    //         console.error("Error fetching office/department/division options:", error);
+    //     });
+    // },[])
 
 
     const handleSelectChange = useCallback((value) => {
