@@ -22,18 +22,28 @@ class TicketController extends Controller
 {
 public function index(Request $request)
 {
+    $tickets = Ticket::search($request->query('search', ''))
+    ->when($request->activity_id && $request->activity_id !== 'all', function($scoutQuery) use ($request) {
+        $scoutQuery->where('activity_id', $request->activity_id);})
+    ->when($request->activitySpecification_id && $request->activitySpecification_id !== 'all', function($scoutQuery) use ($request) {
+        $scoutQuery->where('activitySpecification_id', $request->activitySpecification_id);})
+    ->when($request->priority_id && $request->priority_id !== 'all', function($scoutQuery) use ($request) {
+        $scoutQuery->where('priority_id', $request->priority_id);})
+    ->when($request->status_id && $request->status_id !== 'all', function($scoutQuery) use ($request) {
+        $scoutQuery->where('status_id', $request->status_id);})
+    ->get();
 
-    $user = Auth::user();
-    $query = Ticket::with([
-        'activity' => fn($q) => $q->withTrashed(),
-        'activitySpecification' => fn($q) => $q->withTrashed(),
-        'status',
-        'requester',
-        'responder',
-        'priority',
-        'timeline'])->roleFilter()
-        ->when($request->isActive === "true", fn($q) => $q->whereNot('status_id', 5))
-        ->when($request->criticality_id, fn($q, $criticalityId) => $q->where('priority_id', $criticalityId));
+    // $query = Ticket::with([
+    //     'activity' => fn($q) => $q->withTrashed(),
+    //     'activitySpecification' => fn($q) => $q->withTrashed(),
+    //     'status',
+    //     'requester',
+    //     'responder',
+    //     'priority',
+    //     'timeline'])->roleFilter()
+
+        // ->when($request->isActive === "true", fn($q) => $q->whereNot('status_id', 5))
+        // ->when($request->criticality_id, fn($q, $criticalityId) => $q->where('priority_id', $criticalityId));
 
     // 3. APPLY ROLE-BASED FILTERS
     // if ($requestedRole === 1) {
@@ -57,63 +67,18 @@ public function index(Request $request)
     //     $status_msg = 'Active';
     // }
 
-    $tickets = $query->orderBy('status_id', 'asc')
-                     ->orderBy('created_at', 'desc')
-                     ->get();
+    // $tickets = $query->orderBy('status_id', 'asc')
+    //                  ->orderBy('created_at', 'desc')
+    //                  ->get();
 
     return TicketResource::collection($tickets)->additional([
         'success' => true,
         'message' => 'Tickets retrieved successfully.',
+        'ticket' => $tickets->count() . ' results found.'
     ]);
 }
 
-public function search(Request $request)
-{
-    $searchTerm = $request->query('query', '');
 
-    if (empty($searchTerm)) {
-        return Ticket::with(['status', 'requester'])->latest()->paginate(10);
-    }
-
-    $results = Ticket::search($searchTerm)
-        ->query(function ($query) use ($searchTerm) {
-            $query->select('ticket.*')
-                // 1. Join the tables manually
-                ->leftJoin('ticketstatus', 'ticket.status_id', '=', 'ticketstatus.id')
-                ->leftJoin('users as requesters', 'ticket.requester_id', '=', 'requesters.id')
-
-                // 2. Wrap all conditions in a closure to ensure ( ... ) in SQL
-                ->where(function ($q) use ($searchTerm) {
-                    // Search Ticket Columns
-                    $q->where('ticket.ticketId', 'like', "%{$searchTerm}%")
-                      ->orWhere('ticket.description', 'like', "%{$searchTerm}%")
-
-                      // 3. Search Status (matches 'OPEN' or 'CLOSED')
-                      ->orWhere('ticketstatus.name', 'like', "%{$searchTerm}%")
-
-                      // 4. Search Owner/Requester
-                      ->orWhere('requesters.firstName', 'like', "%{$searchTerm}%")
-                      ->orWhere('requesters.lastName', 'like', "%{$searchTerm}%")
-                      ->orWhereRaw("CONCAT(requesters.firstName, ' ', requesters.lastName) LIKE ?", ["%{$searchTerm}%"]);
-                })
-                // Eager load for the JSON response
-                ->with(['status', 'requester']);
-        })
-        ->paginate(10);
-
-    return response()->json([
-        'success' => true,
-        'search_debug' => [
-            'term' => $searchTerm,
-            'total_matches' => $results->total(),
-        ],
-        'data' => $results->items(),
-        'pagination' => [
-            'total' => $results->total(),
-            'current_page' => $results->currentPage(),
-        ]
-    ]);
-}
 public function recordRecentView($ticketId)
 {
     $user = Auth::user(); // Get the full user object to check roles

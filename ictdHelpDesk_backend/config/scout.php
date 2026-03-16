@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Ticket;
 use App\Models\User;
 
 return [
@@ -146,6 +147,7 @@ return [
                 'filterableAttributes'=>
                     ['account_role_id', 'office_department_division_id'],
                 'searchableAttributes' => [
+                    'employeeID',
                     'firstName',
                     'lastName',
                     'username',
@@ -155,6 +157,18 @@ return [
                     'account_role',
                 ],
             ],
+            Ticket::class => [
+                'filterableAttributes'=>
+                    ['activity_id', 'activitySpecification_id', 'status_id', 'priority_id', 'requester_id'],
+                'searchableAttributes' => [
+                    'ticketId',
+                    'activity',
+                    'activitySpecification',
+                    'status',
+                    'priority',
+                    'assetSerialNumber',
+                ],
+            ]
         ],
     ],
 

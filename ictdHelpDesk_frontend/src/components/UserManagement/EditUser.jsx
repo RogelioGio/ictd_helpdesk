@@ -6,7 +6,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import axiosClient from "@/AxiosClient"
 
-const EditUser = ({user, fetchUser, open, setOpen}) => {
+const EditUser = ({user, fetchUser, open, setOpen, office_department_division}) => {
 
     const [submitting, setSubmitting] = useState(false);
     const formik = useFormik({
@@ -58,7 +58,7 @@ const EditUser = ({user, fetchUser, open, setOpen}) => {
                             Edit an existing user in the system by modifying the form below.
                     </DialogDescription>
                 </DialogHeader>
-                <EditUserForm formik={formik}/>
+                <EditUserForm formik={formik} office_department_division={office_department_division}/>
                 <DialogFooter className="flex justify-end space-x-2 pt-4">
                         <DialogClose asChild>
                             <Button variant="outline" size="lg">Cancel</Button>

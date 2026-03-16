@@ -10,25 +10,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Auth;
 
 class Ticket extends Model
-{
-    use softDeletes,Searchable;
-    protected $table = "ticket";
+    {
+        use softDeletes,Searchable;
+        protected $table = "ticket";
 
 
-    public const STATUS_HIERARCHY = [
-    'Open'      => 1,
-    'Assigned'  => 2,
-    'Responded' => 3,
-    'Resolved'  => 4,
-    'Closed'    => 5,
-    'Cancelled' => 6, // Added Cancelled
-];
+        public const STATUS_HIERARCHY = [
+        'Open'      => 1,
+        'Assigned'  => 2,
+        'Responded' => 3,
+        'Resolved'  => 4,
+        'Closed'    => 5,
+        'Cancelled' => 6, // Added Cancelled
+    ];
 
-protected $casts = [
-    'assignementDate' => 'datetime',
-    'respondedDate'  => 'datetime',
-    'dateClosed'     => 'datetime',
-];
+    protected $casts = [
+        'assignementDate' => 'datetime',
+        'respondedDate'  => 'datetime',
+        'dateClosed'     => 'datetime',
+    ];
+
     protected $fillable = [
         'ticketId',
         'activity_id',
@@ -47,84 +48,91 @@ protected $casts = [
         // Add migration and create an descriptions
     ];
 
-// public function getScoutKey(): mixed
-//     {
-//         return $this->ticketId;
-//     }
+    public function toSearchableArray(): array {
+        return
+        [
+            'ticketId' => $this->ticketId,
 
-//     /**
-//      * 2. Tell Scout the name of the key column.
-//      */
-//     public function getScoutKeyName(): mixed
-//     {
-//         return 'ticketId';
-//     }
+            //Relations
+            'activity' => $this->activity ? $this->activity->name : null,
+            'activitySpecification' => $this->activitySpecification ? $this->activitySpecification->name : null,
+            'status' => $this->status ? $this->status->name : null,
+            'priority' => $this->priority ? $this->priority->name : null,
 
-protected static function booted()
-{
-    static::updating(function ($ticket) {
-        if ($ticket->isDirty('status_id')) {
-            $oldStatusName = \App\Models\TicketStatus::getNameById($ticket->getOriginal('status_id'));
-            $newStatusName = \App\Models\TicketStatus::getNameById($ticket->status_id);
-
-            $hierarchy = self::STATUS_HIERARCHY;
-
-            if (isset($hierarchy[$oldStatusName], $hierarchy[$newStatusName])) {
-                $oldRank = $hierarchy[$oldStatusName];
-                $newRank = $hierarchy[$newStatusName];
-
-                // 1. Logic for User Cancellation
-                if ($newStatusName === 'Cancelled') {
-                    // Rule: Cannot cancel if the work is already finished (Closed)
-                    if ($oldStatusName === 'Closed') {
-                         throw ValidationException::withMessages([
-                            'status_id' => ["You cannot cancel a ticket that is already Closed."]
-                        ]);
-                    }
-
-                    // TESTING MODE: Auth check is commented out so you can test in Postman easily
-                    /*
-                    $user = Auth::user();
-                    if (!$user || (int)$user->id !== (int)$ticket->requester_id) {
-                        throw ValidationException::withMessages([
-                            'status_id' => ["Only the requester can cancel this ticket."]
-                        ]);
-                    }
-                    */
-
-                    return; // Allow the user to cancel
-                }
-
-                // 2. Backward Movement (Officer/Admin Logic)
-                if ($newRank < $oldRank) {
-                    // For testing, we allow this, but usually, this is for Managers only
-                    return;
-                }
-            }
-        }
-    });
-}
-public function canBeCancelled(): bool
-{
-
-    return $this->status->name !== 'Closed';
-}
-
-public function cancel()
-{
-    if (!$this->canBeCancelled()) {
-        throw new \Exception("Closed tickets cannot be cancelled.");
+            //Filtering
+            'activity_id' => $this->activity_id,
+            'activitySpecification_id' => $this->activitySpecification_id,
+            'status_id' => $this->status_id,
+            'priority_id' => $this->priority_id,
+        ];
     }
 
-    // Use your cached helper for better performance
-    $cancelledStatus = \App\Models\TicketStatus::where('name', 'Cancelled')->first();
+// protected static function booted()
+// {
+//     static::updating(function ($ticket) {
+//         if ($ticket->isDirty('status_id')) {
+//             $oldStatusName = \App\Models\TicketStatus::getNameById($ticket->getOriginal('status_id'));
+//             $newStatusName = \App\Models\TicketStatus::getNameById($ticket->status_id);
 
-    return $this->update([
-        'status_id'           => $cancelledStatus->id,
-        'cancellation_reason' => $reason ?? 'No reason provided.',
-        // We no longer need to mess with the 'findings' column!
-    ]);
-}
+//             $hierarchy = self::STATUS_HIERARCHY;
+
+//             if (isset($hierarchy[$oldStatusName], $hierarchy[$newStatusName])) {
+//                 $oldRank = $hierarchy[$oldStatusName];
+//                 $newRank = $hierarchy[$newStatusName];
+
+//                 // 1. Logic for User Cancellation
+//                 if ($newStatusName === 'Cancelled') {
+//                     // Rule: Cannot cancel if the work is already finished (Closed)
+//                     if ($oldStatusName === 'Closed') {
+//                          throw ValidationException::withMessages([
+//                             'status_id' => ["You cannot cancel a ticket that is already Closed."]
+//                         ]);
+//                     }
+
+//                     // TESTING MODE: Auth check is commented out so you can test in Postman easily
+//                     /*
+//                     $user = Auth::user();
+//                     if (!$user || (int)$user->id !== (int)$ticket->requester_id) {
+//                         throw ValidationException::withMessages([
+//                             'status_id' => ["Only the requester can cancel this ticket."]
+//                         ]);
+//                     }
+//                     */
+
+//                     return; // Allow the user to cancel
+//                 }
+
+//                 // 2. Backward Movement (Officer/Admin Logic)
+//                 if ($newRank < $oldRank) {
+//                     // For testing, we allow this, but usually, this is for Managers only
+//                     return;
+//                 }
+//             }
+//         }
+//     });
+// }
+
+
+    public function canBeCancelled(): bool
+    {
+        return $this->status->name !== 'Closed';
+    }
+
+    public function cancel()
+    {
+        if (!$this->canBeCancelled()) {
+            throw new \Exception("Closed tickets cannot be cancelled.");
+        }
+
+        // Use your cached helper for better performance
+        $cancelledStatus = \App\Models\TicketStatus::where('name', 'Cancelled')->first();
+
+        return $this->update([
+            'status_id'           => $cancelledStatus->id,
+            'cancellation_reason' => $reason ?? 'No reason provided.',
+            // We no longer need to mess with the 'findings' column!
+        ]);
+    }
 
 // public function toSearchableArray(): array
 // {

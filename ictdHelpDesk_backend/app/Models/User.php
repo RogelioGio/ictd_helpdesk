@@ -36,6 +36,7 @@ protected $hidden = [
 public function toSearchableArray(): array
 {
     return [
+        'employeeID' => (string) $this->employeeID,
         'firstName'   => $this->firstName,
         'middleName' => $this->middleName,
         'lastName'    => $this->lastName,

@@ -79,7 +79,12 @@ const DataTables = ({data, columns, columnVisibiity, isLoading = true}) => {
                                     ))
                                 }
                             </TableRow>
-                        )): null
+                        )):
+                        <TableRow>
+                            <TableCell colSpan={table.getVisibleLeafColumns().length} className="py-5 text-center">
+                                No Ticket given the current filter(s) applied.
+                            </TableCell>
+                        </TableRow>
                     }
                 </TableBody>
             </Table>

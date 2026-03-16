@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
 import DataTables from "@/components/UserManagement/TableContents";
-import { useEffect, useMemo, useState } from "react";
+import { memo, use, useCallback, useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import Adduser from "@/components/UserManagement/AddUser";
 import EditUser from "@/components/UserManagement/EditUser";
@@ -31,16 +31,33 @@ export default function UserManagement() {
     const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
     const [params, setParams] = useState({
         office_department_division_id: "",
-        account_role_id: ""
+        account_role_id: "",
+        search: ""
     })
     const [searchTerm, setSearchTerm] = useState("");
+    const [visibleColumns, setVisibleColumns] = useState({})
 
-    const filterRoles = useMemo(() => {
-        if(activeRoleFilter === "all-user") return allUsers;
-        return allUsers.filter((user) => user.accountroles.id === parseInt(activeRoleFilter));
-    },[activeRoleFilter, allUsers])
+    // const filterRoles = useMemo(() => {
+    //     if(activeRoleFilter === "all-user") return allUsers;
+    //     return allUsers.filter((user) => user.accountroles.id === parseInt(activeRoleFilter));
+    // },[activeRoleFilter, allUsers])
 
-     const columns = useMemo(() => [
+    const HandleEdit = useCallback((user) => {
+        setSelectedUser(user);
+        setOpenEdit(true);
+    }, [])
+
+    const HandleResetPassword = useCallback((user) => {
+        setSelectedUser(user);
+        setOpenResetPassword(true);
+    }, [])
+
+    const HandleDelete = useCallback((user) => {
+        setSelectedUser(user);
+        setOpenDelete(true);
+    }, [])  
+
+    const columns = useMemo(() => [
     {
         id:"select",
         header : ({ table }) => (
@@ -120,62 +137,33 @@ export default function UserManagement() {
         cell: ({ row }) => {
             const user = row.original;
             return (
-                <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
-                        <EllipsisVertical/>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
-                    <DropdownMenuItem onSelect={() => {
-                        setSelectedUser(user);
-                        setOpenEdit(true);
-                    }}>
-                        <Pencil className="w-4 h-4" data-icon="inline-start"/>
-                        Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => {
-                        setSelectedUser(user);
-                        setOpenResetPassword(true);
-                    }}>
-                        <Key className="w-4 h-4" data-icon="inline-start"/>
-                        Reset Password
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    
-                    <DropdownMenuItem variant="destructive" onSelect={() => {
-                        setSelectedUser(user);
-                        setOpenDelete(true);
-                    }}>
-                        <Trash className="w-4 h-4" data-icon="inline-start"/>
-                        Delete
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+                <UserAction 
+                    user={user} 
+                    onEdit={HandleEdit}
+                    onReset={HandleResetPassword}
+                    onDelete={HandleDelete}
+                />
             )
         }
     }
-], [])
+    ], [HandleDelete, HandleEdit, HandleResetPassword])
 
-    function fetchUsers() {
-                setLoading(true)
-            axiosClient.get('api/users', { params: params })
-                .then(({data}) => {
-                    setAllUsers(data.data);
-                    setLoading(false);
-                })
-                .catch(error => {
-                    console.error("Error fetching users:", error);
-                    setLoading(false);
-                }).finally(() => {
-                    setLoading(false);
-                });
-    }
-    useEffect(() => {
-        fetchUsers();
-    }, [params]);
+    const fetchUsers = useCallback(() => {
+        setLoading(true)
+        axiosClient.get('api/users', { params: params })
+            .then(({data}) => {
+                setAllUsers(data.data);
+                setLoading(false);
+            })
+            .catch(error => {
+                console.error("Error fetching users:", error);
+                setLoading(false);
+            }).finally(() => {
+                setLoading(false);
+            });
+    }, [params])
 
-    const [visibleColumns, setVisibleColumns] = useState({})
+    useEffect(() => {fetchUsers()}, [fetchUsers])
 
     const AccountRolesStyle = [
         {
@@ -216,43 +204,21 @@ export default function UserManagement() {
     },[])
 
     useEffect(() => {
-    setLoading(true);
-    const delayDebounceFn = setTimeout(() => {
-        setParams({ ...params, search: searchTerm });
-    }, 1000);
-
-    return () => clearTimeout(delayDebounceFn);
+        setParams((prev) => ({
+            ...prev,
+            search: searchTerm
+        }))
     }, [searchTerm]);
 
-    const table = useReactTable({
-        columns,
-        state: {
-            columnVisibility: visibleColumns
-        },
-        onColumnVisibilityChange: setVisibleColumns
-    })
-
-
-
-
+    
     return (
         <div className="flex flex-1 flex-col">
                 <div className="@container/main flex flex-1 flex-col gap-2">
                     <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
                         <div className="flex lg:flex-row flex-col px-6 justify-between gap-5">
-                            <div className="lg:hidden flex flex-col gap-2 w-full">
-                                <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
-                                    Search Employee
-                                </label>
-                                <input type="text" placeholder="Enter employee name..." onChange={(e) => setSearchTerm(e.target.value)} className="w-full text-sm border border-gray-300 rounded-md py-2 px-2 focus:outline-none focus:ring-2 focus:ring-slate-500"/>
-                            </div>
+                            <SearchInput onSearchChange={setSearchTerm} setLoading={setLoading} className={'w-full lg:hidden flex-col gap-2'}/>
                             <div className="flex-row flex gap-5 items-center">
-                                <div className="hidden lg:flex flex-col gap-2">
-                                    <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
-                                        Search Employee
-                                    </label>
-                                    <input type="text" placeholder="Enter employee name..." onChange={(e) => setSearchTerm(e.target.value)} className="w-sm text-sm border border-gray-300 rounded-md py-2 px-2 focus:outline-none focus:ring-2 focus:ring-slate-500"/>
-                                </div>
+                                <SearchInput onSearchChange={setSearchTerm} setLoading={setLoading} className={'w-lg lg:flex hidden flex-col gap-2'}/>
                                 <div className="flex-col flex gap-2">
                                     <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
                                         Account Roles
@@ -312,16 +278,19 @@ export default function UserManagement() {
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end" className="w-auto min-w-40 p-2">
                                             {
-                                                table.getAllColumns().filter((col) => typeof col.accessorFn !== "undefined" && col.getCanHide()).map((col) => {
+                                                columns.filter((col) => col.id !== "select" && col.id !== "actions").map((col) => {
                                                 return (
                                                         <DropdownMenuCheckboxItem 
                                                             key={col.id} 
                                                             className="capitalize" 
-                                                            checked={col.getIsVisible()}
+                                                            checked={visibleColumns[col.id || col.accessorKey] ?? true}
                                                             onCheckedChange={(checked) => {
-                                                                col.toggleVisibility(!!checked);
+                                                                setVisibleColumns((prev) => ({
+                                                                    ...prev,
+                                                                    [col.id || col.accessorKey]: checked
+                                                                }))
                                                             }}>
-                                                                {col.columnDef.header}   
+                                                                {col.header}   
                                                         </DropdownMenuCheckboxItem>
                                                     )
                                                 })
@@ -342,17 +311,85 @@ export default function UserManagement() {
                             </div>
                         </div>
                         <div className="px-6 h-full flex flex-col justify-between">
-                            <DataTables data={filterRoles} columns={columns} columnVisibility={visibleColumns} isLoading={loading} />
+                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} isLoading={loading} />
                         </div>
                     </div>
                 </div>
 
 
-            <EditUser fetchUser={fetchUsers} open={openEdit} setOpen={setOpenEdit} user={selectedUser} />
-            <ResetingPasswordAlert user={selectedUser} fetchUser={fetchUsers} open={openResetPassword} setOpen={setOpenResetPassword}/>
-            <DeleteUserAlert user={selectedUser} setOpen={setOpenDelete} fetchUser={fetchUsers} open={openDelete}/>
-            
+            {
+                openEdit && <EditUser fetchUser={fetchUsers} open={openEdit} setOpen={setOpenEdit} user={selectedUser} office_department_division={officeDepartmentDivisionOptions} />
+            }
+            {
+                openResetPassword && <ResetingPasswordAlert user={selectedUser} fetchUser={fetchUsers} open={openResetPassword} setOpen={setOpenResetPassword}/>
+            }
+            {
+                openDelete && <DeleteUserAlert user={selectedUser} setOpen={setOpenDelete} fetchUser={fetchUsers} open={openDelete}/>
+            }
         </div>
     );
 }
+
+const SearchInput = ({onSearchChange, className, setLoading}) => {
+    const [localValue, setLocalValue] = useState("");
+    
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            onSearchChange(localValue);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [localValue, onSearchChange])
+
+    return (
+        <div className={className}>
+            <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                Search Employee
+            </label>
+            <input 
+                type="text" 
+                placeholder="Enter employee name..." 
+                value={localValue}
+                onChange={(e) => {
+                    setLocalValue(e.target.value);
+                    setLoading(true);
+                }} 
+                className={`w-full text-sm border border-gray-300 rounded-md py-2 px-2 focus:outline-none focus:ring-2 focus:ring-slate-500`}
+            />
+        </div>
+    )
+}
+
+const UserAction = memo(({user, onEdit, onReset, onDelete}) => {
+    return (
+        <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
+                        <EllipsisVertical/>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-fit hover:cursor-pointer">
+                    <DropdownMenuItem onSelect={() => {
+                        onEdit(user);
+                    }}>
+                        <Pencil className="w-4 h-4" data-icon="inline-start"/>
+                        Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => {
+                        onReset(user);
+                    }}>
+                        <Key className="w-4 h-4" data-icon="inline-start"/>
+                        Reset Password
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    
+                    <DropdownMenuItem variant="destructive" onSelect={() => {
+                        onDelete(user);
+                    }}>
+                        <Trash className="w-4 h-4" data-icon="inline-start"/>
+                        Delete
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+        </DropdownMenu>
+    )
+}, (prevProps, nextProps) => prevProps.user.id === nextProps.user.id)
 

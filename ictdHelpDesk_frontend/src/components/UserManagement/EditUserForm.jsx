@@ -119,22 +119,22 @@ const SelectInput = memo(({label, name, value, onChange, placeholder, required, 
 SelectInput.displayName = "SelectInput";
 
 
-const EditUserForm = ({ formik }) => {
-    const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
+const EditUserForm = ({ formik, office_department_division }) => {
+    const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState(office_department_division);
     const [loading, setLoading] = useState(false);
     
-    useEffect(() => {
-        setLoading(true);
-        axiosClient.get("/api/departments")
-        .then((response) => {
-            setOfficeDepartmentDivisionOptions(response.data.data);
-            setLoading(false);
-        })
-        .catch((error) => {
-            console.error("Error fetching office/department/division options:", error);
-            setLoading(false);
-        });
-    },[])
+    // useEffect(() => {
+    //     setLoading(true);
+    //     axiosClient.get("/api/departments")
+    //     .then((response) => {
+    //         setOfficeDepartmentDivisionOptions(response.data.data);
+    //         setLoading(false);
+    //     })
+    //     .catch((error) => {
+    //         console.error("Error fetching office/department/division options:", error);
+    //         setLoading(false);
+    //     });
+    // },[])
     
     const handleSelectChange = useCallback((value) => {
             formik.setFieldValue("office_department_division_id", parseInt(value, 10));

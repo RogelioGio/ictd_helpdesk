@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\MorphMany; 
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 class Activity extends Model
 {
-    use SoftDeletes; // Enables the deleted_at column functionality
+    use SoftDeletes;
+
+    protected $touches = ['tickets'];
 
     protected $table = "activity";
 
@@ -29,7 +31,10 @@ class Activity extends Model
         });
     }
 
-    
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class, 'activity_id', 'id')->withTrashed();
+    }
 
     public function activitySpecifications()
     {

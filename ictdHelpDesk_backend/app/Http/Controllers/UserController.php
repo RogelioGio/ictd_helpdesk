@@ -37,7 +37,8 @@ class UserController extends Controller
                 function($eloquentQuery) {
                     $eloquentQuery->with(['office_department_division', 'account_role'])->withTrashed();
                 }
-            )->get();
+            )->where('account_role_id', '!=', 1)
+            ->get();
 
 
 

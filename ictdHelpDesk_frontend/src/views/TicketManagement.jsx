@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Trash, UserCog, Wrench } from "lucide-react";
+import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Search, SquareMenu, Trash, UserCog, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { format, addDays, formatDistanceToNow, set } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AddTicket from "@/components/TicketManagement/AddTicket";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import AssignTicket from "@/components/TicketManagement/AssignTicket";
@@ -25,15 +25,36 @@ export default function TicketManagement() {
     const [open, setOpen] = useState(false);
     const [activeTicketStaus, setActiveTicketStatus] = useState("all-tickets");
     const [isLoading, setIsLoading] = useState(true);
+    const [activityOptions, setActivityOptions] = useState({});
+    const [params, setParams] = useState({
+        activity_id: "all",
+        activitySpecification_id : "all",
+        priority_id: "all",
+        status_id: "all"
+    });
     const nav = useNavigate();
+
+    useEffect(()=>{
+        function fetchActivityOptions() {
+            axiosClient.get('api/activities').then(({data}) => {
+                setActivityOptions((prev) => ({...prev, "activityOption" : data.data}))
+            }).catch((error) => {});
+        }
+        function fetchActivitySpecificationOptions() {
+            axiosClient.get('api/activitiesSpecifications').then(({data}) => {
+                setActivityOptions((prev) => ({...prev, "activitySpecificationOption" : data.data}))
+            }).catch((error) => {});
+        }
+
+        fetchActivityOptions();
+        fetchActivitySpecificationOptions();
+    }, [])
+
 
     const fetchTickets = useCallback(() => {
         setIsLoading(true); 
         axiosClient.get('api/tickets', {
-            params:{
-                isActive: false,
-                criticality_id: "",
-            }
+            params: params
         }).then(({data}) => {
             setTickets(data.data);
             setIsLoading(false);
@@ -41,7 +62,7 @@ export default function TicketManagement() {
             console.error('Error fetching tickets:', error);
             setIsLoading(false);
         });
-    },[]);
+    },[params]);
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
 
@@ -61,13 +82,6 @@ export default function TicketManagement() {
             });
     }, [])
     
-    const filterTicketByStatus = useMemo(() => {
-        if(activeTicketStaus === "all-tickets") return tickets 
-        console.log(activeTicketStaus);
-        console.log(tickets.filter((ticket) => ticket.status.id === Number(activeTicketStaus)))
-        return tickets.filter((ticket) => ticket.status.id === Number(activeTicketStaus));
-    }, [tickets, activeTicketStaus]);
-
     const columns = useMemo(() => [
     {
         id:"select",
@@ -254,146 +268,180 @@ export default function TicketManagement() {
         cell: ({row}) => {
             const ticket = row.original;
             return (
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
-                            <EllipsisVertical/>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuItem onSelect={() => nav(`/ticket/${ticket.ticketId}/details`)}>
-                            <Eye className="w-4 h-4" data-icon="inline-start"/>
-                            Details
-                        </DropdownMenuItem>
-                        {
-                            [3, 4, 5, 6].includes(ticket.status.id) ?
-                            null : 
-                            <DropdownMenuItem onSelect={() => {
-                                setTicket(ticket);
-                                setOpenAssign(true);
-                                console.log("Assigning ticket:", ticket);
-                            }}>
-                                <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                                Assign
-                            </DropdownMenuItem>
-                        }
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive"
-                            onSelect={() => {
-                                setTicket(ticket);
-                                setDeleteOpen(true);
-                            }}>
-                            <Trash className="w-4 h-4" data-icon="inline-start"/>
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                // <DropdownMenu>
+                //     <DropdownMenuTrigger asChild>
+                //         <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
+                //             <EllipsisVertical/>
+                //         </Button>
+                //     </DropdownMenuTrigger>
+                //     <DropdownMenuContent>
+                //         <DropdownMenuItem onSelect={() => nav(`/ticket/${ticket.ticketId}/details`)}>
+                //             <Eye className="w-4 h-4" data-icon="inline-start"/>
+                //             Details
+                //         </DropdownMenuItem>
+                //         {
+                //             [3, 4, 5, 6].includes(ticket.status.id) ?
+                //             null : 
+                //             <DropdownMenuItem onSelect={() => {
+                //                 setTicket(ticket);
+                //                 setOpenAssign(true);
+                //             }}>
+                //                 <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                //                 Assign
+                //             </DropdownMenuItem>
+                //         }
+                //         <DropdownMenuSeparator />
+                //         <DropdownMenuItem variant="destructive"
+                //             onSelect={() => {
+                //                 setTicket(ticket);
+                //                 setDeleteOpen(true);
+                //             }}>
+                //             <Trash className="w-4 h-4" data-icon="inline-start"/>
+                //             Delete
+                //         </DropdownMenuItem>
+                //     </DropdownMenuContent>
+                // </DropdownMenu>
+                <ActionCell ticket={ticket} nav={nav} setTicket={setTicket} setOpenAssign={setOpenAssign} setDeleteOpen={setDeleteOpen} />
             )
         }
     }
     ], []);
 
-   
-
-
     useEffect(() => {
         fetchTickets();
-    },[])
+    },[fetchTickets])
+
+    const handleSearch = useCallback((value) => {
+        setParams((prev) => {
+            if(prev.search === value) return prev;
+            return {...prev, search: value}
+        })
+    }, [])
 
     return (
         <div className="flex flex-1 flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
-                    <Tabs 
-                            defaultValue="all-tickets" 
-                            className="w-full flex-col justify-start gap-6 flex-1"
-                            onValueChange={(value) => setActiveTicketStatus(value)}>
-                            <div className="flex items-center justify-between px-4 lg:px-6">
-                                <div className="flex flex-row gap-2">
-                                    <label htmlFor="view-selector" className="sr-only">
-                                        Ticket Types
-                                    </label>
-                                    {/* PLease update this accordingly */}
-                                    <Select defaultValue="all-tickets" onValueChange={(value) => setActiveTicketStatus(value)}>  
-                                        <SelectTrigger className="flex w-fit @4xl/main:hidden"
-                                            size="sm"
-                                            id="view-selector"
-                                        >
-                                            <SelectValue placeholder="Select Ticket Type" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all-tickets">
-                                                <File className="w-4 h-4" data-icon="inline-start"/>
-                                                All Ticket
-                                            </SelectItem>
-                                            <SelectItem value="1">
-                                                <MessageCircleQuestionMark className="w-4 h-4" data-icon="inline-start"/>
-                                                Open
-                                            </SelectItem>
-                                            <SelectItem value="2">
-                                                <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                                                Assigned
-                                            </SelectItem>
-                                            <SelectItem value="3">
-                                                <Wrench className="w-4 h-4" data-icon="inline-start"/>
-                                                Responded
-                                            </SelectItem>
-                                            <SelectItem value="4">
-                                                <ClipboardCheck className="w-4 h-4" data-icon="inline-start"/>
-                                                Resolved
-                                            </SelectItem>
-                                            <SelectItem value="5">
-                                                <CircleDot className="w-4 h-4" data-icon="inline-start"/>
-                                                Closed
-                                            </SelectItem>
-                                            <SelectItem value="6">
-                                            <CircleMinus className="w-4 h-4" data-icon="inline-start"/>
-                                                Cancelled
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
-                                        <TabsTrigger value="all-tickets" className="hover:cursor-pointer">
-                                            <File className="w-4 h-4" data-icon="inline-start"/>
-                                            All Ticket</TabsTrigger>
-                                        <TabsTrigger value="1" className="hover:cursor-pointer">
-                                            <MessageCircleQuestionMark className="w-4 h-4" data-icon="inline-start"/>
-                                            Open</TabsTrigger>
-                                        <TabsTrigger value="2" className="hover:cursor-pointer">
-                                            <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                                            Assigned</TabsTrigger>
-                                        <TabsTrigger value="3" className="hover:cursor-pointer">
-                                            <Wrench className="w-4 h-4" data-icon="inline-start"/>
-                                            Responded</TabsTrigger>
-                                        <TabsTrigger value="4" className="hover:cursor-pointer">
-                                            <ClipboardCheck className="w-4 h-4" data-icon="inline-start"/>
-                                            Resolved</TabsTrigger>
-                                        <TabsTrigger value="5" className="hover:cursor-pointer">
-                                            <CircleDot className="w-4 h-4" data-icon="inline-start"/>
-                                            Closed</TabsTrigger>
-                                        <TabsTrigger value="6" className="hover:cursor-pointer">
-                                            <CircleMinus className="w-4 h-4" data-icon="inline-start"/>
-                                            Cancelled</TabsTrigger>
-                                    </TabsList>
-                                </div>
-                                <Dialog open={open} onOpenChange={setOpen}>
-                                <DialogTrigger asChild>
-                                        <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
-                                            <Plus className="w-4 h-4" />
-                                            <span className="hidden @4xl/main:inline">Add Ticket</span>
-                                        </Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-5xl">
-                                  <AddTicket setOpen={setOpen} fetchTickets={fetchTickets}/>
-                                </DialogContent>
-                                </Dialog>
-                            </div>
-                            <TabsContent value={activeTicketStaus} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                                <DataTables data={filterTicketByStatus} columns={columns} isLoading={isLoading} />
-                            </TabsContent>
-                        </Tabs>
+                <div className="px-6 flex justify-between items-center">
+                    <SearchInput setLoading={setIsLoading} onSearchChange={handleSearch} className="w-2xl"/>
+                    <Dialog open={open} onOpenChange={setOpen}>
+                        <DialogTrigger asChild>
+                                <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
+                                    <Plus className="w-4 h-4" />
+                                    <span className="hidden @4xl/main:inline">Add Ticket</span>
+                                </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-5xl">
+                            <AddTicket setOpen={setOpen} fetchTickets={fetchTickets}/>
+                        </DialogContent>
+                    </Dialog>
+                </div>
+                <div className="flex lg:flex-row flex-col px-6 justify-between gap-5 w-full">
+                    <div className="flex-row flex gap-3 items-center w-full">
+                        <div className="flex-col flex gap-2 w-full">
+                            <label htmlFor="ticket-activity" className="font-medium text-xs text-slate-500">
+                                Activity
+                            </label>
+                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, activity_id: value}))} >
+                                <SelectTrigger className="flex w-full"
+                                    size="lg"
+                                    id="ticket-activity"
+                                >
+                                    <SelectValue placeholder="Select Activity" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem key="all" value="all">
+                                        All Activities
+                                    </SelectItem>
+                                    {
+                                        activityOptions?.activityOption?.map((option) => (
+                                            <SelectItem key={option.id} value={option.id.toString()}>{option.name}</SelectItem>
+                                        ))
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex-col flex gap-2 w-full">
+                            <label htmlFor="ticket-specification" className="font-medium text-xs text-slate-500">
+                                Activity Specification
+                            </label>
+                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, activitySpecification_id: value}))}>
+                                <SelectTrigger className="flex w-full"
+                                    size="lg"
+                                    id="ticket-specification"
+                                >
+                                    <SelectValue placeholder="Select Activity Specification" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        All Activity Specification
+                                    </SelectItem>
+                                    {
+                                        params.activity_id == "all" ? 
+                                        activityOptions.activitySpecificationOption?.map((option) => (
+                                            <SelectItem key={option.id} value={option.id.toString()}>{option.name}</SelectItem>
+                                        )) : (
+                                            activityOptions?.activitySpecificationOption?.filter((option) => option.related_activity.id == params.activity_id).map((option) => (
+                                                <SelectItem key={option.id} value={option.id.toString()}>{option.name}</SelectItem>
+                                            ))
+                                        )
 
-
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex-col flex gap-2 w-full">
+                            <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                                Priority
+                            </label>
+                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, priority_id: value}))}>
+                                <SelectTrigger className="flex w-full"
+                                    size="lg"
+                                    id="ticket-specification"
+                                >
+                                    <SelectValue placeholder="Select Priority" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {
+                                        Priority.map((option) => (
+                                            <SelectItem key={option.id} value={option.id}>
+                                                <option.icon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+                                                {option.name}
+                                            </SelectItem>
+                                        ))
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex-col flex gap-2 w-full">
+                            <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                                Status
+                            </label>
+                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, status_id: value}))}>
+                                <SelectTrigger className="flex w-full"
+                                    size="lg"
+                                    id="ticket-specification"
+                                >
+                                    <SelectValue placeholder="Select Activity Specification" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {
+                                        Status.map((option) => (
+                                            <SelectItem key={option.id} value={option.id.toString()}>
+                                                <option.icon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>
+                                                {option.name}
+                                            </SelectItem>
+                                        ))
+                                    }
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        
+                    </div>
+                </div>
+                <div className="h-full relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
+                    <DataTables data={tickets} columns={columns} isLoading={isLoading} />
+                </div>
                 </div>
             </div>
             <DeleteTicket open={deleteOpen} setOpen={setDeleteOpen} ticket={ticket} fetchTickets={fetchTickets}/>
@@ -405,3 +453,139 @@ export default function TicketManagement() {
     )
 }
 
+const Priority = [
+    {
+        id: "all",
+        name: "All Priorities",
+        icon: SquareMenu
+    },
+    {
+        id: 1,
+        name: "Critical",
+        icon: Flame
+    },
+    {
+        id: 2,
+        name: "High",
+        icon: OctagonAlert
+    },
+    {
+        id: 3,
+        name: "Medium",
+        icon: CircleEqualIcon,
+    },
+    {
+        id: 4,
+        name: "Low",
+        icon: CircleChevronDown
+    },
+    {
+        id: 5,
+        name: "No Priority",
+        icon: Circle
+    }
+]
+
+const Status = [
+    {
+        id: "all",
+        name: "All Statuses",
+        icon: SquareMenu
+    },
+    {
+        id: 1,
+        name: "Open",
+        icon: MessageCircleQuestionMark
+    },
+    {
+        id: 2,
+        name: "Assigned",
+        icon: UserCog
+    },
+    {
+        id: 3,
+        name: "Responded",
+        icon: Wrench
+    },
+    {
+        id: 4,
+        name: "Resolved",
+        icon: ClipboardCheck
+    },
+    {
+        id: 5,
+        name: "Closed",
+        icon: CircleDot
+    }
+]
+
+const SearchInput = ({onSearchChange, className, setLoading}) => {
+    const [localValue, setLocalValue] = useState("");
+    
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            onSearchChange(localValue);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [localValue, onSearchChange])
+
+    return (
+        <div className={className}>
+            <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
+                Search Ticket
+            </label>
+            <input 
+                type="text" 
+                placeholder="Enter ticket details..." 
+                value={localValue}
+                onChange={(e) => {
+                    setLocalValue(e.target.value);
+                    setLoading(true);
+                }} 
+                className={`w-full text-sm border border-gray-300 rounded-md py-2 px-2 focus:outline-none focus:ring-2 focus:ring-slate-500`}
+            >
+            </input>
+        </div>
+    )
+}
+
+const ActionCell = memo(({ ticket, nav, setTicket, setOpenAssign, setDeleteOpen }) => {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild >
+                <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon" onClick={(e) => e.stopPropagation()}>
+                    <EllipsisVertical/>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+                <DropdownMenuItem onSelect={() => nav(`/ticket/${ticket.ticketId}/details`)} onClick={(e) => e.stopPropagation()}>
+                    <Eye className="w-4 h-4" data-icon="inline-start"/>
+                    Details
+                </DropdownMenuItem>
+                {
+                    [3, 4, 5, 6].includes(ticket.status.id) ?
+                    null : 
+                    <DropdownMenuItem onSelect={() => {
+                        setTicket(ticket);
+                        setOpenAssign(true);
+                        
+                    }}
+                        onClick={(e) => e.stopPropagation()}>
+                        <UserCog className="w-4 h-4" data-icon="inline-start"/>
+                        Assign
+                    </DropdownMenuItem>
+                }
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive"
+                    onClick={(e) => e.stopPropagation()}
+                    onSelect={() => {
+                        setTicket(ticket);
+                        setDeleteOpen(true);
+                    }}>
+                    <Trash className="w-4 h-4" data-icon="inline-start"/>
+                    Delete
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+    </DropdownMenu>
+    )
+})

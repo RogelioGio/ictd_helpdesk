@@ -53,7 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('tickets/{ticket}/priority',[TicketController::class, 'patchTicketCriticalLevel']);
 
     Route::apiResource('activities', ActivityController::class);
-    Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
+    Route::apiResource('activitiesSpeciefications', ActivitySpecificationController::class);
     });
 
 

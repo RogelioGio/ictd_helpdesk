@@ -61,21 +61,6 @@ const TicketForm = ({formik}) => {
     const [activityOptions, setActivityOptions] = useState([]);
     const [activitySpecificationOptions, setActivitySpecificationOptions] = useState([]);
     
-    useEffect(()=>{
-        function fetchActivityOptions() {
-            axiosClient.get('api/activities').then(({data}) => {
-                setActivityOptions(data.data)
-            }).catch((error) => {});
-        }
-        function fetchActivitySpecificationOptions() {
-            axiosClient.get('api/activitiesSpecifications').then(({data}) => {
-                setActivitySpecificationOptions(data.data)
-            }).catch((error) => {});
-        }
-
-        fetchActivityOptions();
-        fetchActivitySpecificationOptions();
-    }, [])
 
     return (
         <form onSubmit={formik.handleSubmit} className="space-y-2 p-4 -mx-4 max-h-[80vh] overflow-auto no-scrollbar" >
