@@ -43,7 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('departments', OfficeDepartmentController::class);
     Route::post('departments/{id}/restore', [OfficeDepartmentController::class, 'restore']);
-
+    Route::get('/offices', [OfficeDepartmentController::class, 'index']);
     Route::get('roles', [AccountRoleController::class, 'index']);
     Route::get('roles/{id}', [AccountRoleController::class, 'show']);
 
@@ -82,10 +82,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
     Route::apiResource('tickets', TicketController::class);
 
-
+Route::apiResource('departments', OfficeDepartmentController::class);
     Route::get('/search/tickets', [TicketController::class, 'search']);
     Route::get('/search/users', [UserController::class, 'search']);
-
+    Route::get('/activityspecs', [ActivitySpecificationController::class]);
     //activities
     Route::get('/audit-trail', [AuditController::class, 'index']);
     Route ::post('activities/{id}/restore', [ActivityController::class,'restore']);

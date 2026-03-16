@@ -7,9 +7,11 @@ use \Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Laravel\Scout\Searchable;
+
 class Office_Department_Division extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, Searchable;
 
     protected $touches = ['users'];
 
@@ -36,4 +38,14 @@ class Office_Department_Division extends Model
     {
         return $this->morphMany(Audit::class, 'auditable');
     }
+
+    public function toSearchableArray(): array
+{
+    return [
+        'id'          => (int) $this->id,
+        'officeCode'  => $this->officeCode,
+        'name'        => $this->name,
+        'description' => $this->description,
+    ];
+}
 }
