@@ -6,16 +6,34 @@ use App\Http\Requests\AddOfficeDepartmentDivisionRequest;
 use App\Http\Resources\OfficeResource; // Import the Resource
 use App\Models\Office_Department_Division;
 use Illuminate\Http\Request;
-
-
+use App\Models\User;
+use App\Http\Resources\UserResource;
 class OfficeDepartmentController extends Controller
 {
-    public function index()
-    {
-        $offices = Office_Department_Division::withTrashed()->get();
-        // Return as a collection
-        return OfficeResource::collection($offices);
-    }
+public function index(Request $request)
+{
+    $departments = Office_Department_Division::search($request->query('search', ''))
+        ->when($request->filled('officeCode'), function($scoutQuery) use ($request) {
+            $scoutQuery->where('officeCode', $request->officeCode);
+        })
+        ->when($request->filled('account_role_id') && $request->account_role_id !== 'all', function($scoutQuery) use ($request) {
+            $scoutQuery->where('account_role_id', $request->account_role_id);
+        })
+        ->query(function($eloquentQuery) use ($request) {
+            if ($request->query('status') === 'archived') {
+                $eloquentQuery->onlyTrashed();
+            } else {
+                $eloquentQuery->withoutTrashed();
+            }
+
+            $eloquentQuery->orderBy('name', 'asc');
+        })
+        ->get();
+
+    return OfficeResource::collection($departments)->additional([
+        'success' => true,
+    ]);
+}
 
     public function store(AddOfficeDepartmentDivisionRequest $request)
     {

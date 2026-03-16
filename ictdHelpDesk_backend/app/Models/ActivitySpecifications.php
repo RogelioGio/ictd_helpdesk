@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Laravel\Scout\Searchable;
 
 class ActivitySpecifications extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, Searchable;
     protected $table = "activityspecification";
 
     protected $fillable = [
@@ -18,7 +19,16 @@ class ActivitySpecifications extends Model
         'activity_id',
     ];
 
-
+public function toSearchableArray(): array
+    {
+        // Based on your database image, these are the key searchable fields
+        return [
+            'id'                        => (int) $this->id,
+            'activitySpecificationCode' => $this->activitySpecificationCode,
+            'name'                      => $this->name,
+            'description'               => $this->description,
+        ];
+    }
     public function activity(){
         return $this->belongsTo(Activity::class, 'activity_id', 'id');
     }

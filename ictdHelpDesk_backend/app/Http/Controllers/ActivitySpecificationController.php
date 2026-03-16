@@ -24,19 +24,27 @@ class ActivitySpecificationController extends Controller
             ->setStatusCode(201);
         
     }
-  public function index(Request $request)
+public function index(Request $request)
 {
+    // 1. Initialize Scout search with the 'query' or 'search' parameter
+    $specifications = ActivitySpecifications::search($request->query('search', ''))
+        // 2. Use query() to handle Eloquent-specific logic like Soft Deletes
+        ->query(function ($eloquentQuery) use ($request) {
+            
+            // Handle Soft Delete filtering (Active vs Archived)
+            if ($request->query('status') === 'archived') {
+                $eloquentQuery->onlyTrashed();
+            } else {
+                $eloquentQuery->withoutTrashed();
+            }
 
-    $query = ActivitySpecifications::with(['activity']);
-
-    
-    if ($request->query('status') === 'archived') {
-        $query->onlyTrashed(); 
-    } else {
-        $query->withoutTrashed();
-    }
-
-    $specifications = $query->get();
+            // Optional: Eager load the parent activity if needed
+            // $eloquentQuery->with('activity');
+            
+            // Sort results
+            $eloquentQuery->orderBy('name', 'asc');
+        })
+        ->get();
 
     return ActivitySpecificationResource::collection($specifications)->additional([
         'success' => true,

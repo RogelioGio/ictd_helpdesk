@@ -17,7 +17,10 @@ class OfficeResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'officeCode'=> $this->officeCode   ,
             'description' => $this->description,
         ];
     }
+
+    
 }
