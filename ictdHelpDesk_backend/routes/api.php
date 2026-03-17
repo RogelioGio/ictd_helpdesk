@@ -83,7 +83,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
     Route::apiResource('tickets', TicketController::class);
 
-Route::apiResource('departments', OfficeDepartmentController::class);
+    Route::apiResource('departments', OfficeDepartmentController::class);
     Route::get('/search/tickets', [TicketController::class, 'search']);
     Route::get('/search/users', [UserController::class, 'search']);
     Route::get('/activityspecs', [ActivitySpecificationController::class]);

@@ -7,7 +7,11 @@ use App\Http\Requests\AddUserRequest;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Ticket;
+use App\Notifications\TicketCreated;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
+
 class UserController extends Controller
 {
 
@@ -259,6 +263,19 @@ public function bulkRestore(Request $request)
         'message' => "Successfully restored {$count} users."
     ]);
 }
+
+// Test function to send notification to user
+    public function NotificateUser() {
+        $ticket = Ticket::first(); // Get the first ticket for testing
+
+       $targets = User::whereHas('account_role', function($query) {
+            $query->whereIn('name', ['Manager', 'Officer', 'Admin', 'System Admin']);
+        })->get();
+
+        foreach ($targets as $user) {
+            $user->notify(new TicketCreated($ticket, $user));
+        }
+    }
 
 
 }
