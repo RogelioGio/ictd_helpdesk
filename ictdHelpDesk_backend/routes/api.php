@@ -103,3 +103,4 @@ Route::apiResource('departments', OfficeDepartmentController::class);
     Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
 
     Route::get('/feedback/dimensions', [FeedbackController::class, 'getDimensions']);
+Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);

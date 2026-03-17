@@ -19,11 +19,11 @@ class TicketResource extends JsonResource
                 'ticketId' => $this->ticketId,
                 'activity' => [
                     'id' => $this->activity_id ? $this->activity_id : 'N/A',
-                    'name' => $this->activity->name ? $this->activity->name : 'N/A',
+                    'name' => $this->activity->name ? $this->activity->name ?? 'N/A' : 'N/A',
                 ],
                 'activitySpecification' => [
                     'id' => $this->activitySpecification_id ? $this->activitySpecification_id : 'N/A',
-                    'name' => $this->activitySpecification ? $this->activitySpecification->name : 'N/A'
+                    'name' => $this->activitySpecification ? $this->activitySpecification->name ?? 'N/A' : 'N/A'
                 ],
                 'requester' => [
                     'id' => $this->requester_id ? $this->requester_id : 'N/A',
@@ -42,7 +42,7 @@ class TicketResource extends JsonResource
                 ],
                 'timeline' => $this->timeline ? $this->timeline->map(function($status) {
                     return [
-                        'name' => $status->name,
+                        'name' => $status->name?? 'N/A',
                         'created_at' => $status->pivot->created_at,
                         'updated_at' => $status->pivot->updated_at,
                         'user' => [
