@@ -21,7 +21,6 @@ class ActivitySpecifications extends Model
 
 public function toSearchableArray(): array
     {
-        // Based on your database image, these are the key searchable fields
         return [
             'id'                        => (int) $this->id,
             'activitySpecificationCode' => $this->activitySpecificationCode,

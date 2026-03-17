@@ -218,6 +218,14 @@ public function cancelReasons(): BelongsToMany
                     ->withPivot('custom_reason')
                     ->withTimestamps();
     }
+public function AssignedTickets()
+{
+    return $this->belongsToMany(Ticket::class, 'ticketassignment', 'user_id', 'ticket_id')
+        ->using(RequestAssignment::class) // Tells Laravel to use your custom Pivot model
+        ->withPivot('id', 'deleted_at')   // Access pivot specific columns
+        ->withTimestamps();
+}
+
 }
 
 

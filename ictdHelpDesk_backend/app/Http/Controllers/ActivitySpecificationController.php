@@ -12,7 +12,34 @@ class ActivitySpecificationController extends Controller
 {
     
   
+public function index(Request $request)
+{
+    // Ensure this class name matches your Model file exactly!
+    $activities = ActivitySpecifications::search($request->query('search', ''))
+        ->query(function ($eloquentQuery) use ($request) {
+            
+            // Handle Soft Deletes
+            if ($request->query('status') === 'archived') {
+                $eloquentQuery->onlyTrashed();
+            } else {
+                $eloquentQuery->withoutTrashed();
+            }
 
+            // Apply Sorting
+            $eloquentQuery->orderBy('name', 'asc');
+        })
+        ->get();
+
+    return ActivitySpecificationResource::collection($activities)->additional([
+        'success' => true,
+        'message' => $request->query('status') === 'archived' 
+            ? 'Archived Activity Specifications retrieved successfully.' 
+            : 'Activity Specifications retrieved successfully.',
+        'meta' => [
+            'total' => $activities->count(),
+        ]
+    ]);
+}
     public function store(AddActivitySpecification $request)
     {
         $data = $request->validated();
@@ -24,38 +51,7 @@ class ActivitySpecificationController extends Controller
             ->setStatusCode(201);
         
     }
-public function index(Request $request)
-{
-    // 1. Initialize Scout search with the 'query' or 'search' parameter
-    $specifications = ActivitySpecifications::search($request->query('search', ''))
-        // 2. Use query() to handle Eloquent-specific logic like Soft Deletes
-        ->query(function ($eloquentQuery) use ($request) {
-            
-            // Handle Soft Delete filtering (Active vs Archived)
-            if ($request->query('status') === 'archived') {
-                $eloquentQuery->onlyTrashed();
-            } else {
-                $eloquentQuery->withoutTrashed();
-            }
 
-            // Optional: Eager load the parent activity if needed
-            // $eloquentQuery->with('activity');
-            
-            // Sort results
-            $eloquentQuery->orderBy('name', 'asc');
-        })
-        ->get();
-
-    return ActivitySpecificationResource::collection($specifications)->additional([
-        'success' => true,
-        'message' => $request->query('status') === 'archived' 
-            ? 'Archived Activity Specifications retrieved successfully.' 
-            : 'Activity Specifications retrieved successfully.',
-        'meta' => [
-            'total' => $specifications->count(),
-        ]
-    ]);
-}
 
     /**
      * Display the specified resource.
