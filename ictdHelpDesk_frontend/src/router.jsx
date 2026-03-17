@@ -13,6 +13,7 @@ import OfficerRedirect from "./views/OfficerRedirect";
 import CreateTicketUsers from "./views/CreateTicketUsers";
 import CreateFeedback from "./views/CreateFeedback";
 import { UserReviewTicket } from "./views/UserReviewTicket";
+import WorkloadMonitoring from "./views/WorkloadMonitoring";
 
 const router = createBrowserRouter([
     {
@@ -26,6 +27,10 @@ const router = createBrowserRouter([
             {
                 path: "usermanagement",
                 element: <UserManagement/>,
+            },
+            {
+                path: "workloadmonitoring",
+                element: <WorkloadMonitoring/>,
             },
             {
                 path: "ticketmanagement",

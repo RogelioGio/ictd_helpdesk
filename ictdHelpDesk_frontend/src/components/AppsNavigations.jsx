@@ -1,4 +1,4 @@
-import { ChevronRight, Cog, Contact, FileChartColumn, FileSliders, Flag, LayoutDashboard, MessageCircleWarning, Monitor, MonitorCog, ShieldUser, Sticker, Table, User, UserCog, UserStar, Wrench } from "lucide-react";
+import { ChevronRight, Cog, Contact, FileChartColumn, FileSliders, Flag, LayoutDashboard, List, MessageCircleWarning, Monitor, MonitorCog, ShieldUser, Sticker, Table, User, UserCog, UserStar, Workflow, Wrench } from "lucide-react";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -45,7 +45,13 @@ export const navigationItems = {
                 icon: <Cog/>,
                 isActive: false,
                 url: "/systemconfiguration"
-            }
+            },
+            {
+                title: "Workload Monitoring",
+                url: "/workloadmonitoring",
+                icon: <Workflow/>,
+                isActive: false,
+            }, 
     ],
     SystemAdminReport: [
         {
@@ -130,8 +136,8 @@ export const navigationItems = {
             url: "/ticketmanagement"
         },
         {
-            title: "Officer Management",
-            icon: <UserStar/>,
+            title: "Workload Monitoring",
+            icon: <List/>,
             isActive: false,
         },    
     ],

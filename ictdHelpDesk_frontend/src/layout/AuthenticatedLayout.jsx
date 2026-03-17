@@ -48,7 +48,16 @@ export default function AuthenticatedLayout() {
         if (!user) return;
 
         const channelName = `App.Models.User.${user.id}`;
+        // const channelName = `ticket.${user.account_role_id}`
         const channel = echoInstance.private(channelName);
+
+        echoInstance.private(channelName).notification((notification) => {
+            console.log("Received notification:", notification);
+            toast(notification.message, {
+                description: "You have a new notification.",
+                duration: 5000,
+            });
+        })
         
         return () => {
             echoInstance.leave(channelName);
