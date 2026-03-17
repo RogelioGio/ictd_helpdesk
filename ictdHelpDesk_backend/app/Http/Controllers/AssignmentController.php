@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\AssignmentResource;
 use App\Models\Ticket;
 use App\Models\RequestAssignment;
 use App\Http\Resources\TicketResource;
@@ -14,6 +15,32 @@ class AssignmentController extends Controller
      * Technician requests a ticket.
      * Logic: Save to 'requestassignment' table.
      */
+// public function index(Request $request)
+// {
+//     $assignments = RequestAssignment::search($request->query('search', ''))
+//         ->query(function ($eloquentQuery) use ($request) {
+            
+//             // Eager load with "Safety Nets" for deleted records
+//             $eloquentQuery->with([
+//                 'ticket' => function($q) { $q->withTrashed(); },
+//                 'user' => function($q) { $q->withTrashed(); }
+//             ]);
+
+//             if ($request->query('status') === 'archived') {
+//                 $eloquentQuery->onlyTrashed();
+//             } else {
+//                 $eloquentQuery->withoutTrashed();
+//             }
+            
+//             $eloquentQuery->orderBy('created_at', 'desc');
+//         })
+//         ->get();
+
+//     return AssignmentResource::collection($assignment)->additional([
+//         'success' => true,
+//     ]);
+//}
+
     public function requestAssignment(Request $request, Ticket $ticket)
     {
         $userId = Auth::id();

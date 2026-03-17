@@ -83,24 +83,28 @@ class UserController extends Controller
         ]);
     }
 
+public function show(Request $request, $id)
+{
+    // 1. Identifying requested includes from the URL
+    $includes = explode(',', $request->query('include', ''));
 
-    public function show(Request $request, $id)
-    {
-        // Prevent showing current user data in this specific admin view
-        if ($request->user()->id == $id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You cannot view your own account details through the management list.'
-            ], 403);
-        }
+    // 2. Fetch the user with their base relationships
+    $user = User::withTrashed()
+        ->with(['office_department_division', 'account_role'])
+        // Load the tickets only if requested in Postman
+        ->when(in_array('tickets', $includes), function ($query) {
+            $query->with(['AssignedTickets' => function($q) {
+                // As an admin, you might want to see even the soft-deleted assignments
+                $q->withTrashed(); 
+            }]);
+        })
+        ->findOrFail($id);
 
-        $user = User::with(['office_department_division', 'account_role'])
-            ->withTrashed()
-            ->findOrFail($id);
-
-        return (new UserResource($user))
-            ->additional(['message' => 'User retrieved successfully.']);
-    }
+    return (new UserResource($user))->additional([
+        'success' => true,
+        'message' => 'User and assigned tickets retrieved successfully.'
+    ]);
+}
 
     public function update(UpdateUserRequest $request, $id)
     {

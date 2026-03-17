@@ -5,9 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Laravel\Scout\Searchable;
 class Activity extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, Searchable;
 
     protected $touches = ['tickets'];
 

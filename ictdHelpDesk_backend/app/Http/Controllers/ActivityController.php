@@ -26,26 +26,44 @@ class ActivityController extends Controller
 
    public function index(Request $request) 
 {
-    
-    $query = Activity::query();
+    $activity = Activity::search($request->query('search', ''))
+        ->query(function ($eloquentQuery) use ($request) {
+            if ($request->query('status') === 'archived') {
+                $eloquentQuery->onlyTrashed();
+            } else {
+                $eloquentQuery->withoutTrashed();
+            }
+            $eloquentQuery->orderBy('name', 'asc');
+        })
+        ->get();
+    // $query = Activity::query();
 
     
-    if ($request->query('status') === 'archived') {
-        $query->onlyTrashed(); 
-    } else {
-        $query->withoutTrashed(); 
-    }
+    // if ($request->query('status') === 'archived') {
+    //     $query->onlyTrashed(); 
+    // } else {
+    //     $query->withoutTrashed(); 
+    // }
 
     
-    $activities = $query->get();
+    // $activities = $query->get();
 
-    return ActivityResource::collection($activities)->additional([
+    // return ActivityResource::collection($activities)->additional([
+    //     'success' => true,
+    //     'message' => $request->query('status') === 'archived' 
+    //         ? 'Archived activities retrieved successfully.' 
+    //         : 'Activities retrieved successfully.',
+    //     'meta' => [
+    //         'total' => $activities->count(),
+    //     ]
+    // ]);
+    return ActivityResource::collection($activity)->additional([
         'success' => true,
         'message' => $request->query('status') === 'archived' 
             ? 'Archived activities retrieved successfully.' 
             : 'Activities retrieved successfully.',
         'meta' => [
-            'total' => $activities->count(),
+            'total' => $activity->count(),
         ]
     ]);
 }
