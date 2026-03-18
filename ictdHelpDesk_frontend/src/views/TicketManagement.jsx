@@ -268,39 +268,6 @@ export default function TicketManagement() {
         cell: ({row}) => {
             const ticket = row.original;
             return (
-                // <DropdownMenu>
-                //     <DropdownMenuTrigger asChild>
-                //         <Button variant="ghost" className="data-[state=open]:bg-muted text-muted-foreground flex size-8" size="icon">
-                //             <EllipsisVertical/>
-                //         </Button>
-                //     </DropdownMenuTrigger>
-                //     <DropdownMenuContent>
-                //         <DropdownMenuItem onSelect={() => nav(`/ticket/${ticket.ticketId}/details`)}>
-                //             <Eye className="w-4 h-4" data-icon="inline-start"/>
-                //             Details
-                //         </DropdownMenuItem>
-                //         {
-                //             [3, 4, 5, 6].includes(ticket.status.id) ?
-                //             null : 
-                //             <DropdownMenuItem onSelect={() => {
-                //                 setTicket(ticket);
-                //                 setOpenAssign(true);
-                //             }}>
-                //                 <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                //                 Assign
-                //             </DropdownMenuItem>
-                //         }
-                //         <DropdownMenuSeparator />
-                //         <DropdownMenuItem variant="destructive"
-                //             onSelect={() => {
-                //                 setTicket(ticket);
-                //                 setDeleteOpen(true);
-                //             }}>
-                //             <Trash className="w-4 h-4" data-icon="inline-start"/>
-                //             Delete
-                //         </DropdownMenuItem>
-                //     </DropdownMenuContent>
-                // </DropdownMenu>
                 <ActionCell ticket={ticket} nav={nav} setTicket={setTicket} setOpenAssign={setOpenAssign} setDeleteOpen={setDeleteOpen} />
             )
         }
@@ -332,7 +299,7 @@ export default function TicketManagement() {
                                 </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-5xl">
-                            <AddTicket setOpen={setOpen} fetchTickets={fetchTickets}/>
+                            <AddTicket setOpen={setOpen} fetchTickets={fetchTickets} activityOption={activityOptions}/>
                         </DialogContent>
                     </Dialog>
                 </div>

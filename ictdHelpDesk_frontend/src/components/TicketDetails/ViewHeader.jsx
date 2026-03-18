@@ -120,16 +120,16 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
             High: {
                 icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <OctagonAlert strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-yellow-700",
-                bg: "bg-yellow-700/10",
-                border: "border-yellow-700"
+                color: "text-orange-700",
+                bg: "bg-orange-700/10",
+                border: "border-orange-700"
             },
             Medium: {
                 icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-green-500",
-                bg: "bg-green-500/10",
-                border: "border-green-500"
+                color: "text-yellow-700",
+                bg: "bg-yellow-700/10",
+                border: "border-yellow-700"
             },
             Low: {
                 icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
