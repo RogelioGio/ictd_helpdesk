@@ -94,13 +94,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('activitiesSpecifications/{id}/restore', [ActivitySpecificationController::class,'restore']);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
 
-    Route::get('/report/summary', [ReportsController::class, 'generateSummaryReport']);
-    Route::get('/report', [TicketController::class, 'testTicketReport']);
-    Route::get('/report/ticketstatus', [ReportsController::class,'generateTicketStatusReport']);
-    Route::get('/report/officer-performance', [ReportsController::class, 'generateOfficerPerformanceReport']);
-    Route::get('/report/cancelled-tickets', [ReportsController::class, 'generateCancellationRateReport']);
+
+    Route::get('/report/{type}', [ReportsController::class, 'generate']);
     Route::post('tickets/{ticket}/feedback', [FeedbackController::class, 'handleSubmit']);
     Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
 
     Route::get('/feedback/dimensions', [FeedbackController::class, 'getDimensions']);
-Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
+// Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
