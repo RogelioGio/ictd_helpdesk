@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Ticket;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Office_Department_Division;
+use App\Models\TicketTimeline;
+use Carbon\Carbon;
 class ReportsController extends Controller
 {
 public function generateSummaryReport(Request $request)
@@ -241,4 +243,54 @@ public function generateIncidentAnalysisReport(Request $request)
     
     return response()->json(['message' => 'Incident Analysis Report generation logic goes here.']);
 }   
+
+public function getLatestStatus(Request $request)
+{
+    $filter = $request->query('filter', 'day'); 
+    $targetDate = $request->query('date', now()->toDateString());
+    
+    $end = \Carbon\Carbon::parse($targetDate)->endOfDay();
+    
+    $start = match($filter) {
+        'week'   => \Carbon\Carbon::parse($targetDate)->subDays(7)->startOfDay(),
+        '30days' => \Carbon\Carbon::parse($targetDate)->subDays(30)->startOfDay(),
+        default  => \Carbon\Carbon::parse($targetDate)->startOfDay(),
+    };
+
+    // 1. Simple Activity Fetch (No "Latest" subquery)
+    // This grabs EVERY status change that happened in this time window
+    $report = TicketTimeline::whereBetween('created_at', [$start, $end])->get();
+
+    // 2. Group by Date and Aggregate
+    $dailyReport = $report->groupBy(function($item) {
+        return $item->created_at->toDateString(); 
+    })->map(function ($dayGroup, $date) {
+        $openCount = $dayGroup->where('status_id', 1)->count();
+        $resolvedCount = $dayGroup->where('status_id', 4)->count();
+
+        return [
+            'date'           => $date,
+            'Open'           => $openCount,
+            'Assigned'       => $dayGroup->where('status_id', 2)->count(),
+            'Responded'      => $dayGroup->where('status_id', 3)->count(),
+            'Resolved'       => $resolvedCount,
+            'Closed'         => $dayGroup->where('status_id', 5)->count(),
+            'DailyTotal'     => $dayGroup->count(),
+            
+            // Resolution Rate: (Resolved / Open) * 100
+            'ResolutionRate' => $openCount > 0 
+                ? round(($resolvedCount / $openCount) * 100, 2) . '%' 
+                : ($resolvedCount > 0 ? '100%' : '0%') 
+        ];
+    })->values();
+
+    return response()->json([
+        'Span'  => $filter,
+        'Range' => [
+            'Start' => $start->toDateString(),
+            'End'   => $end->toDateString(),
+        ],
+        'Data'  => $dailyReport,
+    ]);
+}
 }

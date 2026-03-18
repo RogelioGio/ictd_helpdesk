@@ -226,6 +226,12 @@ public function AssignedTickets()
         ->withTimestamps();
 }
 
+
+public function latestStatus() 
+{
+    return $this->hasOne(TicketTimeline::class, 'ticket_id')->latestOfMany('created_at');
+}
+
 }
 
 

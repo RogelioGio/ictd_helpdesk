@@ -103,7 +103,4 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
 
     Route::get('/feedback/dimensions', [FeedbackController::class, 'getDimensions']);
-
-
-    //Test notification route
-    Route::get('/notify-test', [UserController::class, 'NotificateUser']);
+Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
