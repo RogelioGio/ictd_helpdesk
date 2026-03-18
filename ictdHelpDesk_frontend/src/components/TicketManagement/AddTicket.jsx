@@ -13,12 +13,31 @@ import TicketForm from "./TicketForm";
 import { AddTicketInputProvider } from "@/contexts/AddTicketInputContext";
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthProvider";
 
-const AddTicket = ({setOpen, fetchTickets}) => {
+const AddTicket = ({setOpen, fetchTickets, activityOption}) => {
     const {user} = useAuth();
     const [submitting, setSubmitting] = useState(false);
+    
+    useEffect(()=>{
+        if (activityOption.activityOption.length > 0 && activityOption.activitySpecificationOption.length > 0) return;
+        function fetchActivityOptions() {
+            axiosClient.get('api/activities').then(({data}) => {
+                setActivityOptions((prev) => ({...prev, "activityOption" : data.data}))
+            }).catch((error) => {});
+        }
+        function fetchActivitySpecificationOptions() {
+            axiosClient.get('api/activitiesSpecifications').then(({data}) => {
+                setActivityOptions((prev) => ({...prev, "activitySpecificationOption" : data.data}))
+            }).catch((error) => {});
+        }
+
+        fetchActivityOptions();
+        fetchActivitySpecificationOptions();
+    }, [])
+
+
 
 
     const formik = useFormik({
@@ -55,7 +74,7 @@ const AddTicket = ({setOpen, fetchTickets}) => {
                     Fill in the details below to open a new support ticket. Specify the activity type, and asset number to get started.
                 </DialogDescription>
             </DialogHeader>
-                <TicketForm formik={formik}/>
+                <TicketForm formik={formik} activityOptions={activityOption.activityOption} activitySpecificationOptions={activityOption.activitySpecificationOption} />
             <DialogFooter>
                 <DialogClose asChild>
                     <Button variant="outline" size="lg">

@@ -27,7 +27,8 @@ public function toArray($request): array
         'accountroles' => [
             'id' => $this->account_role_id,
             'name' => $this->account_role ? $this->account_role->name : 'No Role Found',
-        ]
+        ],
+        'assigned_tickets' => $this->AssignedTickets->count() > 0 ? TicketResource::collection($this->AssignedTickets) : []
     ];
 
 }

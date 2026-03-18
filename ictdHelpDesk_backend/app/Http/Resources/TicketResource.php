@@ -51,6 +51,15 @@ class TicketResource extends JsonResource
                         ]
                     ];
                 }) : [],
+                'latestTimelineStatus' => $this->timeline && $this->timeline->last() ? [
+                    'name' => $this->timeline->last()->name,
+                    'created_at' => $this->timeline->last()->pivot->created_at,
+                    'updated_at' => $this->timeline->last()->pivot->updated_at,
+                    'user' => [
+                        'id' => $this->timeline->last()->pivot->user_id,
+                        'name' => $this->timeline->last()->pivot->user ? $this->timeline->last()->pivot->user->firstName . ' ' . $this->timeline->last()->pivot->user->lastName : 'N/A',
+                    ]
+                ] : [],
                 'assignment' => $this->responder && $this->responder->count() > 0 ? $this->responder->map(function($responder) {
                     return [
                         'id' => $responder->id,

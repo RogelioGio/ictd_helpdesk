@@ -57,9 +57,9 @@ import { Fragment, memo, use, useEffect, useState } from "react";
 
 
 
-const TicketForm = ({formik}) => {
-    const [activityOptions, setActivityOptions] = useState([]);
-    const [activitySpecificationOptions, setActivitySpecificationOptions] = useState([]);
+const TicketForm = ({formik, activityOptions, activitySpecificationOptions}) => {
+    // const [activityOptions, setActivityOptions] = useState([]);
+    // const [activitySpecificationOptions, setActivitySpecificationOptions] = useState([]);
     
 
     return (

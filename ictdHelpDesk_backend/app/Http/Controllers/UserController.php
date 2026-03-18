@@ -95,7 +95,7 @@ public function show(Request $request, $id)
         ->when(in_array('tickets', $includes), function ($query) {
             $query->with(['AssignedTickets' => function($q) {
                 // As an admin, you might want to see even the soft-deleted assignments
-                $q->withTrashed(); 
+                $q->withTrashed();
             }]);
         })
         ->findOrFail($id);
@@ -195,32 +195,36 @@ public function resetPassword($id)
 
 }
 
-public function userPerRole($roleID){
-    $officers = User::whereHas('account_role', function($query) use ($roleID) {
-        $query->where('id', $roleID);
-    })->get();
+    public function userPerRole($roleID){
+        $officers = User::whereHas('account_role', function($query) use ($roleID) {
+            $query->where('id', $roleID);
+        })->get();
 
-    return UserResource::collection($officers)->additional([
-        'success' => true,
-        'meta'    => [
-            'total' => $officers->count(),
-        ]
-    ]);
-}
+        return UserResource::collection($officers)->additional([
+            'success' => true,
+            'meta'    => [
+                'total' => $officers->count(),
+            ]
+        ]);
+    }
 
-public function getResponders()
-{
-    $responders = User::whereHas('account_role', function($query) {
-        $query->whereIn('id', [2, 3, 4, ]); // Assuming 'Responder' has ID 2, 'Officer' has ID 3, 'Admin' has ID 4, and 'Super Admin' has ID 5
-    })->get();
+    public function getResponders(Request$request)
+    {
+        $responders = User::whereHas('account_role', function($query) {
+            $query->whereIn('id', [3, 4]); // Assuming 'Responder' has ID 2, 'Officer' has ID 3, 'Admin' has ID 4, and 'Super Admin' has ID 5
+        })
+        ->when($request->account_role_id && $request->account_role_id !== 'all', function($query) use ($request) {
+            $query->where('account_role_id', $request->account_role_id);
+        })
+        ->get();
 
-    return UserResource::collection($responders)->additional([
-        'success' => true,
-        'meta'    => [
-            'total' => $responders->count(),
-        ]
-    ]);
-}
+        return UserResource::collection($responders)->additional([
+            'success' => true,
+            'meta'    => [
+                'total' => $responders->count(),
+            ]
+        ]);
+    }
 public function bulkDestroy(Request $request) {
     $request->validate([
         'ids' => 'required|array', // Ensure this matches your Postman key
