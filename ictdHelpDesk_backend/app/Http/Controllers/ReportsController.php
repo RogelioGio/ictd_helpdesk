@@ -24,82 +24,66 @@ protected $reportService;
 
 public function generate(Request $request, $type)
 {
-        
-       
+    // 1. Get the unified report data
+    $reportData = $this->getReportData($request, $type);
 
-        
-        
-    // 1. Get the data and headers based on the type
-    if ($type === 'summary') {
-        $rows = $this->reportService->getSummaryData($request->all());
-        $reportId = $this->reportService->generateReportId('summary');
-        $headers = ['Department', 'Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled', 'Total'];
-        $title = "Ticket Summary Report";
-        $dataTitle = "Ticket Summary Data";
-    } elseif ($type === 'performance') {
-        $rows = $this->reportService->getOfficerPerformanceData($request->all());
-        $headers = ['Officer Name', 'Total Handled', 'Feedback Count'];
-        $title = "Officer Performance Report";
-    } elseif ($type === 'satisfaction') {
-    // Get the complex category-grouped data from Service
-    $categories = $this->reportService->getSatisfactionData($request->all());
-    
-    $headers = ['Service Dimension', 'Average', 'Percentage', 'Interpretation'];
-    $title = "Service Satisfaction Report";
-    
-    // Flatten the categories into a single list of rows for the template
-    // This allows the "Universal Template" to print multiple tables worth of data
-    $rows = collect();
-    foreach ($categories as $cat) {
-        // Optional: Add a separator row for the Category Name
-        $rows->put($cat['category_name'], ['', '', '']); 
-        
-        foreach ($cat['dimensions'] as $dim) {
-            $rows->put($dim['name'], [
-                $dim['average'],
-                $dim['percentage'],
-                $dim['interpretation']
-            ]);
-        }
-    }
-}
-    else {
-        abort(404);
+    // 2. Check the request: Do they want JSON (UI) or PDF?
+    if ($request->wantsJson() || $request->get('format') === 'json') {
+        return response()->json($reportData);
     }
 
-    // 2. Resolve the Office Code label dynamically
-    // We check for 'department_ids' (array) OR 'department_id' (single)
-    $deptIds = $request->get('department_ids', []);
-    if ($request->filled('department_id')) {
-        $deptIds = [$request->department_id];
-    }
-
-  $rawDepts = $request->get('department_ids');
-$deptIds = is_string($rawDepts) ? explode(',', $rawDepts) : ($rawDepts ?? []);
-
-$count = count($deptIds);
-
-// 2. New Multi-Code Logic
-    if ($count === 0) {
-        $officeLabel = "All Departments";
-    } elseif ($count <= 10) {
-        $officeLabel = \App\Models\Office_Department_Division::whereIn('id', $deptIds)
-            ->pluck('officeCode')
-            ->implode(', ');
-    } else {
-        $officeLabel = "$count Selected Departments";
-    }
-
-    // 3. Render the PDF
+    // 3. Otherwise, render the PDF
     return Pdf::loadView('reports.template', [
-        'reportTitle'  => $title,
-        'reportId'     => $reportId ?? null,
-        'dataTitle'    => $dataTitle,
+        'reportTitle'  => $reportData['title'],
+        'reportId'     => $reportData['reportId'] ?? null,
+        'dataTitle'    => $reportData['dataTitle'] ?? null,
         'reportPeriod' => strtoupper($request->filter_type ?? 'All Time'),
-        'officeCode'   => $officeLabel, // USE THE DYNAMIC LABEL HERE
-        'headers'      => $headers,
-        'rows'         => $rows
-    ])->setPaper('a4', 'portrait')->setOption(['isPhpEnabled' => true])->stream();
+        'officeCode'   => $this->reportService->resolveOfficeLabel($request->all()),
+        'headers'      => $reportData['headers'],
+        'rows'         => $reportData['rows']
+    ])
+    ->setPaper('a4', 'portrait')
+    ->setOption(['isPhpEnabled' => true])
+    ->stream();
+}
+
+/**
+ * Internal helper to keep the logic in one place
+ */
+private function getReportData(Request $request, $type)
+{
+    return match ($type) {
+        'summary' => [
+            'rows'      => $this->reportService->getSummaryData($request->all()),
+            'headers'   => ['Department', 'Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled', 'Total'],
+            'title'     => "Ticket Summary Report",
+            'dataTitle' => "Ticket Summary Data",
+            'reportId'  => $this->reportService->generateReportId('summary'),
+        ],
+        'performance' => [
+            'rows'      => $this->reportService->getOfficerPerformanceData($request->all()),
+            'headers'   => ['Officer Name', 'Total Handled', 'Feedback Count'],
+            'title'     => "Officer Performance Report",
+            'dataTitle' => "Officer Performance Data",
+            'reportId' => $this->reportService->generateReportId('perfomance'),
+        ],
+        'satisfaction' => [
+            'rows'      => $this->reportService->getFlattenedSatisfactionData($request->all()),
+            'headers'   => ['Service Dimension', 'Average', 'Percentage', 'Interpretation'],
+            'title'     => "Service Satisfaction Report",
+            'dataTitle' => "Service Satisfaction Data",
+            'reportId' => $this->reportService->generateReportId('satisfaction'),
+        ],
+        'incident_analysis' => [
+        'rows'      => $this->reportService->getIncidentsData($request->all()),
+        'headers'   => ['Activity Category', 'Issue Category', 'Ticket Count', 'Percentage'],
+        'title'     => "Incident Analysis Report",
+        'dataTitle' => "Detailed Breakdown by Department",
+        'reportId'  => $this->reportService->generateReportId('incident'),
+         ],
+        default => abort(404),
+    };
+
 }
 public function generateIncidentAnalysisReport(Request $request)
 {
@@ -156,4 +140,5 @@ public function generateIncidentAnalysisReport(Request $request)
 //         'Data'  => $dailyReport,
 //     ]);
 // }
+
 }

@@ -4,142 +4,114 @@
     <meta charset="utf-8">
     <title>{{ $reportTitle }}</title>
     <style>
-
         body { font-family: 'Helvetica', sans-serif; color: #333; margin: 0; padding: 0; }
         
-       
-     @page {
-        margin: 120px 50px 80px 50px; 
-    }
+        @page {
+            /* 220px clears enough room for Branding + Grey Info Table */
+            margin: 170px 50px 100px 50px; 
+        }
 
-     
+        /* --- FIXED HEADER --- */
+        .report-header {
+            position: fixed;
+            top: -150px; 
+            left: 0;
+            right: 0;
+            height: 140px; 
+            width: 100%;
+        }
+
+        /* --- FIXED FOOTER --- */
         .report-footer {
             position: fixed;
-            bottom: -70px; 
+            bottom: -60px; 
             left: 0;
             right: 0;
             width: 100%;
-            height: 50px;
+            height: 60px;
             border-top: 1px solid #000;
-            font-family: serif;
-            font-size: 11px;
+            padding-top: 10px;
         }
 
-        /* Header Tables */
-        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        /* Tables */
+        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
         .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #000; }
-        .info-table th { background-color: #f2f2f2; border: 1px solid #000; font-size: 12px; padding: 8px; }
-        .info-table td { border: 1px solid #000; padding: 5px; font-size: 11px; }
+        .info-table th { background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; }
+        .info-table td { border: 1px solid #000; padding: 4px; font-size: 10px; }
 
-        /* Main Data Table */
-        .entryTable { width: 100%; border-collapse: collapse; border: 1px solid #000; }
+        .entryTable { width: 100%; border-collapse: collapse; border: 1px solid #000; margin-top: 0%; margin-bottom: 30px;  }
         .entryTable thead th { background-color: #f2f2f2; border: 1px solid #000; font-size: 10px; padding: 8px; }
         .entryTable tbody td { border: 1px solid #000; padding: 5px; font-size: 11px; text-align: center; }
         
         /* Utility */
         .text-left { text-align: left !important; padding-left: 10px !important; }
+        .data-cell { text-align: center; vertical-align: middle; } /* Fixed selector */
 
-        /* Table inside footer for alignment */
         .footer-table { width: 100%; border-collapse: collapse; border: none; }
-        .footer-table td { border: none !important; vertical-align: top; }
+        .footer-table td { border: none !important; vertical-align: top; line-height: 1.2; }
 
-        
-.report-header {
-    position: fixed;
-    top: -100px; 
-    left: 0;
-    right: 0;
-    height: 80px;
-    width: 100%;
-}
+        /* Ensure Table Headers Repeat on Page 2 */
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
 
-
-thead {
-    display: table-header-group;
-}
-
-
-tr {
-    page-break-inside: avoid;
-}
-
-main {
-    margin-top: 10px;
-}
-data{
-    text-align: center;
-    vertical-align: middle; /* Ensures they are also centered top-to-bottom */
-}
-
-.page-number:before {
-    content: "Page " counter(page);
-}
-
-.page-count:before {
-    content: " of " counter(pages);
-}
-.footer-table td {
-    border: none !important;
-    vertical-align: bottom; /* This keeps both sides aligned at the bottom */
-    padding: 0;
-}
-
+        main { margin-top: 0px; }
     </style>
 </head>
 <body>
 
- <footer class="report-footer">
-    <table class="footer-table" style="width: 100%; border-collapse: collapse;">
+<header class="report-header">
+    <table class="header-table">
         <tr>
-            <td style="text-align: left; width: 33%; vertical-align: top;">
-                <div style="font-size: 10px;; font-family: arial; margin-top: 5px;">
-                    ID: {{ $reportId }}
-                </div>
+            <td style="width: 20%; text-align: right;">
+                <img src="{{ public_path('lra-new-logo.png') }}" width="70">
             </td>
+            <td style="text-align: center; width: 60%;">
+                <p style="margin: 0; font-size: 12px;">Republic of the Philippines</p>
+                <p style="margin: 0; font-size: 14px; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
+                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+            </td>
+            <td style="width: 20%; font-size: 10px; vertical-align: middle;">ICTD Help Desk</td>
+        </tr>
+    </table>
 
-            <td style="text-align: center; width: 34%;"></td>
+    <table class="info-table">
+        <thead>
+            <tr>
+                <th colspan="2" style="text-align: center;">TICKET SUMMARY REPORT</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="width: 60%;"><strong>Generated by:</strong> System</td>
+                <td style="width: 40%;"><strong>Report Period:</strong> ALL TIME</td>
+            </tr>
+            <tr>
+                <td colspan="2"><strong>Department Office Code:</strong> All Departments</td>
+            </tr>
+        </tbody>
+    </table>
+</header>
 
-            <td style="text-align: right; width: 33%; vertical-align: top;">
+<footer class="report-footer">
+    <table class="footer-table">
+        <tr>
+            <td style="text-align: left; width: 50%;">
+                <div style="font-size: 9px; font-family: monospace; color: #333;">ID: {{ $reportId }}</div>
+                </td>
+            <td style="text-align: right; width: 50%;">
                 <div style="font-size: 10px;">Timestamp: {{ now()->format('M d, Y g:i A') }}</div>
-                <div style="font-size: 10px;">Generated by ICTD Help Desk</div>
+                <div style="font-size: 9px; color: #666;">Generated by ICTD Help Desk</div>
             </td>
         </tr>
     </table>
 </footer>
-    <header class="report-header">
-<div class="header-table">
-        <table style="width: 100%;">
-            <tr>
-                <td style="width: 20%; text-align: right;"><img src="{{ public_path('lra-new-logo.png') }}" alt="Logo" width="80"></td>
-                <td style="text-align: center; font-size: 14px; width: 60%;">
-                    <p style="margin: 0">Republic of the Philippines</p>
-                    <p style="margin: 0; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
-                    <p style="margin: 0">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
-                </td>
-                <td style="width: 20%; height: 10px; vertical-align: middle;">
-                 <p style="margin: 0; font-size: 10;">ICTD Help Desk </p>
-                </td>
-            </tr>
-        </table>
-    </div>
-    </header>
-    
 
-    <table class="info-table">
+<main>
+    <table class="entryTable">
         <thead>
-            <tr><th colspan="8" style="text-transform:uppercase;">{{$reportTitle}}</th></tr> 
-        </thead>
-        <tbody>
             <tr>
-                <td colspan="4"><strong>Generated by:</strong> {{ auth()->user()->Firstname ?? 'System' }}</td>
-                <td colspan="4; "><strong>Report Period:</strong> {{ $reportPeriod ?? date('Y-m-d') }}</td>
-            </tr>
-            <tr>
-                <td colspan="8"><strong>Department Office Code:</strong> {{ $officeCode ?? 'N/A' }}</td>
-            </tr>
-        </tbody>
-          <thead>
-            <tr><th colspan="8" style="text-transform:uppercase;font-size: 12px; font-weight: bold;">{{$dataTitle}}</th></tr> 
+                <th colspan="8" style="text-transform:uppercase; font-size: 12px;">{{$dataTitle}}</th>
+            </tr> 
             <tr>
                 @foreach($headers as $header)
                     <th @if($loop->first) class="text-left" @endif>{{ $header }}</th>
@@ -151,31 +123,22 @@ data{
                 <tr>
                     <td class="text-left"><strong>{{ $label }}</strong></td>
                     @foreach($values as $value)
-                        <td>{{ $value }}</td>
+                        <td class="data-cell">{{ $value }}</td>
                     @endforeach
                 </tr>
             @endforeach
         </tbody>
     </table>
+</main>
 
-    <table class="entryTable">
-      
-    </table>
-
-  <script type="text/php">
+<script type="text/php">
     if (isset($pdf)) {
-        $font = $fontMetrics->get_font("arial", "normal");
+        $font = $fontMetrics->get_font("helvetica", "normal");
         $size = 9;
-        $color = array(0,0,0); // Black
-        $word_space = 0.0;
-        $char_space = 0.0;
-        $angle = 0.0;
-
-        // X = horizontal position (50 matches your left margin)
-        // Y = vertical position (780 is usually the sweet spot for the footer area)
-        $pdf->page_text(50, 810, "Page {PAGE_NUM} of {PAGE_COUNT}", $font, $size, $color, $word_space, $char_space, $angle);
+        // This places the page number 20px below the ID line in the footer
+        $pdf->page_text(40, 775, "Page {PAGE_NUM} of {PAGE_COUNT}", $font, $size, array(0,0,0));
     }
 </script>
+
 </body>
- 
 </html>
