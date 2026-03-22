@@ -7,7 +7,8 @@ import { Toaster } from 'sonner'
 import { AuthContextProvider } from './contexts/AuthProvider'
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
+  // <StrictMode>
+  // </StrictMode>
     <AuthContextProvider>
       <Toaster
         toastOptions={{
@@ -21,5 +22,4 @@ createRoot(document.getElementById('root')).render(
         }}/>
       <RouterProvider router={router}/>
     </AuthContextProvider>
-  </StrictMode>
 )

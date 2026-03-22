@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Search, SquareMenu, Trash, UserCog, Wrench } from "lucide-react";
+import { AlertCircle, Bell, Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Search, SquareMenu, Ticket, Trash, UserCog, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,14 @@ export default function TicketManagement() {
     });
     const nav = useNavigate();
 
+    // const handleNewTicket = (newTicket) => {
+    //     setTickets((prev) => {
+    //         const exist = tickets.some((t) => t.id === newTicket.id);
+    //         if(exist) return prev;
+    //         return [newTicket, ...prev];
+    //     });
+    // }
+
     useEffect(()=>{
         Promise.all([
             axiosClient.get('api/activities'),
@@ -44,6 +52,21 @@ export default function TicketManagement() {
                 activitySpecificationOption: specs.data.data
             });
         });
+
+        const handleLiveUpdate = (event) => {
+            const newTicket = event.detail;
+            setTickets((prev) => {
+                if (prev.find(t => t.id === newTicket.id)) return prev;
+                return [newTicket, ...prev];
+            });
+            // console.log("Received live update for new ticket:", newTicket);
+        }
+
+        window.addEventListener("new-ticket-notification", handleLiveUpdate);
+
+        return () => {
+            window.removeEventListener("new-ticket-notification", handleLiveUpdate);
+        };
     }, [])
 
     const fetchTickets = useCallback((currentParams = params) => {
@@ -279,6 +302,9 @@ export default function TicketManagement() {
             return {...prev, search: value}
         })
     }, [])
+
+    
+
 
     return (
         <div className="flex flex-1 flex-col">

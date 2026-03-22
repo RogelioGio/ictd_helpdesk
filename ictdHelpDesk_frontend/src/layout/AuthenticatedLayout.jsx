@@ -13,31 +13,14 @@ import { NavigationProvider } from "@/contexts/NavigationProvider";
 import ActiveTicketSidebar from "@/components/ActiveTicketSidebar";
 import TicketDetailsPage from "@/views/TicketDetailsPage";
 import { echoInstance } from "@/echo";
+import { useNotification } from "@/hooks/useNotification";
 
 
 export default function AuthenticatedLayout() {
     const {user, accountRole, loading} = useAuth();
     const nav = useNavigate();
 
-    useEffect(() => {
-        if (!user) return;
-        
-        const channelName = `App.Models.User.${user.id}`;
-        // const channelName = `ticket.${user.account_role_id}`
-        const channel = echoInstance.private(channelName);
-
-        echoInstance.private(channelName).notification((notification) => {
-            console.log("Received notification:", notification);
-            toast(notification.message, {
-                description: "You have a new notification.",
-                duration: 5000,
-            });
-        })
-        
-        return () => {
-            echoInstance.leave(channelName);
-        };
-    }, [user?.id])
+    useNotification(user);
 
     if(loading) {
         return null;

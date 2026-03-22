@@ -31,6 +31,7 @@ public function index(Request $request)
         $scoutQuery->where('priority_id', $request->priority_id);})
     ->when($request->status_id && $request->status_id !== 'all', function($scoutQuery) use ($request) {
         $scoutQuery->where('status_id', $request->status_id);})
+    ->orderBy('created_at', 'desc')
     ->get();
 
     // $query = Ticket::with([
@@ -367,6 +368,10 @@ $ticket->timeline()->attach($ticket->status_id, [
     $ticket->status_id = 5; // Closed
     $ticket->dateClosed = now();
     $ticket->save();
+
+    $ticket->timeline()->attach($ticket->status_id, [
+        'user_id' => Auth::id(),
+    ]);
 
     return response()->json([
         'success' => true,

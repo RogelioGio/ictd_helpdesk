@@ -111,6 +111,8 @@ class AssignmentController extends Controller
             ]);
         }
 
+        $ticket->timeline()->attach($ticket->status_id, ['user_id' => Auth::id()]);
+
         $assignment->forceDelete();
 
         return (new TicketResource($ticket->load('responder')))
