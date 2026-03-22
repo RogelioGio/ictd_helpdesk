@@ -10,33 +10,51 @@ use App\Http\Requests\UpdateActivity;
 
 class ActivitySpecificationController extends Controller
 {
-    
-  
+
+
 public function index(Request $request)
 {
     // Ensure this class name matches your Model file exactly!
-    $activities = ActivitySpecifications::search($request->query('search', ''))
-        ->query(function ($eloquentQuery) use ($request) {
-            
-            // Handle Soft Deletes
+    // $activities = ActivitySpecifications::search($request->query('search', ''))
+    //     ->query(function ($eloquentQuery) use ($request) {
+
+    //         // Handle Soft Deletes
+    //         if ($request->query('status') === 'archived') {
+    //             $eloquentQuery->onlyTrashed();
+    //         } else {
+    //             $eloquentQuery->withoutTrashed();
+    //         }
+
+    //         // Apply Sorting
+    //         $eloquentQuery->orderBy('name', 'asc');
+    //     })
+    //     ->get();
+
+    // return ActivitySpecificationResource::collection($activities)->additional([
+    //     'success' => true,
+    //     'message' => $request->query('status') === 'archived'
+    //         ? 'Archived Activity Specifications retrieved successfully.'
+    //         : 'Activity Specifications retrieved successfully.',
+    //     'meta' => [
+    //         'total' => $activities->count(),
+    //     ]
+    // ]);
+    $activitySpecification = ActivitySpecifications::search($request->query('search', ''))->
+        query(function ($eloquentQuery) use ($request) {
             if ($request->query('status') === 'archived') {
                 $eloquentQuery->onlyTrashed();
             } else {
                 $eloquentQuery->withoutTrashed();
             }
-
-            // Apply Sorting
             $eloquentQuery->orderBy('name', 'asc');
         })
+        ->take(100)
         ->get();
-
-    return ActivitySpecificationResource::collection($activities)->additional([
+    return ActivitySpecificationResource::collection($activitySpecification)->additional([
         'success' => true,
-        'message' => $request->query('status') === 'archived' 
-            ? 'Archived Activity Specifications retrieved successfully.' 
-            : 'Activity Specifications retrieved successfully.',
+        'message' => 'Activity Specifications retrieved successfully.',
         'meta' => [
-            'total' => $activities->count(),
+            'total' => $activitySpecification->count(),
         ]
     ]);
 }
@@ -49,7 +67,7 @@ public function index(Request $request)
             ->additional(['message' => 'Activity Specification created successfully.'])
             ->response()
             ->setStatusCode(201);
-        
+
     }
 
 
@@ -63,7 +81,7 @@ public function index(Request $request)
 
     }
 
-    
+
     public function update(UpdateActivity $request, $Id)
     {
         $specification = ActivitySpecifications::findOrFail($Id);
@@ -72,7 +90,7 @@ public function index(Request $request)
             ->additional(['message' => 'Activity Specification updated successfully.']);
     }
 
-    
+
     public function destroy($Id)
     {
         $specification = ActivitySpecifications::findOrFail($Id);
@@ -83,7 +101,7 @@ public function index(Request $request)
             'message' => 'Activity Specification moved to archive.'
         ]);
     }
-    
+
     public function restore($Id)
     {
         $specification = ActivitySpecifications::onlyTrashed()->findOrFail($Id);
@@ -94,5 +112,5 @@ public function index(Request $request)
             'message' => 'Activity Specification restored successfully.'
         ]);
     }
-    
+
 }

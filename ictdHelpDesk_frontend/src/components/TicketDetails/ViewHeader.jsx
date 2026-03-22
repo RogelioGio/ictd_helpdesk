@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { differenceInDays, format, formatDistanceToNow } from "date-fns";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import TicketDropdownActions from "./TicketDropdownActions";
+import CancelTicket from "./CancelTicket";
 
 const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openResolve}) => {
     const nav = useNavigate();
@@ -21,6 +22,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
     const [responding, setResponding] = useState(false);
     const [resolving, setResolving] = useState(false);
     const [closing, setClosing] = useState(false);
+    const [openCancel, setOpenCancel] = useState(false);
 
     const handleChange = (value) => {
         requestAnimationFrame(() => {
@@ -143,7 +145,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
     return (
         <div className="flex flex-row px-4">
                 {
-                    user?.account_role_id == 4 ? null : 
+                    accountRole === "User" || accountRole === "Officer" ? null : 
                     <Button variant="outline" size="icon" onClick={() => nav(backNavigation[accountRole]?.fromTicketDetails || -1)}>
                         <ArrowLeft className="w-4 h-4" data-icon="inline-start"/>
                     </Button>
@@ -258,15 +260,131 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                                 </div>
                                             }
                                             <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
-                                            <TicketDropdownActions accountrole={accountRole}/> 
+                                            <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
                                         </>
-                                    : null
+                                    :accountRole === "Manager" ?
+                                    <>
+                                        {
+                                            ticket?.status?.name === "Assigned" && ticket?.requester?.id == user.id ?
+                                            <Button variant="outline" size="lg" onClick={() => handleResponded(ticket?.id)} disabled={responding}>
+                                                <Wrench className=""/>
+                                                Mark as Responded
+                                            </Button>
+                                            : ticket?.status?.name === "Responded" ?
+                                            <div className="px-4 flex flex-row gap-5">
+                                                <div className="flex flex-col justify-end items-end">
+                                                    <p className="text-sm text-slate-500 font-medium">Reponse Time</p>
+                                                    <p className="font-bold">{
+                                                        differenceInDays(new Date(), new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null)) > 0 ?
+                                                        format(new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null), "MMMM dd yyyy") :
+                                                        formatDistanceToNow(new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null), { addSuffix: true })
+                                                    }
+                                                    </p>
+                                                </div>
+                                                <div className={`border ${statusStyling["Responded"].border} ${statusStyling["Responded"]?.bg || "bg-slate-700/10"} ${statusStyling["Responded"]?.color || "text-slate-700 border "} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                                    <Wrench className="w-6 h-6" data-icon="inline-end"/>
+                                                </div>      
+                                            </div> : null
+                                        }
+                                        {
+                                            ticket?.status?.name === "Open" ||  ticket?.status?.name === "Assigned" ?
+                                            <TicketPriority handleChange={handleChange} ticket={ticket} Criticality={Criticality}/>
+                                            : 
+                                            <div className="px-4 flex xl:flex-row flex-row-reverse gap-5">
+                                                <div className="flex flex-col justify-end items-end">
+                                                    <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
+                                                    <p className="font-bold">{ticket.priority.name}</p>
+                                                </div>
+                                                <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
+                                                    {Criticality[ticket.priority.name]?.bigIcon}
+                                                </div>      
+                                            </div>
+                                        }
+                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
+                                    </>
+                                    : accountRole === "Officer" ? <>
+                                        {
+                                            ticket?.status?.name === "Responded" ?
+                                            <div className="px-4 flex flex-row gap-5">
+                                                <div className="flex flex-col justify-end items-end">
+                                                    <p className="text-sm text-slate-500 font-medium">Reponse Time</p>
+                                                    <p className="font-bold">{
+                                                        differenceInDays(new Date(), new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null)) > 0 ?
+                                                        format(new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null), "MMMM dd yyyy") :
+                                                        formatDistanceToNow(new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null), { addSuffix: true })
+                                                    }
+                                                    </p>
+                                                </div>
+                                                <div className={`border ${statusStyling["Responded"].border} ${statusStyling["Responded"]?.bg || "bg-slate-700/10"} ${statusStyling["Responded"]?.color || "text-slate-700 border "} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                                    <Wrench className="w-6 h-6" data-icon="inline-end"/>
+                                                </div>      
+                                            </div> :null
+                                        }
+                                        {
+                                            ticket.priority ? 
+                                            <div className="px-4 flex xl:flex-row flex-row-reverse gap-5">
+                                                <div className="flex flex-col justify-end items-end">
+                                                    <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
+                                                    <p className="font-bold">{ticket.priority.name}</p>
+                                                </div>
+                                                <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
+                                                    {Criticality[ticket.priority.name]?.bigIcon}
+                                                </div>      
+                                            </div> : null
+                                        }
+                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
+                                    </>
+                                    :  accountRole === "User" ? 
+                                    <>
+                                        {
+                                            ticket.priority.name !== "No Critical Level" ? 
+                                            <div className="px-4 flex xl:flex-row flex-row-reverse gap-5">
+                                                <div className="flex flex-col justify-end items-end">
+                                                    <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
+                                                    <p className="font-bold">{ticket.priority.name}</p>
+                                                </div>
+                                                <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
+                                                    {Criticality[ticket.priority.name]?.bigIcon}
+                                                </div>      
+                                            </div> : null
+                                        }
+                                        {
+                                            ticket?.status?.name === "Assigned" ?
+                                            <Button variant="outline" size="lg" onClick={() => handleResponded(ticket?.id)} disabled={responding}>
+                                                <Wrench className=""/>
+                                                Mark as Responded
+                                            </Button>
+                                            : ticket?.status?.name === "Responded" ?
+                                            <div className="px-4 flex flex-row gap-5">
+                                                <div className="flex flex-col justify-end items-end">
+                                                    <p className="text-sm text-slate-500 font-medium">Reponse Time</p>
+                                                    <p className="font-bold">{
+                                                        differenceInDays(new Date(), new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null)) > 0 ?
+                                                        format(new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null), "MMMM dd yyyy") :
+                                                        formatDistanceToNow(new Date(ticket?.timeline.find(item => item.name === "Responded")?.created_at || null), { addSuffix: true })
+                                                    }
+                                                    </p>
+                                                </div>
+                                                <div className={`border ${statusStyling["Responded"].border} ${statusStyling["Responded"]?.bg || "bg-slate-700/10"} ${statusStyling["Responded"]?.color || "text-slate-700 border "} w-12 h-12 rounded-md flex items-center justify-center`}>
+                                                    <Wrench className="w-6 h-6" data-icon="inline-end"/>
+                                                </div>      
+                                            </div> : null
+                                        }
+                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
+                                    </> : null
+
                                 }
                             </div>
                         </div>
                         </>
                     }
                 </div>
+                {
+                    openCancel ? <CancelTicket  open={openCancel} onOpenChange={() => setOpenCancel(false)} ticket={ticket} getTicket={getTicket}/> : null
+                }
             </div>
     );
 }
@@ -308,22 +426,17 @@ const TicketPriority = ({handleChange, ticket, Criticality}) => {
     )
 }
 
-// const TicketPriorityBadge = ({ticket, Criticality}) => {
-//      return (
-//         <p>Hello</p>
-//      )
-// }
-
 const ActionButtons = ({ticket, openResolve, resolving, nav}) => {
+    const {user, accountRole} = useAuth();
     return <>
         {
-            ticket?.status?.name === "Responded" ?
+            ticket?.status?.name === "Responded" && ticket.assignment.some(a => a.id === user.id) ?
             <Button variant="outline" size="lg" onClick={() => openResolve(true)} disabled={resolving}>
                 <ClipboardCheck className=""/>
                 Mark as Resolved
             </Button>
-            : ticket?.status?.name === "Resolved" ?
-            <Button variant="outline" size="lg" onClick={() => nav(`/ticket/${ticket?.ticketId}/details/leave_feedback`)}>
+            : ticket?.status?.name === "Resolved" && ticket?.requester?.id === user.id ?
+            <Button variant="outline" size="lg" onClick={() => nav(accountRole === "User" ? `/app/${ticket?.ticketId}/details/leave_feedback` : accountRole === "Officer" ? `/officer/${ticket?.ticketId}/details/leave_feedback` : `/ticket/${ticket?.ticketId}/details/leave_feedback`)} disabled={resolving}>
                 <CircleDot className=""/>
                 Close Ticket
             </Button> : null

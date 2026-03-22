@@ -11,8 +11,10 @@ use App\Http\Controllers\ActivitySpecificationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\CancelReasonTicket;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\ReportsController;
+use App\Models\CancelReason;
 use App\Models\Ticket;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -103,4 +105,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
 
     Route::get('/feedback/dimensions', [FeedbackController::class, 'getDimensions']);
-Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
+    Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
+
+    Route::get('/officer/tickets', [TicketController::class, 'officerTicket']);
+    Route::get('/user/tickets', [TicketController::class, 'userTickets']);
+
+    Route::apiResource('/cancel-reasons', CancelReasonTicket::class);
+
+    Route::post('/notify', [UserController::class, 'NotificateUser']);

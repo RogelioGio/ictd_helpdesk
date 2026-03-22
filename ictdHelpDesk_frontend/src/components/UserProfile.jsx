@@ -7,9 +7,11 @@ import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+import { useAuth } from "@/contexts/AuthProvider";
 const UserProfile = ({data}) => {
     const nav = useNavigate();
     const {isMobile} = useSidebar();
+    const {setAuthState} = useAuth();
 
     function handleLogout() {
     const req = axiosClient.post('/api/logout')
@@ -17,7 +19,8 @@ const UserProfile = ({data}) => {
     toast.promise(req, {
         loading: 'Logging out...',
         success: () => {
-            nav('/login');
+            setAuthState(prev => ({ ...prev, user: null, accountRole: null }));
+            console.log("Logout successful");
             return 'Logout successful';
         },
         error: 'Logout failed',

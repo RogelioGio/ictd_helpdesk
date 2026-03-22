@@ -73,6 +73,23 @@ class TicketResource extends JsonResource
                         'designation' => $responder->designation ? $responder->designation : 'N/A',
                     ];
                 }) : [],
+                'assignmentRequests' => $this->requests ? $this->requests->map(function($request) {
+                    return [
+                        'id' => $request->id,
+                        'user' => [
+                            'id' => $request->user_id,
+                            'name' => $request->user ? $request->user->firstName . ' ' . $request->user->lastName : 'N/A',
+                            'accountRole' => $request->user && $request->user->account_role ? $request->user->account_role->name : 'N/A',
+                            'designation' => $request->user && $request->user->designation ? $request->user->designation : 'N/A',
+                            'office_department_division' => [
+                                'id' => $request->user && $request->user->office_department_division ? $request->user->office_department_division->id : 'N/A',
+                                'name' => $request->user && $request->user->office_department_division ? $request->user->office_department_division->name : 'N/A',
+                                'officeCode' => $request->user && $request->user->office_department_division ? $request->user->office_department_division->officeCode : 'N/A',
+                            ]
+                        ],
+                        'created_at' => $request->created_at,
+                    ];
+                }) : [],
                 'feedback' => $this->feedback ? [
                     'id' => $this->feedback->id,
                 ] : [],

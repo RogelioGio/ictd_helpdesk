@@ -9,8 +9,8 @@ import * as Yup from 'yup';
 const LoginForm = () => {
     const [submitting, setSubmitting] = useState(false);
     const [cokinized, setCokinized] = useState(false);
-    const { setUser } = useAuth();
     const nav = useNavigate();
+    const {setAuthState} = useAuth();
 
     useEffect(() => {
         axiosClient.get('/sanctum/csrf-cookie').
@@ -43,16 +43,28 @@ const LoginForm = () => {
             } 
             await toast.promise(axiosClient.post('/api/login', values), {
                 loading: 'Logging in...',
-                success: (response) => {
-                    setUser(response.data.user);
-                    if([4].includes(response.data.user.account_role_id)) {
-                        nav('/tickets');
-                        return 'Login successful.';
-                    }else if([5].includes(response.data.user.account_role_id)){
-                        nav('/create-ticket')
-                        return 'Login successful'
+                success: ({data}) => {
+                    const roleMapping = {
+                        1: "SystemAdmin",
+                        2: "Administrator",
+                        3: "Manager",
+                        4: "Officer",
+                        5: "User"
                     }
-                    nav('/dashboard');
+
+                    setAuthState({
+                        user: data.user,
+                        accountRole: roleMapping[data.user.account_role_id] || null,
+                        loading: false,
+                    });
+                    
+                    if (data.user.account_role_id === 5) {
+                        nav('/app/create');
+                    }else if (data.user.account_role_id === 4) {
+                        nav('/officer');
+                    } else {
+                        nav('/');
+                    }
                     return 'Login successful';
                 },
                 error: (err) => err.response?.data?.message || 'Login failed',

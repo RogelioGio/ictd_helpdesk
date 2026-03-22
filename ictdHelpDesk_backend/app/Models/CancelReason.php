@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class CancelReason extends Model
 {
+    protected $fillable = ['reason', 'description'];
+
     public function cancellations()
     {
         return $this->hasMany(Cancellation::class, 'cancel_reason_id');
