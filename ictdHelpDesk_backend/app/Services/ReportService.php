@@ -10,59 +10,77 @@ class ReportService
 {
 
 protected function applyFilters($query, $filters)
-    {
-        if (!empty($filters['status_filter'])) {
-            $query->where('status_id', $filters['status_filter']);
-        }
-
-        if (($filters['filter_type'] ?? '') === 'monthly') {
-            $query->whereMonth('created_at', now()->month)
-                  ->whereYear('created_at', now()->year);
-        }
-
-        if (!empty($filters['department_id'])) {
-            $query->whereHas('requester', function ($q) use ($filters) {
-                $q->where('office_department_division_id', $filters['department_id']);
-            });
-        }
-
-        return $query;
+{
+    // 1. Status Filter
+    if (!empty($filters['status_filter'])) {
+        $query->where('status_id', $filters['status_filter']);
     }
 
-public function getSummaryData($filters){
+    $type = $filters['filter_type'] ?? '';
 
-$query = Ticket::with(['requester.office_department_division']);
-
-// Handle multiple departments (an array)
-if (!empty($filters['department_ids'])) {
-    $deptIds = $filters['department_ids'];
-
-    // If it's a string (e.g., "1,2,3,4"), turn it into an array [1, 2, 3, 4]
-    if (is_string($deptIds)) {
-        $deptIds = explode(',', $deptIds);
+    // 2. Handle DAILY
+    if ($type === 'day') {
+        $date = !empty($filters['date']) ? \Carbon\Carbon::parse($filters['date']) : now();
+        $query->whereDate('created_at', $date);
     }
 
-  
-    if (is_array($deptIds) && count($deptIds) > 0) {
+    // 3. Handle WEEKLY
+    if ($type === 'weekly') {
+        $week = $filters['week'] ?? now()->weekOfYear;
+        // WEEK(..., 1) ensures the week starts on Monday to match your Carbon logic
+        $query->whereRaw('WEEK(created_at, 1) = ?', [$week])
+              ->whereYear('created_at', now()->year);
+    }
+
+    // 4. Handle MONTHLY
+    if ($type === 'monthly') {
+        $month = $filters['month'] ?? now()->month;
+        $query->whereMonth('created_at', $month)
+              ->whereYear('created_at', now()->year);
+    }
+
+    // 5. Handle Department Filter
+    if (!empty($filters['department_id'])) {
+        $query->whereHas('requester', function ($q) use ($filters) {
+            $q->where('office_department_division_id', $filters['department_id']);
+        });
+    }
+
+    return $query;
+} 
+
+public function getSummaryData($filters) {
+    $query = Ticket::with(['requester.office_department_division']);
+
+    // Handle multiple departments (Keep your existing logic)
+    if (!empty($filters['department_ids'])) {
+        $deptIds = is_string($filters['department_ids']) 
+            ? explode(',', $filters['department_ids']) 
+            : $filters['department_ids'];
+
         $query->whereHas('requester', function ($q) use ($deptIds) {
             $q->whereIn('office_department_division_id', $deptIds);
         });
     }
-}$entries = $query->get();
 
-return $entries->groupBy(fn($t) => $t->requester->office_department_division->name ?? 'Unassigned')
-        ->map(fn($dept) => [
-            $dept->where('status_id', 1)->count(), 
-            $dept->where('status_id', 2)->count(), 
-            $dept->where('status_id', 3)->count(), 
-            $dept->where('status_id', 4)->count(), 
-            $dept->where('status_id', 5)->count(), 
-            $dept->where('status_id', 6)->count(), 
-            $dept->count(),                        
-        ]);
+    // CRITICAL FIX: Use the applyFilters method you already wrote!
+    // This will now apply $query->where('status_id', $filters['status_filter'])
+    $query = $this->applyFilters($query, $filters);
 
+    $entries = $query->get();
 
-
+    return $entries->groupBy(fn($t) => $t->requester->office_department_division->name ?? 'Unassigned')
+        ->map(function ($deptTickets) {
+            return [
+                $deptTickets->where('status_id', 1)->count(), // Open
+                $deptTickets->where('status_id', 2)->count(), // Assigned
+                $deptTickets->where('status_id', 3)->count(), // Responded
+                $deptTickets->where('status_id', 4)->count(), // Resolved
+                $deptTickets->where('status_id', 5)->count(), // Closed
+                $deptTickets->where('status_id', 6)->count(), // Cancelled
+                $deptTickets->count(),                        // Total (Now correctly filtered)
+            ];
+        });
 }
 public function generateReportId($reportType)
     {
