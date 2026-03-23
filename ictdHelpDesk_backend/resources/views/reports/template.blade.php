@@ -4,66 +4,114 @@
     <meta charset="utf-8">
     <title>{{ $reportTitle }}</title>
     <style>
-        /* Base Page Setup */
         body { font-family: 'Helvetica', sans-serif; color: #333; margin: 0; padding: 0; }
         
-        /* Top Header Logo Section */
-        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        .header-table td { vertical-align: middle; }
-        
-        /* Metadata/User Info Section */
+        @page {
+            /* 220px clears enough room for Branding + Grey Info Table */
+            margin: 170px 50px 100px 50px; 
+        }
+
+        /* --- FIXED HEADER --- */
+        .report-header {
+            position: fixed;
+            top: -150px; 
+            left: 0;
+            right: 0;
+            height: 140px; 
+            width: 100%;
+        }
+
+        /* --- FIXED FOOTER --- */
+        .report-footer {
+            position: fixed;
+            bottom: -60px; 
+            left: 0;
+            right: 0;
+            width: 100%;
+            height: 60px;
+            border-top: 1px solid #000;
+            padding-top: 10px;
+        }
+
+        /* Tables */
+        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
         .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #000; }
-        .info-table th { background-color: #f2f2f2; border: 1px solid #000; font-size: 12px; padding: 8px; text-align: center; }
-        .info-table td { border: 1px solid #000; padding: 5px; font-size: 11px; text-align: left; }
-        
-        /* Main Dynamic Data Table */
-        .entryTable { width: 100%; border-collapse: collapse; border: 1px solid #000; }
-        .entryTable thead th { background-color: #f2f2f2; border: 1px solid #000; font-size: 10px; padding: 8px; text-align: center; }
+        .info-table th { background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; }
+        .info-table td { border: 1px solid #000; padding: 4px; font-size: 10px; }
+
+        .entryTable { width: 100%; border-collapse: collapse; border: 1px solid #000; margin-top: 0%; margin-bottom: 30px;  }
+        .entryTable thead th { background-color: #f2f2f2; border: 1px solid #000; font-size: 10px; padding: 8px; }
         .entryTable tbody td { border: 1px solid #000; padding: 5px; font-size: 11px; text-align: center; }
         
-        /* Utility Classes */
+        /* Utility */
         .text-left { text-align: left !important; padding-left: 10px !important; }
-        .footer { margin-top: 30px; font-size: 10px; text-align: center; color: #777; }
+        .data-cell { text-align: center; vertical-align: middle; } /* Fixed selector */
+
+        .footer-table { width: 100%; border-collapse: collapse; border: none; }
+        .footer-table td { border: none !important; vertical-align: top; line-height: 1.2; }
+
+        /* Ensure Table Headers Repeat on Page 2 */
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+
+        main { margin-top: 0px; }
     </style>
 </head>
 <body>
-    <div class="header-table">
-        <table style="width: 100%;">
-            <tr>
-                <td style="width: 20%; text-align: right;"><img src="{{ public_path('lra-new-logo.png') }}" alt="Company Logo" width="80"></td>
-                <td style="text-align: center; font-size: 14px; width: 60%;">
-                    <p style="margin: 0">Republic of the Philippines</p>
-                    <p style="margin: 0; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
-                    <p style="margin: 0">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
-                </td>
-                
-                <td style="width: 20%; text-align: right; vertical-align: top;">
-                    <p style="margin: 0; font-size: 12px; font-weight: bold; text-align: left;">{{ $reportTitle }}</p>
-                    <p style="margin: 2; font-size: 11px;text-align: left;">Generated Date:<br> {{ now()->timezone('Asia/Manila')->format('F j, Y, g:i a') }}</p>
-                </td>
-            </tr>
-        </table>
-    </div>
+
+<header class="report-header">
+    <table class="header-table">
+        <tr>
+            <td style="width: 20%; text-align: right;">
+                <img src="{{ public_path('lra-new-logo.png') }}" width="70">
+            </td>
+            <td style="text-align: center; width: 60%;">
+                <p style="margin: 0; font-size: 12px;">Republic of the Philippines</p>
+                <p style="margin: 0; font-size: 14px; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
+                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+            </td>
+            <td style="width: 20%; font-size: 10px; vertical-align: middle;">ICTD Help Desk</td>
+        </tr>
+    </table>
 
     <table class="info-table">
         <thead>
             <tr>
-                <th colspan="4" style="text-transform:uppercase;">{{$reportTitle}}</th>
-            </tr>   
+                <th colspan="2" style="text-align: center;">TICKET SUMMARY REPORT</th>
+            </tr>
         </thead>
         <tbody>
             <tr>
-                <td colspan="2"><strong>Generated by:</strong> {{ auth()->user()->Firstname ?? 'System' }}</td>
-                <td colspan="2"><strong>Report Period:</strong> {{ $reportPeriod ?? date('Y-m-d') }}</td>
+                <td style="width: 60%;"><strong>Generated by:</strong> System</td>
+                <td style="width: 40%;"><strong>Report Period:</strong> ALL TIME</td>
             </tr>
-            <td colspan="4">
-                    <strong>Department Office Code:</strong> {{ $officeCode ?? 'N/A' }}
-                </td>
+            <tr>
+                <td colspan="2"><strong>Department Office Code:</strong> All Departments</td>
+            </tr>
         </tbody>
     </table>
+</header>
 
+<footer class="report-footer">
+    <table class="footer-table">
+        <tr>
+            <td style="text-align: left; width: 50%;">
+                <div style="font-size: 9px; font-family: monospace; color: #333;">ID: {{ $reportId }}</div>
+                </td>
+            <td style="text-align: right; width: 50%;">
+                <div style="font-size: 10px;">Timestamp: {{ now()->format('M d, Y g:i A') }}</div>
+                <div style="font-size: 9px; color: #666;">Generated by ICTD Help Desk</div>
+            </td>
+        </tr>
+    </table>
+</footer>
+
+<main>
     <table class="entryTable">
         <thead>
+            <tr>
+                <th colspan="8" style="text-transform:uppercase; font-size: 12px;">{{$dataTitle}}</th>
+            </tr> 
             <tr>
                 @foreach($headers as $header)
                     <th @if($loop->first) class="text-left" @endif>{{ $header }}</th>
@@ -75,15 +123,22 @@
                 <tr>
                     <td class="text-left"><strong>{{ $label }}</strong></td>
                     @foreach($values as $value)
-                        <td>{{ $value }}</td>
+                        <td class="data-cell">{{ $value }}</td>
                     @endforeach
                 </tr>
             @endforeach
         </tbody>
     </table>
+</main>
 
-    <div class="footer">
-        Page generated by {{ config('app.name') }}
-    </div>
+<script type="text/php">
+    if (isset($pdf)) {
+        $font = $fontMetrics->get_font("helvetica", "normal");
+        $size = 9;
+        // This places the page number 20px below the ID line in the footer
+        $pdf->page_text(40, 775, "Page {PAGE_NUM} of {PAGE_COUNT}", $font, $size, array(0,0,0));
+    }
+</script>
+
 </body>
 </html>

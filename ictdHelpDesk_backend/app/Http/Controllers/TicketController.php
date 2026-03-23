@@ -31,6 +31,7 @@ public function index(Request $request)
         $scoutQuery->where('priority_id', $request->priority_id);})
     ->when($request->status_id && $request->status_id !== 'all', function($scoutQuery) use ($request) {
         $scoutQuery->where('status_id', $request->status_id);})
+    ->orderBy('created_at', 'desc')
     ->get();
 
     // $query = Ticket::with([
@@ -368,6 +369,10 @@ $ticket->timeline()->attach($ticket->status_id, [
     $ticket->dateClosed = now();
     $ticket->save();
 
+    $ticket->timeline()->attach($ticket->status_id, [
+        'user_id' => Auth::id(),
+    ]);
+
     return response()->json([
         'success' => true,
         'message' => 'Ticket closed successfully.',
@@ -377,126 +382,104 @@ $ticket->timeline()->attach($ticket->status_id, [
 public function cancelTicket(Ticket $ticket, Request $request)
 {
     $user = Auth::user();
-
-    // 1. Authorization Guard
-    if (!$user || (int)$user->account_role_id !== 5) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Unauthorized. Only managers can cancel tickets.'
-        ], 403);
-    }
-
-
-    if ((int)$ticket->status_id === 6) {
+    if ($ticket->status_id === 6) {
         return response()->json([
             'success' => false,
             'message' => 'This ticket is already cancelled.'
         ], 400);
     }
 
-
     $request->validate([
         'cancel_reason_id' => 'required',
-        'custom_reason'    => 'required_if:cancel_reason_id,other|nullable|string|max:1000',
-    ]);
-
-
-    Cancellation::create([
-        'ticket_id'        => $ticket->id,
-        'cancelled_by'     => $user->id,
-        'cancel_reason_id' => $request->cancel_reason_id === 'other' ? null : $request->cancel_reason_id,
-        'custom_reason'    => $request->custom_reason,
-        'cancelled_at'     => now(),
+        'custom_reason'    => 'required_if:cancel_reason_id,0|nullable|string|max:1000',
     ]);
 
     $ticket->status_id = 6;
     $ticket->save();
 
-  $ticket->timeline()->attach($ticket->status_id, [
-    'user_id' => Auth::id(),
-]);
+    Cancellation::create([
+        'ticket_id'        => $ticket->id,
+        'cancelled_by'     => $user->id,
+        'cancel_reason_id' => $request->cancel_reason_id === 0 ? null : $request->cancel_reason_id,
+        'custom_reason'    => $request->custom_reason,
+        'cancelled_at'     => now(),
+    ]);
+
+
+
+    $ticket->timeline()->attach($ticket->status_id, [
+        'user_id' => Auth::id(),
+    ]);
 
     return (new TicketResource($ticket->load(['status', 'cancellation'])))
         ->additional([
             'success' => true,
-            'message' => 'Ticket successfully cancelled by ' . $user->firstName
-        ])
-        ->response()
-        ->setStatusCode(200);
-}
-public function getStatsTicket()
-{
-    return response()->json([
-        'open'      => Ticket::where('status_id', 1)->count(),
-        'assigned'  => Ticket::where('status_id', 2)->count(),
-        'responded' => Ticket::where('status_id', 3)->count(),
-        'closed'    => Ticket::where('status_id', 4)->count(),
-        'archived'  => Ticket::onlyTrashed()->count(),
-    ]);
+            'message' => 'Ticket successfully cancelled by ' . $user->firstName . ' ' . $user->lastName
+        ]);
 }
 
-public function testTicketReport()
-{
-    // Fetch the data first
-    $entries = Ticket::with('activity')->get();
-    $totalTickets = $entries->count();
-    $resolvedTickets = $entries->where('status_id', 3)->count();
-    $openTickets = $entries->where('status_id', 1)->count();
-    $closedTickets = $entries->where('status_id', 4)->count();
-
-
-    // Use the absolute path if the short alias 'Pdf' is failing
-    $pdf = Pdf::loadView('reports.template', ['entries' => $entries, 'totalTickets' => $totalTickets, 'resolvedTickets' => $resolvedTickets, 'openTickets' => $openTickets, 'closedTickets' => $closedTickets]);
-
-    return $pdf->stream('ticket_report.pdf');
+public function officerTicket(Request $request) {
+    $user = Auth::id();
+    $tickets = Ticket::with(['requester', 'responder', 'status', 'priority'])
+        ->when($request->status_id === 'active', function($query) use ($user) {
+            $query
+            ->whereHas('priority')
+            ->whereIn('status_id', [1, 2])
+            ->where(function ($subQuery) use ($user) {
+                $subQuery->whereHas('responder', function ($q) use ($user) {
+                            $q->where('user_id', $user);
+                    })->orDoesntHave("responder");
+                });
+        })
+        ->when($request->status_id && $request->status_id === 6, function($query) use ($user) {
+            $query->whereHas('responder', function ($q) use ($user) {
+                $q->where('user_id', $user);
+            })
+            ->where('status_id', 6);
+        })
+        ->when($request->status_id && $request->status_id !== "active" && $request->status_id !== 6, function($query) use ($request, $user) {
+            $query->where('status_id', $request->status_id)
+                  ->whereHas('responder', function ($q) use ($user) {
+                        $q->where('user_id', $user);
+                });
+        })
+        ->orderBy('created_at', 'desc')
+        ->get();
+    return TicketResource::collection($tickets)
+        ->additional([
+            'success' => true,
+            'message' => 'Tickets retrieved successfully.',
+            'ticket'  => $tickets->count() . ' results found.'
+        ]);
 }
 
-// public function generateSummaryReport(Request $request)
-// {
-//     $query = Ticket::query()->with(['requester.office_department_division', 'status', 'priority']);
 
-// if ($request->status_filter) {
-//         $query->where('status_id', $request->status_filter);
-//     }
+public function userTickets(Request $request) {
+    $user = Auth::id();
+    $tickets = Ticket::with(['requester', 'responder', 'status', 'priority'])
+        ->when($request->status_id === 'active', function($query) use ($user) {
+            $query->whereIn('status_id', [1, 2]);
+        })
+        ->when($request->status_id && $request->status_id !== "active", function($query) use ($request) {
+            $query->where('status_id', $request->status_id);
+        })
+        ->where('requester_id', $user)
+        // ->when($request->status_id === 'active', function($query) {
+        //     $query->whereIn('status_id', [1, 2]);
+        // })
+        // ->when($request->status_id && $request->status_id !== "active", function($query) use ($request) {
+        //     $query->where('status_id', $request->status_id);
+        // })
+        ->orderBy('created_at', 'desc')
+        ->get();
+    return TicketResource::collection($tickets)
+        ->additional([
+            'success' => true,
+            'message' => 'Tickets retrieved successfully.',
+            'ticket'  => $tickets->count() . ' results found.'
+        ]);
 
-//     // ... filtering logic (same as before) ...
-//     $entries = $query->get();
 
-//     // 1. Define your dynamic headers
-//     $headers = ['Department', 'Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled', 'Total'];
-
-//     // 2. Prepare your dynamic rows
-//     $rows = $entries->groupBy(fn($t) => $t->requester->office_department_division->name ?? 'Unassigned')
-//         ->map(fn($dept) => [
-//             $dept->where('status_id', 1)->count(),
-//             $dept->where('status_id', 2)->count(),
-//             $dept->where('status_id', 3)->count(),
-//             $dept->where('status_id', 4)->count(),
-//             $dept->where('status_id', 5)->count(),
-//             $dept->where('status_id', 6)->count(),
-//             $dept->count(),
-//         ]);
-
-//     $data = [
-//         'reportTitle'    => 'DEPARTMENT SUMMARY REPORT',
-//         'reportPeriod'   => $request->filter_type ?? 'All Time',
-//         'headers'        => $headers,
-//         'rows'           => $rows,
-//         'totalTickets'   => $entries->count(),
-//         'resolvedTickets'=> $entries->where('status_id', 4)->count(),
-//         'openTickets'    => $entries->where('status_id', 1)->count(),
-//         'closedTickets'  => $entries->where('status_id', 5)->count(),
-//     ];
-
-//     return Pdf::loadView('reports.template', $data)
-//               ->setPaper('a4')
-//               ->stream();
-// }
-
-// // Helper to show what was filtered on the PDF header
-// private function getFilterLabel($id) {
-//     $labels = [1 => 'Open', 2 => 'Assigned', 3 => 'Responded', 4 => 'Resolved', 5 => 'Closed', 6 => 'Cancelled'];
-//     return $labels[$id] ?? 'All Tickets';
-// }
+}
 
 }

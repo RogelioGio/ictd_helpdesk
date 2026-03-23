@@ -1,16 +1,12 @@
-import { ArrowUpFromLine, Ellipsis, EllipsisVertical, Trash } from "lucide-react";
+import { ArrowUpFromLine, CircleMinusIcon, Ellipsis, EllipsisVertical, Trash } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Button } from "../ui/button";
 
-const TicketDropdownActions = ({accountrole}) => {
+const TicketDropdownActions = ({accountrole, ticketStatus, onCancel}) => {
     const dropdDownContents = {
         SystemAdmin: [
             {
-                title: "Export Ticket",
-                icon: ArrowUpFromLine,
-            },
-            {
-                title: "Delete Ticket",
+                title: "Archive Ticket",
                 icon: Trash,
                 destructive: true,
                 seperator: true
@@ -29,14 +25,25 @@ const TicketDropdownActions = ({accountrole}) => {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+                <DropdownMenuItem  className="px-4">
+                    <ArrowUpFromLine className="w-4 h-4" data-icon="inline-start"/>
+                    Export
+                </DropdownMenuItem>
+                {
+                    ticketStatus === "Assigned" || ticketStatus === "Open" ?
+                    <DropdownMenuItem variant="destructive" className="px-4" onSelect={onCancel}>
+                        <CircleMinusIcon className="w-4 h-4" data-icon="inline-start"/>
+                        Cancel Ticket
+                    </DropdownMenuItem> : null
+                }
                 {
                     dropdDownContents[accountrole]?.map((item, index) => (
                         <>
                             {
-                                item.seperator ? 
+                                (ticketStatus === "Assigned" || ticketStatus === "Open") && item.seperator ? 
                                 <DropdownMenuSeparator key={index}/> : null
                             }
-                            <DropdownMenuItem key={index} variant={item.destructive ? "destructive" : "default"} className="px-4">
+                            <DropdownMenuItem key={item.title} variant={item.destructive ? "destructive" : "default"} className="px-4">
                                 <item.icon className="w-4 h-4" data-icon="inline-start"/>
                                 {item.title}
                             </DropdownMenuItem>

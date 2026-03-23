@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 const SiteHeader = () => {
-    const {user} = useAuth();
+    const {user, setUser} = useAuth();
     const {isMobile} = useSidebar();
     const nav = useNavigate();
 
@@ -19,6 +19,7 @@ const SiteHeader = () => {
         toast.promise(req, {
             loading: 'Logging out...',
             success: () => {
+                setUser(null);
                 nav('/login');
                 return 'Logout successful';
             },

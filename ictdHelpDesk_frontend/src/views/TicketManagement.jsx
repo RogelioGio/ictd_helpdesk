@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Search, SquareMenu, Trash, UserCog, Wrench } from "lucide-react";
+import { AlertCircle, Bell, Circle, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, CircleQuestionMark, ClipboardCheck, EllipsisVertical, Eye, File, Flame, MessageCircle, MessageCircleQuestionMark, OctagonAlert, Pencil, Plus, Search, SquareMenu, Ticket, Trash, UserCog, Wrench } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { format, addDays, formatDistanceToNow, set } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AddTicket from "@/components/TicketManagement/AddTicket";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import AssignTicket from "@/components/TicketManagement/AssignTicket";
@@ -23,38 +23,56 @@ export default function TicketManagement() {
     const [openAssign, setOpenAssign] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [open, setOpen] = useState(false);
-    const [activeTicketStaus, setActiveTicketStatus] = useState("all-tickets");
     const [isLoading, setIsLoading] = useState(true);
     const [activityOptions, setActivityOptions] = useState({});
     const [params, setParams] = useState({
         activity_id: "all",
         activitySpecification_id : "all",
         priority_id: "all",
-        status_id: "all"
+        status_id: "all",
+        search: ""
     });
     const nav = useNavigate();
 
+    // const handleNewTicket = (newTicket) => {
+    //     setTickets((prev) => {
+    //         const exist = tickets.some((t) => t.id === newTicket.id);
+    //         if(exist) return prev;
+    //         return [newTicket, ...prev];
+    //     });
+    // }
+
     useEffect(()=>{
-        function fetchActivityOptions() {
-            axiosClient.get('api/activities').then(({data}) => {
-                setActivityOptions((prev) => ({...prev, "activityOption" : data.data}))
-            }).catch((error) => {});
-        }
-        function fetchActivitySpecificationOptions() {
-            axiosClient.get('api/activitiesSpecifications').then(({data}) => {
-                setActivityOptions((prev) => ({...prev, "activitySpecificationOption" : data.data}))
-            }).catch((error) => {});
+        Promise.all([
+            axiosClient.get('api/activities'),
+            axiosClient.get('api/activitiesSpecifications')
+        ]).then(([activities, specs]) => {
+            setActivityOptions({
+                activityOption: activities.data.data,
+                activitySpecificationOption: specs.data.data
+            });
+        });
+
+        const handleLiveUpdate = (event) => {
+            const newTicket = event.detail;
+            setTickets((prev) => {
+                if (prev.find(t => t.id === newTicket.id)) return prev;
+                return [newTicket, ...prev];
+            });
+            // console.log("Received live update for new ticket:", newTicket);
         }
 
-        fetchActivityOptions();
-        fetchActivitySpecificationOptions();
+        window.addEventListener("new-ticket-notification", handleLiveUpdate);
+
+        return () => {
+            window.removeEventListener("new-ticket-notification", handleLiveUpdate);
+        };
     }, [])
 
-
-    const fetchTickets = useCallback(() => {
+    const fetchTickets = useCallback((currentParams = params) => {
         setIsLoading(true); 
         axiosClient.get('api/tickets', {
-            params: params
+            params: currentParams
         }).then(({data}) => {
             setTickets(data.data);
             setIsLoading(false);
@@ -63,6 +81,10 @@ export default function TicketManagement() {
             setIsLoading(false);
         });
     },[params]);
+
+    useEffect(() => {
+        fetchTickets();
+    },[params])
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
 
@@ -274,16 +296,15 @@ export default function TicketManagement() {
     }
     ], []);
 
-    useEffect(() => {
-        fetchTickets();
-    },[fetchTickets])
-
     const handleSearch = useCallback((value) => {
         setParams((prev) => {
             if(prev.search === value) return prev;
             return {...prev, search: value}
         })
     }, [])
+
+    
+
 
     return (
         <div className="flex flex-1 flex-col">
@@ -309,7 +330,12 @@ export default function TicketManagement() {
                             <label htmlFor="ticket-activity" className="font-medium text-xs text-slate-500">
                                 Activity
                             </label>
-                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, activity_id: value}))} >
+                            <Select defaultValue="all" onValueChange={(value) => {
+                                if(params.activitySpecification_id !== "all") {
+                                    setParams((prev) => ({...prev, activitySpecification_id: "all", activity_id: value}));
+                                }
+                                setParams((prev) => ({...prev, activity_id: value}));
+                            }} >
                                 <SelectTrigger className="flex w-full"
                                     size="lg"
                                     id="ticket-activity"
@@ -332,7 +358,7 @@ export default function TicketManagement() {
                             <label htmlFor="ticket-specification" className="font-medium text-xs text-slate-500">
                                 Activity Specification
                             </label>
-                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, activitySpecification_id: value}))}>
+                            <Select value={params.activitySpecification_id  } defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, activitySpecification_id: value}))}>
                                 <SelectTrigger className="flex w-full"
                                     size="lg"
                                     id="ticket-specification"
@@ -412,10 +438,7 @@ export default function TicketManagement() {
                 </div>
             </div>
             <DeleteTicket open={deleteOpen} setOpen={setDeleteOpen} ticket={ticket} fetchTickets={fetchTickets}/>
-            {
-                openAssign && 
-                <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets} assignedOfficer={ticket?.assigment} isDialogbox={true} />
-            }
+            <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={fetchTickets} assignedOfficer={ticket?.assigment} isDialogbox={true} />
         </div>
     )
 }
@@ -488,8 +511,13 @@ const Status = [
 
 const SearchInput = ({onSearchChange, className, setLoading}) => {
     const [localValue, setLocalValue] = useState("");
+    const isFirstRender = useRef(true);
     
     useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return;
+        }
         const timer = setTimeout(() => {
             onSearchChange(localValue);
         }, 500);

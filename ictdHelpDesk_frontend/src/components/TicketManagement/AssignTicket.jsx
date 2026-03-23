@@ -7,7 +7,7 @@ import axiosClient from "@/AxiosClient";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ChevronsRight, Contact, MonitorCog, Shield, User, UserCog, Users, Wrench } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsRight, Contact, LayoutList, MonitorCog, Shield, User, UserCog, Users, Wrench } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
@@ -148,9 +148,9 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
             success: (data) => {
                 setOpen(false);
                 if (refreshTicket) {
-                    refreshTicket(ticket.id);
+                    refreshTicket(ticket.ticketId);
                 } else if (fetchTicket) {
-                    fetchTicket(ticket.id);
+                    fetchTicket(ticket.ticketId);
                 }
                 return "Officers assigned successfully!";
             },
@@ -170,10 +170,6 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
         
         return !isSame;
     }
-
-    useEffect(() => {
-        console.log("Selected Row Model:", roleFilter);    
-    },[roleFilter])
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -206,18 +202,14 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="all-user">
-                                                <Users className="w-4 h-4" data-icon="inline-start"/>
-                                                All Users
-                                            </SelectItem>
-                                            <SelectItem value="2">
-                                                <UserCog className="w-4 h-4" data-icon="inline-start"/>
-                                                Admins
+                                                <LayoutList className="w-4 h-4" data-icon="inline-start"/>
+                                                All Responders
                                             </SelectItem>
                                             <SelectItem value="3">
                                                 <Users className="w-4 h-4" data-icon="inline-start"/>
                                                 Managers</SelectItem>
                                             <SelectItem value="4">
-                                                <Shield className="w-4 h-4" data-icon="inline-start"/>
+                                                <Wrench className="w-4 h-4" data-icon="inline-start"/>
                                                 Officers</SelectItem>
                                         </SelectContent>
                                     </Select>

@@ -52,6 +52,7 @@ class Ticket extends Model
         return
         [
             'ticketId' => $this->ticketId,
+            'created_at' => $this->created_at->timestamp,
 
             //Relations
             'activity' => $this->activity ? $this->activity->name : null,
@@ -227,7 +228,7 @@ public function AssignedTickets()
 }
 
 
-public function latestStatus() 
+public function latestStatus()
 {
     return $this->hasOne(TicketTimeline::class, 'ticket_id')->latestOfMany('created_at');
 }

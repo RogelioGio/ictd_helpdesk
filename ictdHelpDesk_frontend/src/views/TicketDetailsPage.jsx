@@ -23,6 +23,7 @@ import ResolveTicket from "@/components/TicketDetails/ResolveTicket"
 import TicketContent from "@/components/TicketDetails/TicketContent"
 import TicketAssignedOfficers from "@/components/TicketDetails/TicketAssignedOfficers"
 import TicketSidebarContent from "@/components/TicketDetails/TicketSidebarContent"
+import { useAuth } from "@/contexts/AuthProvider"
 
 
 export default function TicketDetailsPage() {
@@ -33,6 +34,7 @@ export default function TicketDetailsPage() {
     const [openDelete, setOpenDelete] = useState(false);
     const [openResolve, setOpenResolve] = useState(false)
     const {isMobile} = useSidebar();
+    const {accountRole} = useAuth();
 
      const statusStyling = {
         Open: {
@@ -132,15 +134,15 @@ export default function TicketDetailsPage() {
                                 }
                                 <Separator />
                                 <TabsContent value="details" className="">
-                                    <div className="h-full grid grid-cols-1 lg:grid-cols-[1fr_400px] grid-rows-[min-content_min-content] gap-y-5 mx-6 2xl:mx-15 lg:grid-rows-[1fr]">
-                                        <TicketContent ticket={ticket} isLoading={isLoading}/>
+                                    <div className={`h-full grid grid-cols-1 ${accountRole=== "Officer" || accountRole === "User" ? "lg:grid-cols-[1fr_350px]" : "lg:grid-cols-[1fr_400px]"} grid-rows-[min-content_min-content] gap-y-5 ${accountRole === "Officer" || accountRole === "User" ? "mx-6" : " mx-12"} lg:grid-rows-[1fr]`}>
+                                        <TicketContent ticket={ticket} isLoading={isLoading} getTicket={getTicket}/>
                                         <TicketSidebarContent ticket={ticket} isLoading={isLoading}/>
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="feedback" className="">
                                 </TabsContent>
                                 <TabsContent value="officers" className="">
-                                    <AssignTicket ticket={ticket} assignedOfficer={ticket.assignment}/>
+                                    <AssignTicket ticket={ticket} assignedOfficer={ticket.assignment} getTicket={getTicket}/>
                                 </TabsContent>
                             </Tabs>   
                 </div>

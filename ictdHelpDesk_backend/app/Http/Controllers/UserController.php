@@ -272,9 +272,7 @@ public function bulkRestore(Request $request)
     public function NotificateUser() {
         $ticket = Ticket::first(); // Get the first ticket for testing
 
-       $targets = User::whereHas('account_role', function($query) {
-            $query->whereIn('name', ['Manager', 'Officer', 'Admin', 'System Admin']);
-        })->get();
+       $targets = User::all(); // Get all users to notify
 
         foreach ($targets as $user) {
             $user->notify(new TicketCreated($ticket, $user));

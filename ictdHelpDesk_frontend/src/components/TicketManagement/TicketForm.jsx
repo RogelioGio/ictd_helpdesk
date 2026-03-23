@@ -74,8 +74,8 @@ const TicketForm = ({formik, activityOptions, activitySpecificationOptions}) => 
                         {
                             formSection.ticketinformation.map((field, index) => {
                                 const placeholder = {
-                                    'activity': 'e.g. Hardware Issue, Software Issue, Network Issue',
-                                    'activitySpecification': 'e.g. Laptop not turning on, Unable to connect to Wi-Fi',
+                                    'activity_id': 'e.g. Repair, Maintenance, Installation',
+                                    'activitySpecification_id': 'e.g. Reformatted hard drive, Replace broken screen, Set up new workstation',
                                     'assetSerialNumber': 'e.g. ASSET-12345',
                                 }
                                 const noActivitySelected = !formik.values.activity_id;
@@ -161,11 +161,13 @@ const formSection = {
             formikAccessor: "activity_id",
             label: "Ticket Activity",
             require: true,
+            placeholder: "e.g. Hardware Issue, Software Issue, Network Issue",
         },
         {
             formikAccessor: "activitySpecification_id",
             label: "Activity Specification",
             require: true,
+            placeholder: "e.g. Laptop not turning on, Unable to connect to Wi-Fi",
         },
         {
             formikAccessor: "assetSerialNumber",

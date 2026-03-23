@@ -64,10 +64,10 @@ class TicketCreated extends Notification implements ShouldQueue
 
     public function broadcastOn()
     {
-        $id = $this->recipient ? $this->recipient->id : $this->id;
+        $id = $this->recipient->id;
         Log::info("Broadcasting to User ID: " . $id);
-
-        return new PrivateChannel('App.Models.User.' . $id);
+        // new PrivateChannel('App.Models.User.' . $id);
+        return Log::info("Broadcasting to User ID: " . $id);
 
     }
 }

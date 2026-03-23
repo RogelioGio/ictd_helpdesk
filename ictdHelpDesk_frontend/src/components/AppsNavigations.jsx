@@ -137,9 +137,10 @@ export const navigationItems = {
         },
         {
             title: "Workload Monitoring",
-            icon: <List/>,
+            url: "/workloadmonitoring",
+            icon: <Workflow/>,
             isActive: false,
-        },    
+        },   
     ],
     ManagerReport: [
         {
@@ -183,7 +184,6 @@ const loginAs = [
 ]
 
 const NavigationGroups = ({items, userRole}) => {
-    const {user, accountRole} = useAuth()
     
     return (
         <SidebarGroup>

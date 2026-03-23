@@ -1,12 +1,24 @@
-import { File, MonitorCog, UserCog, Users, UserStar, Wrench } from "lucide-react"
+import { CircleCheck, File, MonitorCog, UserCog, Users, UserStar, Wrench } from "lucide-react"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "../ui/table"
 import { Skeleton } from "../ui/skeleton"
+import RequestTicketAssignment from "./RequestTicketAssignment"
+import { useAuth } from "@/contexts/AuthProvider"
+import RequestApproval from "./RequestApproval"
+import AssignTicket from "../TicketManagement/AssignTicket"
 
-const TicketAssignedOfficers = ({ assignedOfficers, isLoading}) => {
+const TicketAssignedOfficers = ({ assignedOfficers, isLoading, ticket, getTicket }) => {
+    const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false)
+    const [isRequestApprovalOpen, setIsRequestApprovalOpen] = useState(false)
+    const [openAssign, setOpenAssign] = useState(false)
+    const {user, accountRole} = useAuth();
+
+    const isAssigned = assignedOfficers?.some(officer => officer.id === user?.id);
+    const hasRequestedAssignment = ticket?.assignmentRequests?.some(r => r?.user?.id === user?.id);
+
     const roleStyling = {
         Administrator: {
             text: "Administrator",
@@ -79,66 +91,95 @@ const columns = useMemo(() => [
             {
                 isLoading ? 
                 <Skeleton className=" h-50 rounded-md mr-6 hidden md:flex" /> :
-        <div className="mr-6 flex-col gap-4 hidden md:flex">
-            <div className="overflow-hidden rounded-lg border">
-                <div className="flex w-full justify-between items-center px-6 py-4 bg-muted border-b">
-                    <div className="flex flex-row items-center">
-                        <Wrench strokeWidth={2} className="w-6 h-6 mr-2" data-icon="inline-start"/>
-                        <p className="font-medium text-sm">Assigned Officers</p>
-                        <Badge className="ml-2">{assignedOfficers.length}</Badge>
-                    </div>
-                    <div>
-                        <Button variant="outline">
-                            <File strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
-                            Requests
-                            <Badge className="ml-2">3</Badge>
-                        </Button>
-                        <Button className="ml-2">
-                            <UserCog strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
-                            Assign Officer
-                        </Button>
+                <>
+                <div className="mr-6 flex-col gap-4 hidden md:flex">
+                    <div className="overflow-hidden rounded-lg border">
+                        <div className="flex w-full justify-between items-center px-6 py-4 bg-muted border-b">
+                            <div className="flex flex-row items-center">
+                                <Wrench strokeWidth={2} className="w-6 h-6 mr-2" data-icon="inline-start"/>
+                                <p className="font-medium text-sm">Assigned Officers</p>
+                                <Badge className="ml-2">{assignedOfficers.length}</Badge>
+                            </div>
+                            <div className="flex flex-row gap-2">
+                                {
+                                    ticket.assignmentRequests?.length > 0 && (accountRole === "Manager" || accountRole === "SystemAdmin" || accountRole === "Administrator") &&
+                                    <Button variant="outline" onClick={() => setIsRequestApprovalOpen(true)}>
+                                        <File strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                        Requests
+                                        <Badge className="ml-2">{ticket.assignmentRequests.length}</Badge>
+                                    </Button>
+                                }
+                                {
+                                    ticket.status?.name === "Open" && (accountRole !== "User") ?
+                                    <Button onClick={() => setIsRequestDialogOpen(true)} disabled={(isAssigned || hasRequestedAssignment) || ticket.priority?.id == null ? true : false} variant={isAssigned || hasRequestedAssignment ? "outline" : "default"}>
+                                        {
+                                            isAssigned || hasRequestedAssignment ?
+                                            <>
+                                                <CircleCheck strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                                {hasRequestedAssignment ? "Request Sent" : "Already Assigned"}
+                                            </>
+                                            :
+                                            <>
+                                                <UserStar strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                                Request Assignment
+                                            </>
+                                        }
+                                    </Button> : null
+                                }
+                                {
+                                    (ticket.status?.name === "Open" || ticket.status?.name === "Assigned") && ((accountRole === "Manager" || accountRole === "System Admin" || accountRole === "Administrator"))?
+                                    <Button onClick={() => setOpenAssign(true)} disabled={ticket.priority?.id == null ? true : false} variant={ticket.priority?.id == null ? "outline" : "default"} >
+                                        <UserCog strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
+                                        Assign Officer
+                                    </Button> : null
+                                }
+                            </div>
+                        </div>
+                        <Table>
+                            <TableHeader className="bg-muted sticky top-0 z-10">
+                                {
+                                    table.getHeaderGroups().map(headerGroup => (
+                                        <TableRow key={headerGroup.id}>
+                                            {
+                                                headerGroup.headers.map(header => (
+                                                    <TableHead key={header.id} className="pl-6">
+                                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                    </TableHead>
+                                                ))
+                                            }
+                                        </TableRow>
+                                    ))
+                                }
+                            </TableHeader>
+                            <TableBody>
+                            {
+                                table.getRowModel().rows.length ?
+                                table.getRowModel().rows.map((row) => (
+                                    <TableRow key={row.id}>
+                                        {
+                                            row.getVisibleCells().map((cell) => (
+                                                <TableCell key={cell.id} className="pl-6">
+                                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                                </TableCell>
+                                            ))}
+                                    </TableRow>
+                                )) : 
+                                <TableRow>
+                                    <TableCell colSpan={columns.length} className="text-center py-4">
+                                        No officers assigned to this ticket yet.
+                                    </TableCell>
+                                </TableRow>
+                            }
+                        </TableBody>
+                    </Table>
                     </div>
                 </div>
-                <Table>
-                    <TableHeader className="bg-muted sticky top-0 z-10">
-                        {
-                            table.getHeaderGroups().map(headerGroup => (
-                                <TableRow key={headerGroup.id}>
-                                    {
-                                        headerGroup.headers.map(header => (
-                                            <TableHead key={header.id} className="pl-6">
-                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                            </TableHead>
-                                        ))
-                                    }
-                                </TableRow>
-                            ))
-                        }
-                    </TableHeader>
-                    <TableBody>
-                    {
-                        table.getRowModel().rows.length ?
-                        table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id}>
-                                {
-                                    row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id} className="pl-6">
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                        </TableCell>
-                                    ))}
-                            </TableRow>
-                        )) : 
-                        <TableRow>
-                            <TableCell colSpan={columns.length} className="text-center py-4">
-                                No officers assigned to this ticket yet.
-                            </TableCell>
-                        </TableRow>
-                    }
-                </TableBody>
-            </Table>
-            </div>
-        </div>
-        }
+                
+                <RequestTicketAssignment open={isRequestDialogOpen} setOpen={setIsRequestDialogOpen} ticket={ticket} getTicket={getTicket}/>
+                <RequestApproval data={ticket.assignmentRequests} open={isRequestApprovalOpen} setOpen={setIsRequestApprovalOpen} />
+                <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={getTicket} assignedOfficer={ticket?.assigment} isDialogbox={true} />
+                </>
+            }
     </>
     )
 }

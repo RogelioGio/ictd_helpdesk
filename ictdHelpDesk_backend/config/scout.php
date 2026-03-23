@@ -160,6 +160,7 @@ return [
             Ticket::class => [
                 'filterableAttributes'=>
                     ['activity_id', 'activitySpecification_id', 'status_id', 'priority_id', 'requester_id'],
+                'sortableAttributes' => ['created_at'],
                 'searchableAttributes' => [
                     'ticketId',
                     'activity',

@@ -19,7 +19,7 @@ class AssignmentController extends Controller
 // {
 //     $assignments = RequestAssignment::search($request->query('search', ''))
 //         ->query(function ($eloquentQuery) use ($request) {
-            
+
 //             // Eager load with "Safety Nets" for deleted records
 //             $eloquentQuery->with([
 //                 'ticket' => function($q) { $q->withTrashed(); },
@@ -31,7 +31,7 @@ class AssignmentController extends Controller
 //             } else {
 //                 $eloquentQuery->withoutTrashed();
 //             }
-            
+
 //             $eloquentQuery->orderBy('created_at', 'desc');
 //         })
 //         ->get();
@@ -46,7 +46,7 @@ class AssignmentController extends Controller
         $userId = Auth::id();
 
         // Only Open tickets (status 1) can be requested
-        if ((int)$ticket->status_id !== 1) {
+        if ( $ticket->status_id !== 1) {
             return response()->json(['message' => 'Ticket is no longer open.'], 422);
         }
 
@@ -67,11 +67,8 @@ class AssignmentController extends Controller
         return response()->json(['message' => 'Application submitted successfully.']);
     }
 
-    /**
-     * Manager accepts a request.
-     * Logic: Moves user to 'ticketassignment' pivot and PURGES requests.
-     */
-    public function accept(Request $request, $id)
+
+    public function Accept1(Request $request, $id)
     {
         // Manager role check
         if ((int)Auth::user()->account_role_id !== 5) {
@@ -99,18 +96,44 @@ class AssignmentController extends Controller
             ->additional(['message' => 'Technician assigned. Requests purged.']);
     }
 
-    /**
-     * Manager rejects a specific request.
-     */
-    public function reject(Request $request, $id)
+    public function accept(RequestAssignment $assignment)
     {
-        if ((int)Auth::user()->account_role_id !== 5) {
+        if ((int)Auth::user()->account_role_id === 5) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $application = RequestAssignment::findOrFail($id);
-        $application->forceDelete();
+        $ticket = $assignment->ticket;
+        $ticket->responder()->syncWithoutDetaching([$assignment->user_id]);
 
-        return response()->json(['message' => 'Request rejected and removed.']);
+        if($ticket->status_id === 1) {
+            $ticket->update([
+                'status_id' => 2,
+            ]);
+        }
+
+        $ticket->timeline()->attach($ticket->status_id, ['user_id' => Auth::id()]);
+
+        $assignment->forceDelete();
+
+        return (new TicketResource($ticket->load('responder')))
+            ->additional(['message' => 'Technician assigned. Requests purged.']);
+
+    }
+
+
+    /**
+     * Manager rejects a specific request.
+     */
+    public function reject(RequestAssignment $assignment)
+    {
+        if ((int)Auth::user()->account_role_id === 5) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $ticket = $assignment->ticket;
+        $assignment->forceDelete();
+
+        return (new TicketResource($ticket->load('responder')))
+            ->additional(['message' => 'Request rejected and removed.']);
     }
 }

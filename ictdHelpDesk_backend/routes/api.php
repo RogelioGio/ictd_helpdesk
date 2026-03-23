@@ -11,8 +11,10 @@ use App\Http\Controllers\ActivitySpecificationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\CancelReasonTicket;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\ReportsController;
+use App\Models\CancelReason;
 use App\Models\Ticket;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -94,13 +96,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('activitiesSpecifications/{id}/restore', [ActivitySpecificationController::class,'restore']);
     Route::apiResource('activitiesSpecifications', ActivitySpecificationController::class);
 
-    Route::get('/report/summary', [ReportsController::class, 'generateSummaryReport']);
-    Route::get('/report', [TicketController::class, 'testTicketReport']);
-    Route::get('/report/ticketstatus', [ReportsController::class,'generateTicketStatusReport']);
-    Route::get('/report/officer-performance', [ReportsController::class, 'generateOfficerPerformanceReport']);
-    Route::get('/report/cancelled-tickets', [ReportsController::class, 'generateCancellationRateReport']);
+
+    Route::get('/report/{type}', [ReportsController::class, 'generate']);
     Route::post('tickets/{ticket}/feedback', [FeedbackController::class, 'handleSubmit']);
     Route::get('tickets/{ticket}/getFeedback', [FeedbackController::class, 'getFeedback']);
 
     Route::get('/feedback/dimensions', [FeedbackController::class, 'getDimensions']);
-Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
+    // Route::get('/reports/latest-status', [ReportsController::class, 'getLatestStatus']);
+
+    Route::get('/officer/tickets', [TicketController::class, 'officerTicket']);
+    Route::get('/user/tickets', [TicketController::class, 'userTickets']);
+
+    Route::apiResource('/cancel-reasons', CancelReasonTicket::class);
+
+    Route::post('/notify', [UserController::class, 'NotificateUser']);

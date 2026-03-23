@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import GuestLayout from "./layout/GuestLayout";
 import LoginForm from "./components/LoginForm";
 import LoginRegisterPage from "./views/LoginRegisterPage";
@@ -10,10 +10,13 @@ import { SystemConfiguration } from "./views/SystemConfiguration";
 import UserManagement from "./views/UserManagement";
 import TicketDetailsPage from "./views/TicketDetailsPage";
 import OfficerRedirect from "./views/OfficerRedirect";
-import CreateTicketUsers from "./views/CreateTicketUsers";
 import CreateFeedback from "./views/CreateFeedback";
-import { UserReviewTicket } from "./views/UserReviewTicket";
+import { OfficerLayout } from "./views/UserReviewTicket";
 import WorkloadMonitoring from "./views/WorkloadMonitoring";
+import UserTicket from "./views/UserTicket";
+import UserRedirect from "./views/UserRedirect";
+import CreateTicket from "./components/UserDashboard/CreateTicket";
+import RoleRedirect from "./views/RoleRedirectUI";
 
 const router = createBrowserRouter([
     {
@@ -21,7 +24,11 @@ const router = createBrowserRouter([
         element: <AuthenticatedLayout/>,
         children: [
             {
-                path: "dashboard",
+                path: "/",
+                element: <RoleRedirect/>
+            },
+            {
+                path: "/dashboard",
                 element: <Dashboard/>
             },
             {
@@ -41,15 +48,35 @@ const router = createBrowserRouter([
                 element: <OfficerRedirect/>,
             },
             {
-                path: "create-ticket",
-                element: <CreateTicketUsers />
-            },
-            {
-                path: "review-tickets",
-                element: <UserReviewTicket/>,
+                //User Route
+                path: "app",
+                element: <UserTicket/>,
                 children: [
                     {
-                        index: true, 
+                        path: ":status", 
+                        element: <UserRedirect /> 
+                    },
+                    {
+                        path: "create",
+                        element: <CreateTicket />
+                    },
+                    {
+                        path: ":ticketId/details",
+                        element: <TicketDetailsPage/>
+                    },
+                    {
+                        path: ":ticketId/details/leave_feedback",
+                        element: <CreateFeedback/>
+                    },
+                ]
+            },
+            {
+                //Officer Route
+                path: "officer",
+                element: <OfficerLayout/>,
+                children: [
+                    {
+                        path: ":status",
                         element: <OfficerRedirect /> 
                     },
                     {
@@ -81,7 +108,7 @@ const router = createBrowserRouter([
         element: <GuestLayout/>,
         children: [
             {
-                path: "login",
+                path: "/login",
                 element: <LoginRegisterPage/>
             }
         ]

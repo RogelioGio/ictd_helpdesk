@@ -3,7 +3,7 @@ import { Separator } from "./ui/separator";
 import { SidebarTrigger } from "./ui/sidebar";
 import { navigationItems } from "./AppsNavigations";
 import { useLocation, useParams } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 
 const SiteHeader = () => {
@@ -11,20 +11,23 @@ const SiteHeader = () => {
     const location = useLocation();
     const {ticketId} = useParams()
     
-    const allNavLinks = [
+  
+    
+    const siteTitle = useMemo(() => {
+        const allNavLinks = [
         ...navigationItems.SystemAdmin,
         ...navigationItems.SystemAdminReport,
-        {
-            url: `/ticket/${ticketId}/details`,
-            title: `Ticket Details`
-        },
-        {
-            url: `/ticket/${ticketId}/details/leave_feedback`,
-            title: `Closing Ticket #${ticketId}`
-        }
-    ]
-    
-    const siteTitle = allNavLinks.find(link => link.url === location.pathname)?.title
+            {
+                url: `/ticket/${ticketId}/details`,
+                title: `Ticket Details`
+            },
+            {
+                url: `/ticket/${ticketId}/details/leave_feedback`,
+                title: `Closing Ticket #${ticketId}`
+            }
+        ]
+        return allNavLinks.find(link => link.url === location.pathname)?.title || "ICTD Service Desk";
+    }, [location.pathname, ticketId]);
 
     useEffect(()=>{
         document.title = `${siteTitle} - ICTD Service Desk`;
