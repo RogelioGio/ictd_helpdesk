@@ -21,7 +21,7 @@ class Ticket extends Model
         'Responded' => 3,
         'Resolved'  => 4,
         'Closed'    => 5,
-        'Cancelled' => 6, // Added Cancelled
+        'Cancelled' => 6, 
     ];
 
     protected $casts = [
@@ -52,7 +52,7 @@ class Ticket extends Model
         return
         [
             'ticketId' => $this->ticketId,
-            'created_at' => $this->created_at->timestamp,
+            'created_at' => $this->created_at ? $this->created_at->timestamp : null,
 
             //Relations
             'activity' => $this->activity ? $this->activity->name : null,
@@ -68,7 +68,7 @@ class Ticket extends Model
         ];
     }
 
-// protected static function booted()
+// protected static function booted()   
 // {
 //     static::updating(function ($ticket) {
 //         if ($ticket->isDirty('status_id')) {

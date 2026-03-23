@@ -24,20 +24,54 @@ protected $reportService;
 
 public function generate(Request $request, $type)
 {
-    // 1. Get the unified report data
     $reportData = $this->getReportData($request, $type);
 
-    // 2. Check the request: Do they want JSON (UI) or PDF?
     if ($request->wantsJson() || $request->get('format') === 'json') {
         return response()->json($reportData);
     }
 
-    // 3. Otherwise, render the PDF
     return Pdf::loadView('reports.template', [
         'reportTitle'  => $reportData['title'],
         'reportId'     => $reportData['reportId'] ?? null,
         'dataTitle'    => $reportData['dataTitle'] ?? null,
-        'reportPeriod' => strtoupper($request->filter_type ?? 'All Time'),
+        
+        // --- UPDATED DATE LOGIC START ---
+        'reportPeriod' => (function() use ($request) {
+            $type = $request->filter_type;
+            $now = now();
+
+            // 1. DAILY: "MARCH 23, 2026"
+            if ($type === 'day') {
+                $date = $request->date ? Carbon::parse($request->date) : $now;
+                return strtoupper($date->format('F d, Y'));
+            }
+
+            // 2. WEEKLY: "MAR 23 - MAR 29, 2026"
+            if ($type === 'weekly') {
+                $week = $request->week ?? $now->weekOfYear;
+                // Set to the start of the specific week number
+                $start = $now->copy()->setISODate($now->year, $week)->startOfWeek();
+                $end = $start->copy()->endOfWeek();
+                
+                return strtoupper($start->format('M d') . ' - ' . $end->format('M d, Y'));
+            }
+
+            // 3. MONTHLY: "MAR 01 - MAR 23, 2026"
+            if ($type === 'monthly') {
+                $month = $request->month ?? $now->month;
+                $start = Carbon::createFromDate($now->year, $month, 1);
+                
+                // If it's the current month, end at today; otherwise, end at the last day of that month
+                $isCurrentMonth = (int)$month === (int)$now->month;
+                $end = $isCurrentMonth ? $now : $start->copy()->endOfMonth();
+
+                return strtoupper($start->format('M d') . ' - ' . $end->format('M d, Y'));
+            }
+
+            return strtoupper($type ?? 'All Time');
+        })(),
+        // --- UPDATED DATE LOGIC END ---
+
         'officeCode'   => $this->reportService->resolveOfficeLabel($request->all()),
         'headers'      => $reportData['headers'],
         'rows'         => $reportData['rows']
@@ -90,55 +124,5 @@ public function generateIncidentAnalysisReport(Request $request)
     
     return response()->json(['message' => 'Incident Analysis Report generation logic goes here.']);
 }   
-
-// public function getLatestStatus(Request $request)
-// {
-//     $filter = $request->query('filter', 'day'); 
-//     $targetDate = $request->query('date', now()->toDateString());
-    
-//     $end = \Carbon\Carbon::parse($targetDate)->endOfDay();
-    
-//     $start = match($filter) {
-//         'week'   => \Carbon\Carbon::parse($targetDate)->subDays(7)->startOfDay(),
-//         '30days' => \Carbon\Carbon::parse($targetDate)->subDays(30)->startOfDay(),
-//         default  => \Carbon\Carbon::parse($targetDate)->startOfDay(),
-//     };
-
-//     // 1. Simple Activity Fetch (No "Latest" subquery)
-//     // This grabs EVERY status change that happened in this time window
-//     $report = TicketTimeline::whereBetween('created_at', [$start, $end])->get();
-
-//     // 2. Group by Date and Aggregate
-//     $dailyReport = $report->groupBy(function($item) {
-//         return $item->created_at->toDateString(); 
-//     })->map(function ($dayGroup, $date) {
-//         $openCount = $dayGroup->where('status_id', 1)->count();
-//         $resolvedCount = $dayGroup->where('status_id', 4)->count();
-
-//         return [
-//             'date'           => $date,
-//             'Open'           => $openCount,
-//             'Assigned'       => $dayGroup->where('status_id', 2)->count(),
-//             'Responded'      => $dayGroup->where('status_id', 3)->count(),
-//             'Resolved'       => $resolvedCount,
-//             'Closed'         => $dayGroup->where('status_id', 5)->count(),
-//             'DailyTotal'     => $dayGroup->count(),
-            
-//             // Resolution Rate: (Resolved / Open) * 100
-//             'ResolutionRate' => $openCount > 0 
-//                 ? round(($resolvedCount / $openCount) * 100, 2) . '%' 
-//                 : ($resolvedCount > 0 ? '100%' : '0%') 
-//         ];
-//     })->values();
-
-//     return response()->json([
-//         'Span'  => $filter,
-//         'Range' => [
-//             'Start' => $start->toDateString(),
-//             'End'   => $end->toDateString(),
-//         ],
-//         'Data'  => $dailyReport,
-//     ]);
-// }
 
 }
