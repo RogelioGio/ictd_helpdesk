@@ -96,6 +96,28 @@ export default function TicketDetailsPage() {
         getTicket(ticketId);
     },[ticketId])
 
+    useEffect(() => {
+        const handleTicketUpdate = (event) => {
+            const updatedTicket = event.detail;
+            setTicket(updatedTicket);
+        };
+        window.addEventListener("updated-priority-notification", handleTicketUpdate);
+        window.addEventListener("status-updated-notification", handleTicketUpdate);
+        window.addEventListener("new-assignment-notification", handleTicketUpdate);
+        window.addEventListener("request-assignment-notification", handleTicketUpdate);
+        window.addEventListener("request-assignment-rejected-notification", handleTicketUpdate);
+        window.addEventListener("assignment-removed-notification", handleTicketUpdate);
+
+        return () => {
+            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
+            window.removeEventListener("status-updated-notification", handleTicketUpdate);
+            window.removeEventListener("new-assignment-notification", handleTicketUpdate);
+            window.removeEventListener("request-assignment-notification", handleTicketUpdate);
+            window.removeEventListener("request-assignment-rejected-notification", handleTicketUpdate);
+            window.removeEventListener("assignment-removed-notification", handleTicketUpdate);
+        };
+},[])
+
     return (
         <div className="flex flex-1 flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2 overflow-hidden">

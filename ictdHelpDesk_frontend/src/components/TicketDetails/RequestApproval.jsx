@@ -11,6 +11,18 @@ import { toast } from "sonner"
 const RequestApproval = ({ data, open, setOpen }) => {
         const [requests, setRequests] = useState(data || []) 
 
+        useEffect(() => {
+            const handleRequests = (event) => {
+                console.log(event.detail.assignmentRequests)
+                const ticketAssingmentRequest = event.detail.assignmentRequests
+                setRequests(ticketAssingmentRequest)
+            };
+            window.addEventListener("request-assignment-notification", handleRequests);
+
+            return () => {
+                window.removeEventListener("request-assignment-notification", handleRequests);
+            };
+        }, [])
 
         const coloumns = [
             {

@@ -34,14 +34,6 @@ export default function TicketManagement() {
     });
     const nav = useNavigate();
 
-    // const handleNewTicket = (newTicket) => {
-    //     setTickets((prev) => {
-    //         const exist = tickets.some((t) => t.id === newTicket.id);
-    //         if(exist) return prev;
-    //         return [newTicket, ...prev];
-    //     });
-    // }
-
     useEffect(()=>{
         Promise.all([
             axiosClient.get('api/activities'),

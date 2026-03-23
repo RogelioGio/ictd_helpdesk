@@ -156,6 +156,7 @@ const AssignTicket = ({ ticket, fetchTicket, refreshTicket, open, setOpen, assig
                 } else if (fetchTicket) {
                     fetchTicket(ticket.id);
                 }
+                setOpen(false);
                 return "Officers assigned successfully!";
             },
             error: (error) => {

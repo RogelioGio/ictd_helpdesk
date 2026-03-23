@@ -182,7 +182,7 @@ class Ticket extends Model
     }
 
     public function responder(){
-        return $this->belongsToMany(User::class, 'ticketassignment', 'ticket_id', 'user_id')->withTimestamps();
+        return $this->belongsToMany(User::class, 'ticketassignment', 'ticket_id', 'user_id')->withTimestamps()->select('users.*');
     }
 
     public function requester(){

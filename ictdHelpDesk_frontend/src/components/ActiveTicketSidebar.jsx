@@ -70,6 +70,18 @@ const ActiveTicketSidebar = ({...props}) => {
     useEffect(()=>{
         filterActiveTickets()
     },[isAssigned, tickets])
+
+    useEffect(() => {
+        const handleNewAssignmentNotification = (event) => {
+            const newTicket = event.detail;
+            setTickets(prevTickets => [newTicket, ...prevTickets]);
+        }
+        window.addEventListener("new-assignment-notification", handleNewAssignmentNotification);
+
+        return () => {
+            window.removeEventListener("new-assignment-notification", handleNewAssignmentNotification);
+        }
+    },[])
     
 
     const ticketStatus = [

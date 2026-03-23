@@ -127,7 +127,7 @@ const columns = useMemo(() => [
                                     </Button> : null
                                 }
                                 {
-                                    (ticket.status?.name === "Open" || ticket.status?.name === "Assigned") && ((accountRole === "Manager" || accountRole === "System Admin" || accountRole === "Administrator"))?
+                                    (ticket.status?.name === "Open" || ticket.status?.name === "Assigned") && (accountRole === "Manager" || accountRole === "SystemAdmin" || accountRole === "Administrator")?
                                     <Button onClick={() => setOpenAssign(true)} disabled={ticket.priority?.id == null ? true : false} variant={ticket.priority?.id == null ? "outline" : "default"} >
                                         <UserCog strokeWidth={2} className="w-4 h-4 mr-2" data-icon="inline-start"/>
                                         Assign Officer
