@@ -1,8 +1,6 @@
 <?php
 
 namespace App\Events;
-
-use App\Models\Ticket;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
@@ -19,7 +17,7 @@ class AssignmentListUpdated implements ShouldBroadcast
      * Create a new event instance.
      */
     public function __construct(
-        public Ticket $ticket
+        public $ticket
     )
     {
         //
@@ -39,5 +37,12 @@ class AssignmentListUpdated implements ShouldBroadcast
     public function broadcastAs(): string
     {
         return 'assignment.removed';
+    }
+    public function broadcastWith(): array
+    {
+        // Now $this->ticket is guaranteed to be initialized
+        return [
+            'ticket' => $this->ticket->resolve(),
+        ];
     }
 }

@@ -82,7 +82,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
     const statusStyling = {
         Open: {
             color: "text-blue-700",
-            bg:"bg-blue-700/10",
+            bg:"bg-blue-700/",
             border: "border-blue-700",
             icon: <MessageCircleQuestion strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
         },
@@ -136,9 +136,9 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
             Low: {
                 icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <CircleChevronDown strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-slate-500",
-                bg: "bg-slate-500/10",
-                border: "border-slate-500"
+                color: "text-orange-500",
+                bg: "bg-orange-500/10",
+                border: "border-orange-500"
 
             }
         };

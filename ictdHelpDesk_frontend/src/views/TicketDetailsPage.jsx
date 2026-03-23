@@ -98,6 +98,7 @@ export default function TicketDetailsPage() {
 
     useEffect(() => {
         const handleTicketUpdate = (event) => {
+            console.log("Received ticket update notification:", event.detail);
             const updatedTicket = event.detail;
             setTicket(updatedTicket);
         };
@@ -107,6 +108,7 @@ export default function TicketDetailsPage() {
         window.addEventListener("request-assignment-notification", handleTicketUpdate);
         window.addEventListener("request-assignment-rejected-notification", handleTicketUpdate);
         window.addEventListener("assignment-removed-notification", handleTicketUpdate);
+        window.addEventListener("request-assignment-approved-notification", handleTicketUpdate);
 
         return () => {
             window.removeEventListener("updated-priority-notification", handleTicketUpdate);
@@ -115,6 +117,7 @@ export default function TicketDetailsPage() {
             window.removeEventListener("request-assignment-notification", handleTicketUpdate);
             window.removeEventListener("request-assignment-rejected-notification", handleTicketUpdate);
             window.removeEventListener("assignment-removed-notification", handleTicketUpdate);
+            window.removeEventListener("request-assignment-approved-notification", handleTicketUpdate);
         };
 },[])
 

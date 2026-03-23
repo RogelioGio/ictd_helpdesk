@@ -9,3 +9,7 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 Broadcast::channel('management-assignment-request-update', function ($user) {
     return (int) $user->account_role_id === 3;
 }, ['guards' => ['sanctum']]);
+
+Broadcast::channel('user-recently-viewed-tickets.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);

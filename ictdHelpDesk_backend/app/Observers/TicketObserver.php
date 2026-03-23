@@ -2,6 +2,8 @@
 
 namespace App\Observers;
 
+use App\Events\UpdateTicketListUser;
+use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
@@ -26,7 +28,10 @@ class TicketObserver
             Notification::send($responders, new TicketCreatedNotification($ticket));
         }
 
-
+        $requester = $ticket->requester;
+        if($requester) {
+            broadcast(new UpdateTicketListUser(new TicketResource($ticket)));
+        }
     }
 
     /**
@@ -60,29 +65,6 @@ class TicketObserver
                 Notification::send($users, new TicketRelevanceUpdate($ticket));
             }
 
-        }
-        if($ticket->wasChanged('status_id')) {
-            $actor = Auth::id();
-
-            $isFirstAssignment = $ticket->getOriginal('status_id') == 1 && $ticket->status_id == 2;
-
-            $responderIds = $ticket->responder()->pluck('id');
-            $adminAndManagers = User::whereHas('account_role', function($query) {
-                $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
-            })->pluck('id');
-
-            // if ($isFirstAssignment && $responderIds->isNotEmpty()){
-            //     $responderToNotify = User::whereIn('id', $responderIds->reject(fn($id) => $id === $actor))->get();
-            //     Notification::send($responderToNotify, new TicketAssigned($ticket));
-
-            //     $other = collect([$ticket->requester_id])
-            //     ->concat($adminAndManagers)
-            //     ->unique()->reject(fn($id) => $id === $actor)
-            //     ->values();
-
-            //     $involvedUsers = User::whereIn('id', $other)->get();
-            //     Notification::send($involvedUsers, new TicketStatusUpdate($ticket));
-            // }
         }
     }
 

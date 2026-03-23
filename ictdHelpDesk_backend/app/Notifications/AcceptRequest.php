@@ -2,8 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Http\Resources\TicketResource;
+use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -14,7 +17,9 @@ class AcceptRequest extends Notification
     /**
      * Create a new notification instance.
      */
-    public function __construct()
+    public function __construct(
+        public Ticket $ticket
+    )
     {
         //
     }
@@ -26,19 +31,19 @@ class AcceptRequest extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'broadcast'];
     }
 
     /**
      * Get the mail representation of the notification.
      */
-    public function toMail(object $notifiable): MailMessage
-    {
-        return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
-    }
+    // public function toMail(object $notifiable): MailMessage
+    // {
+    //     return (new MailMessage)
+    //         ->line('The introduction to the notification.')
+    //         ->action('Notification Action', url('/'))
+    //         ->line('Thank you for using our application!');
+    // }
 
     /**
      * Get the array representation of the notification.
@@ -48,7 +53,17 @@ class AcceptRequest extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            //
+            "message" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved",
+            "action" => "Request Assignment Approved",
+            "ticket" => TicketResource::make($this->ticket)->resolve(),
         ];
+    }
+    public function toBroadcast(object $notifiable): BroadcastMessage
+    {
+        return new BroadcastMessage([
+            "message" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved",
+            "action" => "Request Assignment Approved",
+            "ticket" => TicketResource::make($this->ticket)->resolve(),
+        ]);
     }
 }

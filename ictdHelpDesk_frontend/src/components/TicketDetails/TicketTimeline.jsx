@@ -19,18 +19,18 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
     
     const statusStyling = {
         Open: {
-            color: "text-blue-700",
-            bg:"bg-blue-200",
-            border: "border-blue-700",
-            icon: <MessageCircleQuestion strokeWidth={2} className="size-6 text-blue-700" data-icon="inline-end"/>,
+            color: "",
+            bg:"",
+            border: "border-slate-300",
+            icon: <MessageCircleQuestion strokeWidth={2} className="size-6" data-icon="inline-end"/>,
             text: "Open",
             subtext: "has created the ticket"
         },
         Assigned: {
-            color: "text-purple-700",
-            bg: "bg-purple-200",
-            border: "border-purple-700",
-            icon: <UserCog strokeWidth={2} className="size-6 text-purple-700" data-icon="inline-end"/>,
+            color: "",
+            bg: "",
+            border: "border-slate-300",
+            icon: <UserCog strokeWidth={2} className="size-6" data-icon="inline-end"/>,
             text: "Assigned",
             subtext: "assigned the ticket to an officer"
         },
@@ -59,10 +59,10 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
             subtext: "has closed the ticket after resolution was confirmed"
         },
         Cancelled: {
-            color: "text-red-700",
-            bg: "bg-red-700/50",
-            border: "border-red-700",
-            icon: <CircleDot strokeWidth={2} className="size-6 text-red-700" data-icon="inline-end"/>,
+            color: "",
+            bg: "",
+            border: "",
+            icon: <CircleDot strokeWidth={2} className="size-6 " data-icon="inline-end"/>,
             text: "Cancelled",
             subtext: "has cancelled the ticket and will not be working on it"
         }

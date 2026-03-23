@@ -114,6 +114,35 @@ public function recordRecentView($ticketId)
         }
     }
 }
+
+public function getRecentTickets()
+{
+    $user = Auth::user();
+
+    if (!$user) {
+        return response()->json([
+            'success' => false,
+            'message' => 'User not authenticated.'
+        ], 401);
+    }
+
+    $recentTickets = RecentTickets::where('user_id', $user->id)
+        ->with('ticket') // Eager load the related ticket
+        ->orderBy('updated_at', 'desc')
+        ->get()
+        ->pluck('ticket') // Extract the ticket from each recent view
+        ->filter() // Remove any nulls (in case a ticket was deleted)
+        ->values(); // Reindex the collection
+
+    return TicketResource::collection($recentTickets)->additional([
+        'success' => true,
+        'message' => 'Recent tickets retrieved successfully.',
+        'ticket' => $recentTickets->count() . ' results found.'
+    ]);
+}
+
+
+
     public function recentCreated()
 {
     $user = Auth::user();
@@ -145,8 +174,8 @@ public function store(AddTicketRequest $request)
         $ticket = Ticket::create(array_merge($data, ['ticketId' => $ticketId]));
 
 
-      $ticket->timeline()->attach($ticket->status_id, [
-    'user_id' => Auth::id(),
+        $ticket->timeline()->attach($ticket->status_id, [
+        'user_id' => Auth::id(),
     ]);
             return (new TicketResource($ticket))
                 ->additional(['message' => 'Ticket created successfully.'])
@@ -350,6 +379,11 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
 
     $responder = $ticket->responder()->pluck('id')->toArray();
 
+    $ticket->timeline()->attach(
+        $ticket->status_id, [
+        'user_id' => Auth::id(),
+    ]);
+
     $recipients = collect([$ticket->requester_id])
         ->concat($responder)
         ->concat(User::whereHas('account_role', function($query) {
@@ -361,11 +395,6 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         $usersToNotify = User::whereIn('id', $recipients)->get();
         Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
     }
-
-    $ticket->timeline()->attach(
-        $ticket->status_id, [
-        'user_id' => Auth::id(),
-    ]);
 
     return response()->json([
         'message' => 'Ticket response updated successfully.',
@@ -434,7 +463,11 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     $ticket->dateClosed = now();
     $ticket->save();
 
-     $responder = $ticket->responder()->pluck('id')->toArray();
+    $ticket->timeline()->attach($ticket->status_id, [
+        'user_id' => Auth::id(),
+    ]);
+
+    $responder = $ticket->responder()->pluck('id')->toArray();
     $recipients = collect([$ticket->requester_id])
             ->concat($responder)
             ->concat(User::whereHas('account_role', function($query) {
@@ -446,11 +479,6 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
             $usersToNotify = User::whereIn('id', $recipients)->get();
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
         }
-
-
-    $ticket->timeline()->attach($ticket->status_id, [
-        'user_id' => Auth::id(),
-    ]);
 
     return response()->json([
         'success' => true,

@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\RequestAssignment;
 use App\Http\Resources\TicketResource;
 use App\Models\User;
+use App\Notifications\AcceptRequest;
 use App\Notifications\AssigmentRequest;
 use App\Notifications\RejectRequest;
 use Illuminate\Http\Request;
@@ -122,7 +123,6 @@ class AssignmentController extends Controller
 
         $ticket = $assignment->ticket;
         $ticket->responder()->syncWithoutDetaching([$assignment->user_id]);
-
         if($ticket->status_id === 1) {
             $ticket->update([
                 'status_id' => 2,
@@ -130,8 +130,13 @@ class AssignmentController extends Controller
         }
 
         $ticket->timeline()->attach($ticket->status_id, ['user_id' => Auth::id()]);
-
         $assignment->forceDelete();
+
+        $requester = $assignment->user_id;
+        $recipients = User::where('id', $requester)->get();
+        Notification::send($recipients, new AcceptRequest($ticket));
+
+        broadcast(new AssignmentListUpdated(new TicketResource($ticket)));
 
         return (new TicketResource($ticket->load('responder')))
             ->additional(['message' => 'Technician assigned. Requests purged.']);
@@ -156,7 +161,7 @@ class AssignmentController extends Controller
         $recipients = User::where('id', $requester)->get();
         Notification::send($recipients, new RejectRequest($ticket));
 
-        broadcast(new AssignmentListUpdated($ticket));
+        broadcast(new AssignmentListUpdated(new TicketResource($ticket)));
 
         return (new TicketResource($ticket->load('responder')))
             ->additional(['message' => 'Request rejected and removed.']);

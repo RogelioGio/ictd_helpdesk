@@ -11,6 +11,7 @@ import UserProfile from "../UserProfile";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { toast } from "sonner";
+import { set } from "date-fns";
 
 const ticketStatus = [
         {
@@ -60,7 +61,7 @@ const UserSidebar = ({}) => {
     const [tickets, setTickets] = useState([]);
     const nav = useNavigate();
     const [params, setParams] = useState({
-        status_id: "active"
+        status_id: "recent"
     })
     const [activeTicketStatus, setActiveTicketStatus] = useState("Create Ticket");
     const isActive = (status) => {
@@ -69,7 +70,26 @@ const UserSidebar = ({}) => {
     const {setAuthState, user} = useAuth();
 
     useEffect(() => {
-        let isMounted = true; // Flag to track if the component is still mounted
+        let isMounted = true;
+        if (params.status_id === "recent") {
+            const recentTickets = () => {
+                setIsLoading(true);
+                axiosClient.get('/api/tickets/recent/view')
+                .then(({data}) => {
+                        if (!isMounted) return;
+                        setTickets(data.data);
+                        setIsLoading(false);
+                })
+                .catch(error => {
+                        console.error("Failed to fetch recent tickets:", error);
+                });
+            }
+            recentTickets();
+            return () => {
+                isMounted = false; 
+            }
+        }
+
         const fetchTickets = () => {
             setIsLoading(true);
             axiosClient.get('/api/user/tickets', { params })
@@ -84,10 +104,38 @@ const UserSidebar = ({}) => {
                 });
         }
         fetchTickets();
+
         return () => {
-            isMounted = false; // Set the flag to false when the component unmounts
+            isMounted = false; 
         }
     }, [params]);
+
+    useEffect(() => {
+        const handleNewCreatedTicket = (event) => {
+            setTickets(prevTickets => [event.detail, ...prevTickets].slice(0, 4));
+        }
+        const handleTicketUpdate = (event) => {
+            const updatedTicket = event.detail;
+            setTickets(prevTickets => {
+                const index = prevTickets.findIndex(ticket => ticket.id === updatedTicket.id);
+                if (index !== -1) {
+                    const newTickets = [...prevTickets];
+                    newTickets[index] = updatedTicket;
+                    return newTickets;
+                }
+                return prevTickets;
+            });
+        }
+        window.addEventListener("updated-priority-notification", handleTicketUpdate);
+        window.addEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
+        window.addEventListener("status-updated-notification", handleTicketUpdate);
+
+        return () => {
+            window.removeEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
+            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
+            window.removeEventListener("status-updated-notification", handleTicketUpdate);
+        }
+    }, [])
 
     function handleLogout() {
     const req = axiosClient.post('/api/logout')
@@ -101,6 +149,7 @@ const UserSidebar = ({}) => {
         },
         error: 'Logout failed',
     });
+    
     }
 
     return (
@@ -113,7 +162,7 @@ const UserSidebar = ({}) => {
                                 <SidebarMenuButton 
                                     tooltip={{children: "Create Ticket", hidden: isMobile}}
                                     className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground hover:bg-primary-100 transition-colors data-[active=true]:bg-primary-100 data-[active=true]:text-primary-700 hover:text-primary-700"
-                                    onClick={() => {setActiveTicketStatus("Create Ticket"), nav("create")}} 
+                                    onClick={() => {setActiveTicketStatus("Create Ticket"), nav("create"), setParams({status_id: "recent"})}} 
                                     isActive={isActive("Create Ticket")}
                                 >
                                     <Plus className="h-4 w-4" />
@@ -198,7 +247,7 @@ const UserSidebar = ({}) => {
                 <SidebarHeader className="p-4 border-b">
                     <div className="flex flex-row justify-between items-center mb-1 shrink-0">
                         <div className="font-bold">
-                            {ticketStatus.find(status => status.text === activeTicketStatus)?.userHeader || "Recent Tickets"}
+                            {ticketStatus.find(status => status.text === activeTicketStatus)?.userHeader || "Recent Viewed Tickets"}
                         </div>
                     </div>
                 </SidebarHeader>

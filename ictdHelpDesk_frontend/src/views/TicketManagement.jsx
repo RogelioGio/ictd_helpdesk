@@ -51,14 +51,30 @@ export default function TicketManagement() {
                 if (prev.find(t => t.id === newTicket.id)) return prev;
                 return [newTicket, ...prev];
             });
-            // console.log("Received live update for new ticket:", newTicket);
         }
-
+        const handleTicketUpdate = (event) => {
+            const updatedTicket = event.detail;
+            setTickets((prev) => {
+                const index = prev.findIndex(ticket => ticket.id === updatedTicket.id);
+                if (index !== -1) {
+                    const newTickets = [...prev];
+                    newTickets[index] = updatedTicket;
+                    return newTickets;
+                }
+                return prev;
+            });
+        }
+        window.addEventListener("status-updated-notification", handleTicketUpdate);
+        window.addEventListener("updated-priority-notification", handleTicketUpdate);
         window.addEventListener("new-ticket-notification", handleLiveUpdate);
 
         return () => {
             window.removeEventListener("new-ticket-notification", handleLiveUpdate);
+            window.removeEventListener("status-updated-notification", handleTicketUpdate);
+            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
         };
+
+
     }, [])
 
     const fetchTickets = useCallback((currentParams = params) => {
@@ -294,8 +310,6 @@ export default function TicketManagement() {
             return {...prev, search: value}
         })
     }, [])
-
-    
 
 
     return (
