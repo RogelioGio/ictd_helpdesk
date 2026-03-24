@@ -26,6 +26,21 @@ public function generate(Request $request, $type)
 {
     $reportData = $this->getReportData($request, $type);
 
+    // --- NO DATA CHECK START ---
+    // Check if rows are empty or if the data doesn't exist
+    if (empty($reportData['rows']) || count($reportData['rows']) === 0) {
+        return response()->json([
+            'status' => 'empty',
+            'message' => 'No sufficient data found for the selected criteria.',
+            'options' => [
+                'Try selecting a wider date range',
+                'Verify that the selected department has activity',
+                'Check if your filters are too restrictive'
+            ]
+        ], 404); 
+    }
+    // --- NO DATA CHECK END ---
+
     if ($request->wantsJson() || $request->get('format') === 'json') {
         return response()->json($reportData);
     }
@@ -49,10 +64,8 @@ public function generate(Request $request, $type)
             // 2. WEEKLY: "MAR 23 - MAR 29, 2026"
             if ($type === 'weekly') {
                 $week = $request->week ?? $now->weekOfYear;
-                // Set to the start of the specific week number
                 $start = $now->copy()->setISODate($now->year, $week)->startOfWeek();
                 $end = $start->copy()->endOfWeek();
-                
                 return strtoupper($start->format('M d') . ' - ' . $end->format('M d, Y'));
             }
 
@@ -60,14 +73,10 @@ public function generate(Request $request, $type)
             if ($type === 'monthly') {
                 $month = $request->month ?? $now->month;
                 $start = Carbon::createFromDate($now->year, $month, 1);
-                
-                // If it's the current month, end at today; otherwise, end at the last day of that month
                 $isCurrentMonth = (int)$month === (int)$now->month;
                 $end = $isCurrentMonth ? $now : $start->copy()->endOfMonth();
-
                 return strtoupper($start->format('M d') . ' - ' . $end->format('M d, Y'));
             }
-
             return strtoupper($type ?? 'All Time');
         })(),
         // --- UPDATED DATE LOGIC END ---
@@ -80,7 +89,6 @@ public function generate(Request $request, $type)
     ->setOption(['isPhpEnabled' => true])
     ->stream();
 }
-
 /**
  * Internal helper to keep the logic in one place
  */
