@@ -45,7 +45,7 @@ export default function AuthenticatedLayout() {
                     accountRole === "Officer" || accountRole === "User" ? null :
                     <AppsNavigations variant="inset" /> 
                 }
-                <SidebarInset className="no-scrollbar">
+                <SidebarInset className="no-scrollba">
                     {
                         accountRole === "Officer" || accountRole === "User" ? null : <SiteHeader /> 
                     }

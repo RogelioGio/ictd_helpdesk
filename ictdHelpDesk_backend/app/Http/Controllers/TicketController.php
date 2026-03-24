@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ticketCancelationEvent;
+use App\Events\TicketCancelationEvent as EventsTicketCancelationEvent;
+use App\Events\TicketClosed;
+use App\Events\TicketResponded;
 use App\Models\Ticket;
 use Broadcast;
 use Illuminate\Http\Request;
@@ -18,6 +22,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\RecentTickets;
 use App\Models\Cancellation;
 use App\Notifications\TicketAssigned;
+use App\Notifications\TicketCancellation;
 use App\Notifications\TicketStatusUpdate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -394,6 +399,8 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     if ($recipients->isNotEmpty()) {
         $usersToNotify = User::whereIn('id', $recipients)->get();
         Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
+
+        broadcast(new TicketResponded(new TicketResource($ticket), Auth::user()));
     }
 
     return response()->json([
@@ -430,6 +437,10 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
 
         $responder = $ticket->responder()->pluck('id')->toArray();
 
+        $ticket->timeline()->attach($ticket->status_id, [
+            'user_id' => Auth::id(),
+        ]);
+
         $recipients = collect([$ticket->requester_id])
             ->concat($responder)
             ->concat(User::whereHas('account_role', function($query) {
@@ -442,9 +453,7 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
         }
 
-        $ticket->timeline()->attach($ticket->status_id, [
-            'user_id' => Auth::id(),
-        ]);
+
 
         return response()->json([
             'message' => 'Ticket response updated successfully.',
@@ -478,7 +487,11 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         if ($recipients->isNotEmpty()) {
             $usersToNotify = User::whereIn('id', $recipients)->get();
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
+
+            broadcast(new TicketClosed(new TicketResource($ticket), Auth::user()));
         }
+
+
 
     return response()->json([
         'success' => true,
@@ -512,11 +525,31 @@ public function cancelTicket(Ticket $ticket, Request $request)
         'cancelled_at'     => now(),
     ]);
 
-
-
     $ticket->timeline()->attach($ticket->status_id, [
         'user_id' => Auth::id(),
     ]);
+
+    $admins = User::whereHas('account_role', function($query) {
+        $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+    })->get();
+
+    $responders = collect();
+    if($ticket->responder()->exists()){
+        $responders = $ticket->responder()->get();
+    }
+
+    $recipients = collect([$ticket->requester_id])
+        ->concat($responders->pluck('id'))
+        ->concat($admins->pluck('id'))
+        ->unique()->reject(fn($id) => $id === Auth::id())
+        ->values();
+
+    if ($recipients->isNotEmpty()) {
+        $usersToNotify = User::whereIn('id', $recipients)->get();
+        Notification::send($usersToNotify, new TicketCancellation($ticket));
+
+        broadcast(new TicketCancelationEvent(new TicketResource($ticket), $user));
+    }
 
     return (new TicketResource($ticket->load(['status', 'cancellation'])))
         ->additional([

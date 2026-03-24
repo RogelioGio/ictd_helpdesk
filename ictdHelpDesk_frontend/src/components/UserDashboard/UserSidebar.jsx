@@ -115,6 +115,7 @@ const UserSidebar = ({}) => {
             setTickets(prevTickets => [event.detail, ...prevTickets].slice(0, 4));
         }
         const handleTicketUpdate = (event) => {
+            console.log("Received ticket update notification:", event.detail);
             const updatedTicket = event.detail;
             setTickets(prevTickets => {
                 const index = prevTickets.findIndex(ticket => ticket.id === updatedTicket.id);
@@ -128,12 +129,16 @@ const UserSidebar = ({}) => {
         }
         window.addEventListener("updated-priority-notification", handleTicketUpdate);
         window.addEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
+        window.addEventListener("ticket-responded-notification", handleTicketUpdate);
         window.addEventListener("status-updated-notification", handleTicketUpdate);
+        window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
 
         return () => {
             window.removeEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
             window.removeEventListener("updated-priority-notification", handleTicketUpdate);
             window.removeEventListener("status-updated-notification", handleTicketUpdate);
+            window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
+            window.removeEventListener("ticket-responded-notification", handleTicketUpdate);    
         }
     }, [])
 

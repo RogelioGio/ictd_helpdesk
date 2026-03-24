@@ -66,12 +66,14 @@ export default function TicketManagement() {
         }
         window.addEventListener("status-updated-notification", handleTicketUpdate);
         window.addEventListener("updated-priority-notification", handleTicketUpdate);
+        window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
         window.addEventListener("new-ticket-notification", handleLiveUpdate);
 
         return () => {
             window.removeEventListener("new-ticket-notification", handleLiveUpdate);
             window.removeEventListener("status-updated-notification", handleTicketUpdate);
             window.removeEventListener("updated-priority-notification", handleTicketUpdate);
+            window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
         };
 
 

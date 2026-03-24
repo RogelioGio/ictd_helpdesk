@@ -13,3 +13,11 @@ Broadcast::channel('management-assignment-request-update', function ($user) {
 Broadcast::channel('user-recently-viewed-tickets.{userId}', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
 }, ['guards' => ['sanctum']]);
+
+Broadcast::channel('ticket-cancelled-notification.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);
+
+Broadcast::channel('ticket-responded.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);

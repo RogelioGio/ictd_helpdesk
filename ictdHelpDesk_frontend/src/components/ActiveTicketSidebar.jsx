@@ -76,10 +76,27 @@ const ActiveTicketSidebar = ({...props}) => {
             const newTicket = event.detail;
             setTickets(prevTickets => [newTicket, ...prevTickets]);
         }
+        const handleTicketUpdate = (event) => {
+            const updatedTicket = event.detail;
+            setTickets(prevTickets => {
+                const index = prevTickets.findIndex(ticket => ticket.id === updatedTicket.id);
+                if (index !== -1) {
+                    const newTickets = [...prevTickets];
+                    newTickets[index] = updatedTicket;
+                    return newTickets;
+                }
+                return prevTickets;
+            });
+        }
         window.addEventListener("new-assignment-notification", handleNewAssignmentNotification);
-
+        window.addEventListener("ticket-canceled-notification", handleTicketUpdate);
+        window.addEventListener("status-updated-notification", handleTicketUpdate);
+        window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
         return () => {
             window.removeEventListener("new-assignment-notification", handleNewAssignmentNotification);
+            window.removeEventListener("ticket-canceled-notification", handleTicketUpdate);
+            window.removeEventListener("status-updated-notification", handleTicketUpdate);
+            window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
         }
     },[])
     
