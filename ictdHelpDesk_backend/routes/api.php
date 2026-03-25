@@ -81,7 +81,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('assignments', AssignmentController::class);
     Route::post('tickets/bulk-restore', [TicketController::class, 'bulkRestore']);
     Route::delete('tickets/bulk-delete', [TicketController::class, 'bulkDelete']);
-    Route::get('/tickets/recent', [TicketController::class, 'getRecentTickets']);
+    Route::get('/tickets/recent/view', [TicketController::class, 'getRecentTickets']);
     Route::get('/tickets/{id}/history', [AuditController::class, 'getTicketHistory']);
     Route::apiResource('tickets', TicketController::class);
 

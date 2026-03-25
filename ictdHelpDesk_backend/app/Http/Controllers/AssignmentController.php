@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\AssignmentListUpdated;
 use App\Http\Resources\AssignmentResource;
 use App\Models\Ticket;
 use App\Models\RequestAssignment;
 use App\Http\Resources\TicketResource;
+use App\Models\User;
+use App\Notifications\AcceptRequest;
+use App\Notifications\AssigmentRequest;
+use App\Notifications\RejectRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 
 class AssignmentController extends Controller
 {
@@ -64,6 +70,19 @@ class AssignmentController extends Controller
             'user_id'   => $userId,
         ]);
 
+        $managerAndAdmins = User::whereHas('account_role', function($query) {
+            $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+        })->get();
+
+        $recipients = $managerAndAdmins
+            ->unique('id')
+            ->reject(fn($user) => $user->id === $userId)
+            ->values();
+
+        if($recipients->isNotEmpty()) {
+            Notification::send($recipients, new AssigmentRequest($ticket, Auth::user()));
+        }
+
         return response()->json(['message' => 'Application submitted successfully.']);
     }
 
@@ -104,7 +123,6 @@ class AssignmentController extends Controller
 
         $ticket = $assignment->ticket;
         $ticket->responder()->syncWithoutDetaching([$assignment->user_id]);
-
         if($ticket->status_id === 1) {
             $ticket->update([
                 'status_id' => 2,
@@ -112,8 +130,13 @@ class AssignmentController extends Controller
         }
 
         $ticket->timeline()->attach($ticket->status_id, ['user_id' => Auth::id()]);
-
         $assignment->forceDelete();
+
+        $requester = $assignment->user_id;
+        $recipients = User::where('id', $requester)->get();
+        Notification::send($recipients, new AcceptRequest($ticket));
+
+        broadcast(new AssignmentListUpdated(new TicketResource($ticket)));
 
         return (new TicketResource($ticket->load('responder')))
             ->additional(['message' => 'Technician assigned. Requests purged.']);
@@ -130,8 +153,15 @@ class AssignmentController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $ticket = $assignment->ticket;
         $assignment->forceDelete();
+        $ticket = $assignment->ticket;
+
+
+        $requester = $assignment->user_id;
+        $recipients = User::where('id', $requester)->get();
+        Notification::send($recipients, new RejectRequest($ticket));
+
+        broadcast(new AssignmentListUpdated(new TicketResource($ticket)));
 
         return (new TicketResource($ticket->load('responder')))
             ->additional(['message' => 'Request rejected and removed.']);
