@@ -24,63 +24,59 @@ protected $reportService;
 
 public function generate(Request $request, $type)
 {
-    $reportData = $this->getReportData($request, $type);
-
-    // --- NO DATA CHECK START ---
-    // Check if rows are empty or if the data doesn't exist
-    if (empty($reportData['rows']) || count($reportData['rows']) === 0) {
-        return response()->json([
-            'status' => 'empty',
-            'message' => 'No sufficient data found for the selected criteria.',
-            'options' => [
-                'Try selecting a wider date range',
-                'Verify that the selected department has activity',
-                'Check if your filters are too restrictive'
-            ]
-        ], 404); 
+    // --- SINGLE TICKET LOGIC START ---
+    if ($type === 'single-ticket') {
+        // We use 'responder' and 'timeline' because those are the names in your Ticket model
+        $ticket = \App\Models\Ticket::with(['responder', 'timeline'])->findOrFail($request->id);
+        
+        return Pdf::loadView('reports.single_ticket', [
+            'ticket'       => $ticket,
+            'reportTitle'  => 'Tickets',
+            'reportId'     => $ticket->ticketId, // Using ticketId from your $fillable
+            'officeCode'   => $this->reportService->resolveOfficeLabel($request->all()),
+            'reportPeriod' => strtoupper($ticket->created_at->format('F d, Y')),
+        ])
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
     }
-    // --- NO DATA CHECK END ---
+    // --- SINGLE TICKET LOGIC END ---
 
-    if ($request->wantsJson() || $request->get('format') === 'json') {
-        return response()->json($reportData);
+    // ... rest of your existing summary table code remains exactly the same ...
+    $reportData = $this->getReportData($request, $type);
+    $hasData = !empty($reportData['rows']) && count($reportData['rows']) > 0;
+
+    if (($request->wantsJson() || $request->get('format') === 'json') && !$hasData) {
+        return response()->json(['status' => 'empty', 'message' => 'No data found.'], 404);
     }
 
     return Pdf::loadView('reports.template', [
         'reportTitle'  => $reportData['title'],
         'reportId'     => $reportData['reportId'] ?? null,
         'dataTitle'    => $reportData['dataTitle'] ?? null,
-        
-        // --- UPDATED DATE LOGIC START ---
+        'hasData'      => $hasData, 
         'reportPeriod' => (function() use ($request) {
             $type = $request->filter_type;
             $now = now();
-
-            // 1. DAILY: "MARCH 23, 2026"
             if ($type === 'day') {
-                $date = $request->date ? Carbon::parse($request->date) : $now;
+                $date = $request->date ? \Carbon\Carbon::parse($request->date) : $now;
                 return strtoupper($date->format('F d, Y'));
             }
-
-            // 2. WEEKLY: "MAR 23 - MAR 29, 2026"
             if ($type === 'weekly') {
                 $week = $request->week ?? $now->weekOfYear;
                 $start = $now->copy()->setISODate($now->year, $week)->startOfWeek();
                 $end = $start->copy()->endOfWeek();
                 return strtoupper($start->format('M d') . ' - ' . $end->format('M d, Y'));
             }
-
-            // 3. MONTHLY: "MAR 01 - MAR 23, 2026"
             if ($type === 'monthly') {
                 $month = $request->month ?? $now->month;
-                $start = Carbon::createFromDate($now->year, $month, 1);
+                $start = \Carbon\Carbon::createFromDate($now->year, $month, 1);
                 $isCurrentMonth = (int)$month === (int)$now->month;
                 $end = $isCurrentMonth ? $now : $start->copy()->endOfMonth();
                 return strtoupper($start->format('M d') . ' - ' . $end->format('M d, Y'));
             }
             return strtoupper($type ?? 'All Time');
         })(),
-        // --- UPDATED DATE LOGIC END ---
-
         'officeCode'   => $this->reportService->resolveOfficeLabel($request->all()),
         'headers'      => $reportData['headers'],
         'rows'         => $reportData['rows']
@@ -89,9 +85,7 @@ public function generate(Request $request, $type)
     ->setOption(['isPhpEnabled' => true])
     ->stream();
 }
-/**
- * Internal helper to keep the logic in one place
- */
+
 private function getReportData(Request $request, $type)
 {
     return match ($type) {
@@ -127,10 +121,10 @@ private function getReportData(Request $request, $type)
     };
 
 }
-public function generateIncidentAnalysisReport(Request $request)
-{
+// public function generateIncidentAnalysisReport(Request $request)
+// {
     
-    return response()->json(['message' => 'Incident Analysis Report generation logic goes here.']);
-}   
+//     return response()->json(['message' => 'Incident Analysis Report generation logic goes here.']);
+// }   
 
 }
