@@ -325,6 +325,17 @@ public function getIncidentsData(array $filters): \Illuminate\Support\Collection
     });
 }
 
+public function getSingleTicketData($id)
+{
+    // Fetch with relationships to avoid N+1 issues
+    $ticket = \App\Models\Ticket::with(['assignedOfficers', 'timeline'])->findOrFail($id);
 
+    return [
+        'ticket'       => $ticket,
+        'reportTitle'  => 'Ticket Details',
+        'reportId'     => $ticket->ticket_no,
+        'reportPeriod' => strtoupper($ticket->created_at->format('F d, Y')),
+    ];
+}
 
 }
