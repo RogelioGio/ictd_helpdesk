@@ -88,15 +88,22 @@ const ActiveTicketSidebar = ({...props}) => {
                 return prevTickets;
             });
         }
+        window.addEventListener("updated-priority-notification", handleTicketUpdate);
         window.addEventListener("new-assignment-notification", handleNewAssignmentNotification);
         window.addEventListener("ticket-canceled-notification", handleTicketUpdate);
         window.addEventListener("status-updated-notification", handleTicketUpdate);
         window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
+        window.addEventListener("ticket-responded-notification", handleTicketUpdate);
+        window.addEventListener("ticket-resolved-notification", handleTicketUpdate);
+
         return () => {
+            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
             window.removeEventListener("new-assignment-notification", handleNewAssignmentNotification);
             window.removeEventListener("ticket-canceled-notification", handleTicketUpdate);
             window.removeEventListener("status-updated-notification", handleTicketUpdate);
             window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
+            window.removeEventListener("ticket-responded-notification", handleTicketUpdate);
+            window.removeEventListener("ticket-resolved-notification", handleTicketUpdate);
         }
     },[])
     

@@ -1,4 +1,4 @@
-import { CircleDot, ClipboardCheck, MessageCircle, MessageCircleQuestion, UserCog, UserPlus, Wrench } from "lucide-react"
+import { CircleDot, CircleMinus, ClipboardCheck, MessageCircle, MessageCircleQuestion, UserCog, UserPlus, Wrench } from "lucide-react"
 import { Card, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Sidebar, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuItem } from "../ui/sidebar"
 import { Button } from "../ui/button";
@@ -38,7 +38,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
             color: "text-yellow-700",
             bg: "bg-yellow-200",
             border: "border-yellow-700",
-            icon: <Wrench strokeWidth={2} className="size-6 text-yellow-700" data-icon="inline-end"/>,
+            icon: <Wrench strokeWidth={2} className="size-6" data-icon="inline-end"/>,
             text: "Responded",
             subtext: "has responded to the ticket and is working on it"
         },
@@ -46,7 +46,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
             color: "text-emerald-700/50",
             bg: "bg-emerald-200",
             border: "border-emerald-700",
-            icon: <ClipboardCheck strokeWidth={2} className="size-6 text-emerald-700" data-icon="inline-end"/>,
+            icon: <ClipboardCheck strokeWidth={2} className="size-6" data-icon="inline-end"/>,
             text: "Resolved",
             subtext: "has resolved the ticket and is awaiting confirmation"
         },
@@ -62,7 +62,7 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
             color: "",
             bg: "",
             border: "",
-            icon: <CircleDot strokeWidth={2} className="size-6 " data-icon="inline-end"/>,
+            icon: <CircleMinus strokeWidth={2} className="size-6 " data-icon="inline-end"/>,
             text: "Cancelled",
             subtext: "has cancelled the ticket and will not be working on it"
         }
@@ -102,18 +102,18 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
                             return (
                                 <div key={index} className="flex">
                                 <div className="flex flex-col items-center mr-4">
-                                    <div className={`size-12 flex shrink-0 items-center justify-center rounded-md ${styling.bg} border ${styling.border}`}>
+                                    <div className={`size-12 flex shrink-0 items-center justify-center rounded-md bg-slate-400/5 border`}>
                                         {styling.icon}
                                     </div>
                                     {/* Line only shows if there is a NEXT active status */}
                                     {index !== timeline.length - 1 && (
-                                        <div className="w-0.5 lg:h-10 h-7 bg-slate-500/50"/>
+                                        <div className="w-0.5 lg:h-5 h-7 bg-slate-500/50"/>
                                     )}
                                 </div>
                                 <div className="flex flex-col items-start w-full mt-1">
                                     <div className="flex flex-row items-center justify-between w-full">
-                                        <p className={`font-medium`}>{styling.text}</p>
-                                        <p className="text-xs text-slate-700">{differenceInDays(new Date(), item.created_at) >= 1 ? format(new Date(item.created_at), "MM/dd/yy, h:mm a") : formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}</p>
+                                        <p className={`font-medium text-xs`}>{styling.text}</p>
+                                        <p className="text-xs text-slate-400">{differenceInDays(new Date(), item.created_at) >= 1 ? format(new Date(item.created_at), "MM/dd/yy, h:mm a") : formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}</p>
                                     </div>
                                     <p className="text-xs text-slate-500"><span className="font-medium text-black">{item.user.name}</span> {styling.subtext}</p>
                                 </div>

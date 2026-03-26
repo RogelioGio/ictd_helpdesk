@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Events\TicketCreated;
 use App\Events\UpdateTicketListUser;
 use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
@@ -20,18 +21,22 @@ class TicketObserver
      */
     public function created(Ticket $ticket): void
     {
+        broadcast(new TicketCreated($ticket));
+
         $responders = User::whereHas('account_role', function($query) {
             $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
         })->get();
-
-        if($responders->isNotEmpty()) {
-            Notification::send($responders, new TicketCreatedNotification($ticket));
-        }
 
         $requester = $ticket->requester;
         if($requester) {
             broadcast(new UpdateTicketListUser(new TicketResource($ticket)));
         }
+
+        if($responders->isNotEmpty()) {
+            Notification::send($responders, new TicketCreatedNotification($ticket));
+        }
+
+
     }
 
     /**

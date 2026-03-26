@@ -29,13 +29,13 @@ const UserTicketSlot = ({ loading, ticket, setTicketId, ...props }) => {
             icon: ClipboardCheck
         },
         Closed: {
-            color: "text-slate-700",
-            bg: "bg-slate-700/10",
+            color: "text-slate-950",
+            bg: "bg-slate-950/10",
             icon: CircleDot
         },
         Cancelled : {
-            color: "text-red-700",
-            bg: "bg-red-700/10",
+            color: "text-slate-700",
+            bg: "bg-slate-700/10",
             icon: CircleMinus
         }
     };
@@ -53,13 +53,13 @@ const UserTicketSlot = ({ loading, ticket, setTicketId, ...props }) => {
         },
         Medium: {
             icon: CircleEqual,
-            bg: "bg-yellow-700/10",
-            color: "text-yellow-700"
+            bg: "bg-yellow-500/10",
+            color: "text-yellow-500"
         },
         Low: {
             icon: CircleChevronDown,
-            bg: "bg-green-700/10",
-            color: "text-green-700"
+            bg: "bg-blue-500/10",
+            color: "text-blue-500"
         }
     }
 

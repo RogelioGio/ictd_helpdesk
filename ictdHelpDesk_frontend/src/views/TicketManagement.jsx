@@ -32,6 +32,11 @@ export default function TicketManagement() {
         status_id: "all",
         search: ""
     });
+    const [pagination, setPagination] = useState({
+        pageIndex: 0,
+        pageSize: 10,
+    });
+    const [pageCount, setPageCount] = useState(0);
     const nav = useNavigate();
 
     useEffect(()=>{
@@ -82,19 +87,26 @@ export default function TicketManagement() {
     const fetchTickets = useCallback((currentParams = params) => {
         setIsLoading(true); 
         axiosClient.get('api/tickets', {
-            params: currentParams
+            params: {
+                ...currentParams,
+                page: pagination.pageIndex + 1,
+                per_page: pagination.pageSize
+            },
+            
         }).then(({data}) => {
+            const isLastpage = Array.isArray(data.meta.last_page) ? data.meta.last_page[0] : data.meta.last_page;
             setTickets(data.data);
             setIsLoading(false);
+            setPageCount(isLastpage);
         }).catch(error => {            
             console.error('Error fetching tickets:', error);
             setIsLoading(false);
         });
-    },[params]);
+    },[params, pagination.pageIndex, pagination.pageSize]);
 
     useEffect(() => {
         fetchTickets();
-    },[params])
+    },[params, pagination.pageIndex, pagination.pageSize])
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
 
@@ -248,14 +260,14 @@ export default function TicketManagement() {
                         icon: <ClipboardCheck strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
                     },
                     Closed: {
-                        color: "text-slate-700",
-                        bg: "bg-slate-700/10",
+                        color: "text-zinc-950",
+                        bg: "bg-zinc-950/10",
                         icon: <CircleDot strokeWidth={2} className="w-4 h-4" data-icon="inline-end"/>
                     },
                     Cancelled: {
-                        color: "text-red-700",
-                        bg: "bg-red-700/10",
-                        icon: <CircleMinus strokeWidth={2} className="w-4 h-4 text-red-700" data-icon="inline-end"/>
+                        color: "text-slate-700",
+                        bg: "bg-slate-700/10",
+                        icon: <CircleMinus strokeWidth={2} className="w-4 h-4 text-slate-700" data-icon="inline-end"/>
                     }
                 };
             return (
@@ -441,7 +453,7 @@ export default function TicketManagement() {
                     </div>
                 </div>
                 <div className="h-full relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                    <DataTables data={tickets} columns={columns} isLoading={isLoading} />
+                    <DataTables data={tickets} columns={columns} isLoading={isLoading} pagination={pagination} setPagination={setPagination} pageCount={pageCount} />
                 </div>
                 </div>
             </div>

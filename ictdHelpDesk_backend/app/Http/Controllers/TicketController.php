@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\ticketCancelationEvent;
 use App\Events\TicketCancelationEvent as EventsTicketCancelationEvent;
 use App\Events\TicketClosed;
+use App\Events\TIcketResolved;
 use App\Events\TicketResponded;
 use App\Models\Ticket;
 use Broadcast;
@@ -31,6 +32,8 @@ class TicketController extends Controller
 {
 public function index(Request $request)
 {
+    $perPage = $request->query('per_page', 10);
+
     $tickets = Ticket::search($request->query('search', ''))
     ->when($request->activity_id && $request->activity_id !== 'all', function($scoutQuery) use ($request) {
         $scoutQuery->where('activity_id', $request->activity_id);})
@@ -41,50 +44,21 @@ public function index(Request $request)
     ->when($request->status_id && $request->status_id !== 'all', function($scoutQuery) use ($request) {
         $scoutQuery->where('status_id', $request->status_id);})
     ->orderBy('created_at', 'desc')
-    ->get();
+    ->paginate($perPage);
 
-    // $query = Ticket::with([
-    //     'activity' => fn($q) => $q->withTrashed(),
-    //     'activitySpecification' => fn($q) => $q->withTrashed(),
-    //     'status',
-    //     'requester',
-    //     'responder',
-    //     'priority',
-    //     'timeline'])->roleFilter()
-
-        // ->when($request->isActive === "true", fn($q) => $q->whereNot('status_id', 5))
-        // ->when($request->criticality_id, fn($q, $criticalityId) => $q->where('priority_id', $criticalityId));
-
-    // 3. APPLY ROLE-BASED FILTERS
-    // if ($requestedRole === 1) {
-    //     $message_role = "Manager View";
-    // } elseif ($requestedRole === 2) {
-    //     $query->where('responder_id', $user->id);
-    //     $message_role = "Officer View";
-    // } else {
-    //     $query->where('requester_id', $user->id);
-    //     $message_role = "User View";
-    // }
-
-    // if ($request->query('status') === 'archived') {
-    //     $query->onlyTrashed();
-    //     $status_msg = 'Archived';
-    // } elseif ($request->query('status') === 'all') {
-    //     $query->withTrashed();
-    //     $status_msg = 'All';
-    // } else {
-    //     $query->withoutTrashed();
-    //     $status_msg = 'Active';
-    // }
-
-    // $tickets = $query->orderBy('status_id', 'asc')
-    //                  ->orderBy('created_at', 'desc')
-    //                  ->get();
+    $total = (int) collect($tickets->total())->first();
+    $lastPage = (int) collect($tickets->lastPage())->first();
+    $currentPage = (int) collect($tickets->currentPage())->first();
 
     return TicketResource::collection($tickets)->additional([
         'success' => true,
         'message' => 'Tickets retrieved successfully.',
-        'ticket' => $tickets->count() . ' results found.'
+        'meta' => [
+            'total' => $total,
+            'last_page' => $lastPage,
+            'current_page' => $currentPage,
+            'per_page' => (int) $tickets->perPage(),
+        ]
     ]);
 }
 
@@ -148,18 +122,18 @@ public function getRecentTickets()
 
 
 
-    public function recentCreated()
-{
-    $user = Auth::user();
-    if (!$user) {
-        return redirect()->route('login');
-    }
-    $recentTickets = Ticket::where('requester_id', $user->id)
-        ->latest()
-        ->limit(5)
-        ->get();
-    return view('dashboard', compact('recentTickets'));
-}
+//     public function recentCreated()
+// {
+//     $user = Auth::user();
+//     if (!$user) {
+//         return redirect()->route('login');
+//     }
+//     $recentTickets = Ticket::where('requester_id', $user->id)
+//         ->latest()
+//         ->limit(5)
+//         ->get();
+//     return view('dashboard', compact('recentTickets'));
+// }
 
 public function store(AddTicketRequest $request)
     {
@@ -191,50 +165,50 @@ public function store(AddTicketRequest $request)
     /**
      * Display the specified resource.
      */
-public function show($ticket)
-{
-    // Include trashed parents so historical tickets don't crash
-    $selectedTicket = Ticket::with([
-        'activity' => fn($q) => $q->withTrashed(),
-        'activitySpecification' => fn($q) => $q->withTrashed(),
-        'status', 'priority', 'requester', 'responder', 'feedback', 'timeline'
-    ])->where('ticketId', $ticket)->first();
+    public function show($ticket)
+    {
+        // Include trashed parents so historical tickets don't crash
+        $selectedTicket = Ticket::with([
+            'activity' => fn($q) => $q->withTrashed(),
+            'activitySpecification' => fn($q) => $q->withTrashed(),
+            'status', 'priority', 'requester', 'responder', 'feedback', 'timeline'
+        ])->where('ticketId', $ticket)->first();
 
-       $this->recordRecentView($selectedTicket->id);
+        $this->recordRecentView($selectedTicket->id);
 
-    return new TicketResource($selectedTicket);
-}
+        return new TicketResource($selectedTicket);
+    }
 
     /**
      * Update the specified resource in storage.
      */
     public function update(UpdateTicketRequest $request, Ticket $ticket)
-{
-    // 1. Get only the data that passed validation (including 'description')
-    $data = $request->validated();
+    {
+        // 1. Get only the data that passed validation (including 'description')
+        $data = $request->validated();
 
-    // 2. Perform the update.
+        // 2. Perform the update.
 
-    $ticket->update($data);
+        $ticket->update($data);
+        broadcast(new TicketStatusUpdated($ticket->load(['activity', 'status', 'requester'])));
 
-    broadcast(new TicketStatusUpdated($ticket->load(['activity', 'status', 'requester'])));
-    return (new TicketResource($ticket->load(['activity', 'status', 'requester'])))
-        ->additional(['message' => 'Ticket updated successfully.']);
-}
+        return (new TicketResource($ticket->load(['activity', 'status', 'requester'])))
+            ->additional(['message' => 'Ticket updated successfully.']);
+    }
 
     /**
      * Remove the specified resource from storage.
      */
-   public function destroy(Ticket $ticket)
-{
-    // Moves the ticket to archive (sets deleted_at)
-    $ticket->delete();
+    public function destroy(Ticket $ticket)
+    {
+        // Moves the ticket to archive (sets deleted_at)
+        $ticket->delete();
 
-    return response()->json([
-        'success' => true,
-        'message' => 'Ticket moved to archive.'
-    ]);
-}
+        return response()->json([
+            'success' => true,
+            'message' => 'Ticket moved to archive.'
+        ]);
+    }
 
 
     public function patchTicketCriticalLevel(Ticket $ticket, Request $request)
@@ -397,10 +371,10 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         ->unique()->reject(fn($id) => $id === Auth::id())
         ->values();
     if ($recipients->isNotEmpty()) {
+        broadcast(new TicketResponded(new TicketResource($ticket), Auth::user()));
+
         $usersToNotify = User::whereIn('id', $recipients)->get();
         Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
-
-        broadcast(new TicketResponded(new TicketResource($ticket), Auth::user()));
     }
 
     return response()->json([
@@ -450,8 +424,11 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
             ->values();
         if ($recipients->isNotEmpty()) {
             $usersToNotify = User::whereIn('id', $recipients)->get();
+            broadcast(new TIcketResolved(new TicketResource($ticket), Auth::user()));
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
         }
+
+
 
 
 
@@ -485,10 +462,11 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
             ->unique()->reject(fn($id) => $id === Auth::id())
             ->values();
         if ($recipients->isNotEmpty()) {
+            broadcast(new TicketClosed(new TicketResource($ticket), Auth::user()));
+
             $usersToNotify = User::whereIn('id', $recipients)->get();
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
 
-            broadcast(new TicketClosed(new TicketResource($ticket), Auth::user()));
         }
 
 
@@ -545,11 +523,11 @@ public function cancelTicket(Ticket $ticket, Request $request)
         ->values();
 
     if ($recipients->isNotEmpty()) {
+        broadcast(new TicketCancelationEvent(new TicketResource($ticket), $user));
+    }
         $usersToNotify = User::whereIn('id', $recipients)->get();
         Notification::send($usersToNotify, new TicketCancellation($ticket));
 
-        broadcast(new TicketCancelationEvent(new TicketResource($ticket), $user));
-    }
 
     return (new TicketResource($ticket->load(['status', 'cancellation'])))
         ->additional([

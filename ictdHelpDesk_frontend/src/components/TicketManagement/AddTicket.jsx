@@ -15,6 +15,7 @@ import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthProvider";
+import * as Yup from "yup";
 
 const AddTicket = ({setOpen, fetchTickets, activityOption}) => {
     const {user} = useAuth();
@@ -49,6 +50,12 @@ const AddTicket = ({setOpen, fetchTickets, activityOption}) => {
             'status_id': '1',
             'requester_id': user?.id,
         },
+        validationSchema: new Yup.object({
+            activity_id: Yup.string().required('Activity is required'),
+            activitySpecification_id: Yup.string().required('Activity Specification is required'),
+            assetSerialNumber: Yup.string().required('Asset Serial Number is required'),
+            description: Yup.string().required('Description is required'),
+        }),
         onSubmit: (values) => {
             submitting ? null : setSubmitting(true);
             toast.promise(
@@ -58,7 +65,6 @@ const AddTicket = ({setOpen, fetchTickets, activityOption}) => {
                     success: () => {
                         setSubmitting(false);
                         setOpen(false);
-                        formik.resetForm();
                         fetchTickets();
                         return 'Ticket created successfully!';
                     },

@@ -127,11 +127,13 @@ const UserSidebar = ({}) => {
                 return prevTickets;
             });
         }
+
         window.addEventListener("updated-priority-notification", handleTicketUpdate);
         window.addEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
         window.addEventListener("ticket-responded-notification", handleTicketUpdate);
         window.addEventListener("status-updated-notification", handleTicketUpdate);
         window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
+        window.addEventListener("ticket-closed-notification", handleTicketUpdate);
 
         return () => {
             window.removeEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
@@ -139,6 +141,7 @@ const UserSidebar = ({}) => {
             window.removeEventListener("status-updated-notification", handleTicketUpdate);
             window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
             window.removeEventListener("ticket-responded-notification", handleTicketUpdate);    
+            window.removeEventListener("ticket-closed-notification", handleTicketUpdate);
         }
     }, [])
 

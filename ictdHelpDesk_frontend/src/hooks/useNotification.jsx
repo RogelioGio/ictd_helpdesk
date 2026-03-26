@@ -76,6 +76,18 @@ export const useNotification = (user) => {
             const event = new CustomEvent("ticket-responded-notification", { detail: data.ticket });
             window.dispatchEvent(event);
         }); 
+        const ResolvedChannel = `ticket-resolved.${user.id}`;
+        echoInstance.private(ResolvedChannel).listen('.ticket.resolved', (data) => {
+            console.log("Received ticket resolved event:", data);
+            const event = new CustomEvent("ticket-resolved-notification", { detail: data.ticket });
+            window.dispatchEvent(event);
+        });
+        const ClosedChannel = `ticket-closed.${user.id}`;
+        echoInstance.private(ClosedChannel).listen('.ticket.closed', (data) => {
+            console.log("Received ticket closed event:", data);
+            const event = new CustomEvent("ticket-closed-notification", { detail: data.ticket });
+            window.dispatchEvent(event);
+        });
 
         if(user?.account_role_id === 3){
                 const managerChannel = 'management-assignment-request-update';
