@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import axiosClient from "@/AxiosClient"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, ClipboardCheck, EllipsisVertical, FileCheck, Flame, MessageCircle, MessageCircleQuestion, OctagonAlert, Pencil, Trash, UserCog, Wrench } from "lucide-react"
+import { Archive, ArrowLeft, ArrowUpFromLine, CircleChevronDown, CircleDot, CircleEqualIcon, CircleMinus, ClipboardCheck, EllipsisVertical, FileCheck, Flame, MessageCircle, MessageCircleQuestion, OctagonAlert, Pencil, Ticket, Trash, UserCog, Wrench } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { Skeleton } from "../ui/skeleton";
 import { Badge } from "../ui/badge";
@@ -66,23 +66,12 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
         })
     }
 
-    const handleClose = (id) => {
-        setClosing(true)
-        toast.promise(axiosClient.patch(`api/tickets/${id}/close`) , {
-            loading: "Updating ticket status...",
-            success: () => {
-                setClosing(false)
-                getTicket(ticket.ticketId)
-                return "Ticket closed successfully."
-            },
-            error: "Failed to update ticket status. Please try again."
-        })
-    }
+   
 
     const statusStyling = {
         Open: {
             color: "text-blue-700",
-            bg:"bg-blue-700/",
+            bg:"bg-blue-700/10",
             border: "border-blue-700",
             icon: <MessageCircleQuestion strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
         },
@@ -105,9 +94,15 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
             icon: <ClipboardCheck strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>
         },
         Closed: {
+            color: "text-zinc-950",
+            border: "border-zinc-950",
+            icon: <CircleDot strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>,
+            bg: "bg-slate-700/10"
+        },
+        Cancelled: {
             color: "text-slate-700",
             border: "border-slate-700",
-            icon: <CircleDot strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>,
+            icon: <CircleMinus strokeWidth={2} className="w-24 h-24" data-icon="inline-end"/>,
             bg: "bg-slate-700/10"
         }
     }; 
@@ -115,30 +110,30 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
             Critical: {
                 icon: <Flame strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <Flame strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-red-500",
-                bg: "bg-red-500/10",
-                border: "border-red-500"
+                color: "text-red-600",
+                bg: "bg-red-600/10",
+                border: "border-red-600"
             },
             High: {
                 icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <OctagonAlert strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-orange-700",
-                bg: "bg-orange-700/10",
-                border: "border-orange-700"
+                color: "text-orange-600",
+                bg: "bg-orange-600/10",
+                border: "border-orange-600"
             },
             Medium: {
                 icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-yellow-700",
-                bg: "bg-yellow-700/10",
-                border: "border-yellow-700"
+                color: "text-yellow-500",
+                bg: "bg-yellow-500/10",
+                border: "border-yellow-500"
             },
             Low: {
                 icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
                 bigIcon: <CircleChevronDown strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-                color: "text-orange-500",
-                bg: "bg-orange-500/10",
-                border: "border-orange-500"
+                color: "text-blue-500",
+                bg: "bg-blue-500/10",
+                border: "border-blue-500"
 
             }
         };
@@ -215,7 +210,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                         <TicketPriority handleChange={handleChange} ticket={ticket} Criticality={Criticality}/>
                                         : null
                                     }
-                                    <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                    <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
                                     <TicketDropdownActions accountrole={accountRole}/> 
                                 </div>
                             </div>
@@ -259,7 +254,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                                     </div>      
                                                 </div>
                                             }
-                                            <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                            <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
                                             <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
                                         </>
                                     :accountRole === "Manager" ?
@@ -289,7 +284,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                         {
                                             ticket?.status?.name === "Open" ||  ticket?.status?.name === "Assigned" ?
                                             <TicketPriority handleChange={handleChange} ticket={ticket} Criticality={Criticality}/>
-                                            : 
+                                            : ticket.priority.id !== null ?
                                             <div className="px-4 flex xl:flex-row flex-row-reverse gap-5">
                                                 <div className="flex flex-col justify-end items-end">
                                                     <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
@@ -298,9 +293,9 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                                 <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
                                                     {Criticality[ticket.priority.name]?.bigIcon}
                                                 </div>      
-                                            </div>
+                                            </div> : null
                                         }
-                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
                                         <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
                                     </>
                                     : accountRole === "Officer" ? <>
@@ -333,7 +328,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                                 </div>      
                                             </div> : null
                                         }
-                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
                                         <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
                                     </>
                                     :  accountRole === "User" ? 
@@ -372,7 +367,7 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                                 </div>      
                                             </div> : null
                                         }
-                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav}/>
+                                        <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
                                         <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
                                     </> : null
 
@@ -426,8 +421,34 @@ const TicketPriority = ({handleChange, ticket, Criticality}) => {
     )
 }
 
-const ActionButtons = ({ticket, openResolve, resolving, nav}) => {
+const ActionButtons = ({ticket, openResolve, resolving, nav, getTicket}) => {
     const {user, accountRole} = useAuth();
+    const [Closing, setClosing] = useState(false)
+
+    const handleClose = (id) => {
+        setClosing(true)
+        toast.promise(axiosClient.patch(`api/tickets/${id}/close`) , {
+            loading: "Updating ticket status...",
+            success: () => {
+                setClosing(false)
+                getTicket(ticket.ticketId)
+                return "Ticket closed successfully."
+            },
+            error: () => {
+                setClosing(false)
+                return "Failed to update ticket status. Please try again."
+            }
+        })
+    }
+    
+    const ClosingUrls = {
+        User: `/app/${ticket?.ticketId}/details/leave_feedback`,
+        Officer: `/officer/${ticket?.ticketId}/details/leave_feedback`,
+        Manager: `/ticket/${ticket?.ticketId}/details/leave_feedback`,
+        SystemAdmin: `/ticket/${ticket?.ticketId}/details/leave_feedback`,
+        Administrator: `/ticket/${ticket?.ticketId}/details/leave_feedback`,
+    }
+
     return <>
         {
             ticket?.status?.name === "Responded" && ticket.assignment.some(a => a.id === user.id) ?
@@ -436,7 +457,7 @@ const ActionButtons = ({ticket, openResolve, resolving, nav}) => {
                 Mark as Resolved
             </Button>
             : ticket?.status?.name === "Resolved" && ticket?.requester?.id === user.id ?
-            <Button variant="outline" size="lg" onClick={() => nav(accountRole === "User" ? `/app/${ticket?.ticketId}/details/leave_feedback` : accountRole === "Officer" ? `/officer/${ticket?.ticketId}/details/leave_feedback` : `/ticket/${ticket?.ticketId}/details/leave_feedback`)} disabled={resolving}>
+            <Button variant="outline" size="lg" onClick={() => {ticket?.feedback.id ? handleClose(ticket.id) : nav(ClosingUrls[accountRole])}} disabled={resolving || Closing}>
                 <CircleDot className=""/>
                 Close Ticket
             </Button> : null

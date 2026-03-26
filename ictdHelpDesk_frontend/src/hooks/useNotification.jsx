@@ -1,5 +1,5 @@
 import { echoInstance } from "@/echo";
-import { AlertCircle, Bell, ChartNoAxesCombinedIcon, ClipboardList, Ticket, UserPlus, UserXIcon } from "lucide-react";
+import { AlertCircle, Bell, ChartNoAxesCombinedIcon, CircleMinus, ClipboardList, Ticket, UserPlus, UserXIcon } from "lucide-react";
 import { useEffect, useRef } from "react"
 import { toast } from "sonner";
 
@@ -12,7 +12,8 @@ const notificationIcons = {
     Default: AlertCircle,
     RequestAssignment: UserPlus,
     RequestAssignmentRejected : UserXIcon,
-    RequestAssignmentApproved: UserPlus
+    RequestAssignmentApproved: UserPlus,
+    Tickethasbeencancelled: CircleMinus,
 };
 
 
@@ -57,7 +58,35 @@ export const useNotification = (user) => {
             } else if (notification.action === "Request Assignment Approved") {
                 const event = new CustomEvent("request-assignment-approved-notification", { detail: notification.ticket });
                 window.dispatchEvent(event);
+            } else if (notification.action === "Ticket has been cancelled") {
+                const event = new CustomEvent("ticket-cancelled-notification", { detail: notification.ticket });
+                window.dispatchEvent(event);
             }
+        });
+
+        const ticketCancelledChannel = `ticket-cancelled-notification.${user.id}`;
+        echoInstance.private(ticketCancelledChannel).listen('.ticket.cancelled', (data) => {
+            console.log("Received ticket cancelled event:", data);
+            const event = new CustomEvent("ticket-cancelled-notification", { detail: data.ticket });
+            window.dispatchEvent(event);
+        });
+        const RespondedChannel = `ticket-responded.${user.id}`;
+        echoInstance.private(RespondedChannel).listen('.ticket.responded', (data) => {
+            console.log("Received ticket responded event:", data);
+            const event = new CustomEvent("ticket-responded-notification", { detail: data.ticket });
+            window.dispatchEvent(event);
+        }); 
+        const ResolvedChannel = `ticket-resolved.${user.id}`;
+        echoInstance.private(ResolvedChannel).listen('.ticket.resolved', (data) => {
+            console.log("Received ticket resolved event:", data);
+            const event = new CustomEvent("ticket-resolved-notification", { detail: data.ticket });
+            window.dispatchEvent(event);
+        });
+        const ClosedChannel = `ticket-closed.${user.id}`;
+        echoInstance.private(ClosedChannel).listen('.ticket.closed', (data) => {
+            console.log("Received ticket closed event:", data);
+            const event = new CustomEvent("ticket-closed-notification", { detail: data.ticket });
+            window.dispatchEvent(event);
         });
 
         if(user?.account_role_id === 3){
@@ -67,7 +96,9 @@ export const useNotification = (user) => {
                     const event = new CustomEvent("assignment-removed-notification", { detail: data.ticket });
                     window.dispatchEvent(event);
                 });
+                
         }else if(user?.account_role_id === 5) {
+                
                 const RecentViewChannel = `user-recently-viewed-tickets.${user.id}`;
                 echoInstance.private(RecentViewChannel).listen('.ticket.viewed', (data) => {
                     const event = new CustomEvent("recently-viewed-ticket-notification", { detail: data.ticket });
@@ -79,28 +110,11 @@ export const useNotification = (user) => {
 
         return () => {
             echoInstance.leave("management-assignment-request-update")
+            echoInstance.leave(`ticket-cancelled-notification.${user.id}`)
+            echoInstance.leave(`ticket-responded.${user.id}`)
+            echoInstance.leave(`user-recently-viewed-tickets.${user.id}`)
             echoInstance.leave(`App.Models.User.${user.id}`);
             isSubscribed.current = false;
         }
     }, [user])
 }
-
-    // useEffect(() => {
-    //     if (!user) return;
-        
-    //     const channelName = `App.Models.User.${user.id}`;
-    //     // const channelName = `ticket.${user.account_role_id}`
-    //     const channel = echoInstance.private(channelName);
-
-    //     echoInstance.private(channelName).notification((notification) => {
-    //         console.log("Received notification:", notification);
-    //         toast(notification.message, {
-    //             description: "You have a new notification.",
-    //             duration: 5000,
-    //         });
-    //     })
-        
-    //     return () => {
-    //         echoInstance.leave(channelName);
-    //     };
-    // }, [user?.id])

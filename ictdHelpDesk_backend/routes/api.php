@@ -12,6 +12,7 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\CancelReasonTicket;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\ReportsController;
 use App\Models\CancelReason;
@@ -109,4 +110,4 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('/cancel-reasons', CancelReasonTicket::class);
 
-    Route::post('/notify', [UserController::class, 'NotificateUser']);
+    Route::get('/dashboard/initialize', [DashboardController::class, 'initialze']);

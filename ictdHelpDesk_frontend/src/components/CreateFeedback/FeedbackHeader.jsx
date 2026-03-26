@@ -18,23 +18,23 @@ const FeedbackHeader = ({ticket}) => {
         High: {
             icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
             bigIcon: <OctagonAlert strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-            color: "text-yellow-500",
-            bg: "bg-yellow-500/10",
-            border: "border-yellow-500"
+            color: "text-orange-500",
+            bg: "bg-orange-500/10",
+            border: "border-orange-500"
         },
         Medium: {
             icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
             bigIcon: <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-            color: "text-green-500",
-            bg: "bg-green-500/10",
-            border: "border-green-500"
+            color: "text-orange-500",
+            bg: "bg-orange-500/10",
+            border: "border-orange-500"
         },
         Low: {
             icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
             bigIcon: <CircleChevronDown strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-            color: "text-slate-500",
-            bg: "bg-slate-500/10",
-            border: "border-slate-500"
+            color: "text-blue-500",
+            bg: "bg-blue-500/10",
+            border: "border-blue-500"
 
         }
     };

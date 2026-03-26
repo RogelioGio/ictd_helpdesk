@@ -30,6 +30,8 @@ class UserController extends Controller
     public function index(Request $request)
     {
 
+        $paginate = $request->query('per_page', 10);
+
         $users = User::search($request->query('search', ''))
             ->when($request->office_department_division_id && $request->office_department_division_id !== 'all', function($scoutQuery) use ($request) {
                 $scoutQuery->where('office_department_division_id', $request->office_department_division_id);
@@ -42,29 +44,19 @@ class UserController extends Controller
                     $eloquentQuery->with(['office_department_division', 'account_role'])->withTrashed();
                 }
             )->where('account_role_id', '!=', 1)
-            ->get();
+            ->paginate($paginate);
 
-
-
-
-        // 1. Exclude the current authenticated user from the list
-        // if ($request->user()) {
-        //     $query->where('id', '!=', $request->user()->id);
-        // }
-
-        // 2. Handle soft delete filtering (Active vs Archived)
-        // if ($request->query('status') === 'archived') {
-        //     $query->onlyTrashed();
-        //     $message = 'Archived users retrieved.';
-        // } else {
-        //     $query->withoutTrashed();
-        //     $message = 'Users retrieved.';
-        // }
-
-        // $users = $query->get();
+            $total = (int) collect($users->total())->first();
+            $lastPage = (int) collect($users->lastPage())->first();
+            $currentPage = (int) collect($users->currentPage())->first();
 
         return UserResource::collection($users)->additional([
             'success' => true,
+            'meta' => [
+                'total' => $total,
+                'last_page' => $lastPage,
+                'current_page' => $currentPage,
+            ]
         ]);
     }
 

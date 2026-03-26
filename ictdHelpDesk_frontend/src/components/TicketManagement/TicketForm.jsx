@@ -2,7 +2,7 @@ import axiosClient from "@/AxiosClient";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Fragment, memo, use, useEffect, useState } from "react";
 
-    const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading, disabled}) => {
+    const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading, disabled, formik}) => {
         return (
         <div className="w-full font-google flex flex-col gap-1">
             <div className="flex justify-between">
@@ -23,11 +23,16 @@ import { Fragment, memo, use, useEffect, useState } from "react";
                     }
                 </SelectContent>
             </Select> 
+            {
+                formik && formik.touched[name] && formik.errors[name] && (
+                    <p className="text-xs text-red-500 mt-1">{formik.errors[name]}</p>
+                )
+            }
         </div>
         )
     })
 
-    const FormInputs = memo(({label, name, value, onChange, placeholder, required}) => {
+    const FormInputs = memo(({label, name, value, onChange, placeholder, required, formik}) => {
     return (
         <div className="w-full font-google flex flex-col gap-1">
             <div className="flex justify-between">
@@ -48,6 +53,12 @@ import { Fragment, memo, use, useEffect, useState } from "react";
                     placeholder={placeholder || ""}
                 />
             </div>
+
+            {
+                formik && formik.touched[name] && formik.errors[name] && (
+                    <p className="text-xs text-red-500 mt-1">{formik.errors[name]}</p>
+                )
+            }
         </div>
         )
     })
@@ -87,7 +98,8 @@ const TicketForm = ({formik, activityOptions, activitySpecificationOptions}) => 
                                                     onChange={formik.handleChange} 
                                                     placeholder={placeholder[field.formikAccessor]} 
                                                     required={field.required} 
-                                                    value={formik.values[field.formikAccessor]} />
+                                                    value={formik.values[field.formikAccessor]} 
+                                                    formik={formik}/>
                                                 : 
                                                 <SelectInput key={index}
                                                     label={field.label} name={field.formikAccessor} 
@@ -103,6 +115,7 @@ const TicketForm = ({formik, activityOptions, activitySpecificationOptions}) => 
                                                     required={field.required} 
                                                     disabled={field.formikAccessor === 'activitySpecification_id' && noActivitySelected}
                                                     value={formik.values[field.formikAccessor]}
+                                                    formik={formik}
                                                     />
                                             }
                                     </Fragment>
@@ -141,8 +154,14 @@ const TicketForm = ({formik, activityOptions, activitySpecificationOptions}) => 
                                                         onChange={formik.handleChange}
                                                         className="border border-gray-300 rounded-md px-3 py-2 w-full"
                                                         placeholder={placeholder[field.formikAccessor]}
+                                                        maxLength={255}
                                                     />
                                                 </div>
+                                                {
+                                                    formik.touched[field.formikAccessor] && formik.errors[field.formikAccessor] && (
+                                                        <p className="text-xs text-red-500 mt-1">{formik.errors[field.formikAccessor]}</p>
+                                                    )
+                                                }
                                         </div>
                                 )
                             })

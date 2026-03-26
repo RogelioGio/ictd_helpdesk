@@ -13,3 +13,24 @@ Broadcast::channel('management-assignment-request-update', function ($user) {
 Broadcast::channel('user-recently-viewed-tickets.{userId}', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
 }, ['guards' => ['sanctum']]);
+
+Broadcast::channel('ticket-cancelled-notification.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);
+
+Broadcast::channel('ticket-closed.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);
+
+Broadcast::channel('ticket-responded.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);
+
+Broadcast::channel('ticket-resolved.{userId}', function ($user, $userId) {
+    return (int) $user->id === (int) $userId;
+}, ['guards' => ['sanctum']]);
+
+// Channels for the dashboard
+Broadcast::channel('dashboard-manager-realtime', function ($user) {
+    return in_array($user->account_role_id, [1, 2, 3]);
+}, ['guards' => ['sanctum']]);

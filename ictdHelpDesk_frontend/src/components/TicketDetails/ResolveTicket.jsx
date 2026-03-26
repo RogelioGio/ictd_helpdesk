@@ -20,23 +20,23 @@ const ResolveTicket = ({open, setOpen, ticket, getTicket}) => {
         High: {
             icon: <OctagonAlert strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
             bigIcon: <OctagonAlert strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-            color: "text-yellow-500",
-            bg: "bg-yellow-500/10",
-            border: "border-yellow-500"
+            color: "text-orange-600",
+            bg: "bg-orange-600/10",
+            border: "border-orange-600"
         },
         Medium: {
             icon: <CircleEqualIcon strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
             bigIcon: <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-            color: "text-green-500",
-            bg: "bg-green-500/10",
-            border: "border-green-500"
+            color: "text-yellow-500",
+            bg: "bg-yellow-500/10",
+            border: "border-yellow-500"
         },
         Low: {
             icon: <CircleChevronDown strokeWidth={2} className="w-4 h-4" data-icon="inline-start"/>,
             bigIcon: <CircleChevronDown strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>,
-            color: "text-slate-500",
-            bg: "bg-slate-500/10",
-            border: "border-slate-500"
+                color: "text-blue-500",
+                bg: "bg-blue-500/10",
+                border: "border-blue-500"
 
         }
     };
@@ -113,9 +113,9 @@ const ResolveTicket = ({open, setOpen, ticket, getTicket}) => {
                             Complete the field to resolve the given ticket.
                         </DialogDescription>
                     </DialogHeader>
-                    <p className="text-sm text-gray-500">Ticket to be Resolve:</p>
+                    <p className="text-xs text-gray-500">Ticket to be Resolve:</p>
                     <div className="flex-row flex gap-2">
-                        <div className={`rounded-md aspect-square flex items-center justify-center ${Criticality[ticket?.priority?.name]?.bg} ${Criticality[ticket?.priority?.name]?.color} ${Criticality[ticket?.priority?.name]?.border} border-2`}>
+                        <div className={`rounded-md aspect-square flex items-center justify-center ${Criticality[ticket?.priority?.name]?.bg} ${Criticality[ticket?.priority?.name]?.color} ${Criticality[ticket?.priority?.name]?.border} border`}>
                             {Criticality[ticket?.priority?.name]?.bigIcon || <CircleEqualIcon strokeWidth={2} className="w-6 h-6" data-icon="inline-end"/>}
                         </div>
                         <div>

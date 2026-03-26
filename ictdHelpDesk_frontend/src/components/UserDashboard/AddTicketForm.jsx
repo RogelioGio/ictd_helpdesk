@@ -6,8 +6,9 @@ import { Button } from "../ui/button";
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import * as Yup from "yup";
 
-const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading, disabled}) => {
+const SelectInput = memo(({label, name, value, onChange, placeholder, required, options, loading, disabled, formik}) => {
     return (
     <div className="w-full font-google flex flex-col gap-1">
         <div className="flex justify-between">
@@ -28,11 +29,16 @@ const SelectInput = memo(({label, name, value, onChange, placeholder, required, 
                 }
             </SelectContent>
         </Select> 
+        {
+            formik && formik.touched[name] && formik.errors[name] && (
+                <p className="text-xs text-red-500 mt-1">{formik.errors[name]}</p>
+            )
+        }
     </div>
     )
 })
 
-const FormInputs = memo(({label, name, value, onChange, placeholder, required}) => {
+const FormInputs = memo(({label, name, value, onChange, placeholder, required, formik}) => {
 return (
     <div className="w-full font-google flex flex-col gap-1">
         <div className="flex justify-between">
@@ -53,6 +59,11 @@ return (
                 placeholder={placeholder || ""}
             />
         </div>
+        {
+            formik && formik.touched[name] && formik.errors[name] && (
+                <p className="text-xs text-red-500 mt-1">{formik.errors[name]}</p>
+            )
+        }
     </div>
     )
 })
@@ -76,6 +87,7 @@ const formSection = {
         {
             formikAccessor: "assetSerialNumber",
             label: "Asset Serial Number",
+            placeholder: "Model Number/Serial Number/Property Number",
             require: true,
         },
     ],
@@ -120,6 +132,12 @@ const AddTicketForm = () => {
             'status_id': '1',
             'requester_id': user?.id,
         },
+        validationSchema: new Yup.object({
+            activity_id: Yup.string().required('Activity is required'),
+            activitySpecification_id: Yup.string().required('Activity Specification is required'),
+            assetSerialNumber: Yup.string().required('Asset Serial Number is required'),
+            description: Yup.string().required('Description is required'),
+        }),
         onSubmit: (values) => {
             submitting ? null : setSubmitting(true);
             toast.promise(
@@ -145,7 +163,7 @@ const AddTicketForm = () => {
                         const placeholder = {
                             'activity_id': 'e.g. Repair, Maintenance, Installation',
                             'activitySpecification_id': 'e.g. Reformatted hard drive, Replace broken screen, Set up new workstation',
-                            'assetSerialNumber': 'e.g. ASSET-12345',
+                            'assetSerialNumber': 'Model Number/Serial Number/Property Number',
                         }
                         const noActivitySelected = !formik.values.activity_id;
                         return (
@@ -157,7 +175,9 @@ const AddTicketForm = () => {
                                                     onChange={formik.handleChange} 
                                                     placeholder={placeholder[field.formikAccessor]} 
                                                     required={field.required} 
-                                                    value={formik.values[field.formikAccessor]} />
+                                                    value={formik.values[field.formikAccessor]} 
+                                                    formik={formik}
+                                                    />
                                     :
                                     <SelectInput key={index}
                                         label={field.label}
@@ -175,6 +195,7 @@ const AddTicketForm = () => {
                                         options= {field.formikAccessor === 'activity_id' ? options.activity : field.formikAccessor === 'activitySpecification_id' ? options.activitySpecification?.filter(opt => opt.related_activity.id == formik.values.activity_id) : []}
                                         loading={field.loading}
                                         disabled={field.formikAccessor === 'activitySpecification_id' && noActivitySelected}
+                                        formik={formik}
                                     />
                                 }
                             </Fragment>
@@ -206,6 +227,11 @@ const AddTicketForm = () => {
                                             maxLength={255}
                                         />
                                     </div>
+                                    {
+                                        formik.touched[field.formikAccessor] && formik.errors[field.formikAccessor] && (
+                                            <p className="text-xs text-red-500 mt-1">{formik.errors[field.formikAccessor]}</p>
+                                        )
+                                    }
                             </div>
                         )
                     })

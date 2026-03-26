@@ -16,15 +16,17 @@ import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 import { Skeleton } from "../ui/skeleton";
 import { useNavigate } from "react-router-dom";
 
-const DataTables = ({data, columns, columnVisibiity, isLoading = true}) => {
+const DataTables = ({data, columns, isLoading = true, pagination, setPagination, pageCount}) => {
     const table = useReactTable({
         data,
         columns,
-        // state: {
-        //     columnVisibility
-        // },
+        state: {
+            pagination
+        },
+        pageCount,
+        onPaginationChange: setPagination,
+        manualPagination: true,
         getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
         getSortedRowModel: getSortedRowModel()
     })
     const nav = useNavigate();

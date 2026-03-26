@@ -10,18 +10,20 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from "../ui/skeleton";
 
 
-const DataTables = ({ data, columns, columnVisibility, isLoading = true }) => {
+const DataTables = ({ data, columns, columnVisibility, isLoading = true, pagination, setPagination, pageCount}) => {
     const table = useReactTable({
         data,
         columns,
         state: {
-            columnVisibility
+            columnVisibility,
+            pagination,
         },
+        pageCount,
+        onPaginationChange: setPagination,
+        manualPagination: true,
         getRowId: (row) => row.id,
         enableRowSelection: true,
-        // onRowSelectionChange: setRowSelection,
         getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
         getSortedRowModel: getSortedRowModel(),
     })
 

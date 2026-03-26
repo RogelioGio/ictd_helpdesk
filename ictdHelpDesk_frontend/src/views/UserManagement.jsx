@@ -36,6 +36,11 @@ export default function UserManagement() {
     })
     const [searchTerm, setSearchTerm] = useState("");
     const [visibleColumns, setVisibleColumns] = useState({})
+    const [pagination, setPagination] = useState({
+        pageIndex: 0,
+        pageSize: 10,
+    });
+    const [pageCount, setPageCount] = useState(0);
 
     // const filterRoles = useMemo(() => {
     //     if(activeRoleFilter === "all-user") return allUsers;
@@ -150,10 +155,16 @@ export default function UserManagement() {
 
     const fetchUsers = useCallback(() => {
         setLoading(true)
-        axiosClient.get('api/users', { params: params })
+        axiosClient.get('api/users', { params: {
+            ...params,
+            page: pagination.pageIndex + 1,
+            per_page: pagination.pageSize
+        } })
             .then(({data}) => {
+                const isLastpage = Array.isArray(data.meta.last_page) ? data.meta.last_page[0] : data.meta.last_page;
                 setAllUsers(data.data);
                 setLoading(false);
+                setPageCount(isLastpage);
             })
             .catch(error => {
                 console.error("Error fetching users:", error);
@@ -311,7 +322,7 @@ export default function UserManagement() {
                             </div>
                         </div>
                         <div className="px-6 h-full flex flex-col justify-between">
-                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} isLoading={loading} />
+                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} isLoading={loading} pagination={pagination} setPagination={setPagination} pageCount={pageCount}/>
                         </div>
                     </div>
                 </div>
