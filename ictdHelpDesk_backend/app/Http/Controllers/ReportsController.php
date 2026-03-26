@@ -27,11 +27,11 @@ public function generate(Request $request, $type)
     // --- SINGLE TICKET LOGIC START ---
     if ($type === 'single-ticket') {
         // We use 'responder' and 'timeline' because those are the names in your Ticket model
-        $ticket = \App\Models\Ticket::with(['responder', 'timeline'])->findOrFail($request->id);
+$ticket = \App\Models\Ticket::with(['responder', 'timeline', 'requester',])->findOrFail($request->id);
         
         return Pdf::loadView('reports.single_ticket', [
             'ticket'       => $ticket,
-            'reportTitle'  => 'Tickets',
+            'reportTitle'  => 'Tickets Details',
             'reportId'     => $ticket->ticketId, // Using ticketId from your $fillable
             'officeCode'   => $this->reportService->resolveOfficeLabel($request->all()),
             'reportPeriod' => strtoupper($ticket->created_at->format('F d, Y')),
