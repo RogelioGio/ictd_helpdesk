@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const axiosClient = axios.create({
-    baseURL: 'http://localhost:8000', //TODO: Change this to your backend API URL
+    baseURL: import.meta.env.VITE_LARAVEL_API_URL,
     withCredentials: true,
     withXSRFToken: true,
     xsrfCookieName: 'XSRF-TOKEN',

@@ -11,12 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Schema::create('feedbackdimension', function (Blueprint $table) {
-        //     $table->id();
-        //     $table->string("dimension", 255);
-        //     $table->string("description", 255)->nullable();
-        //     $table->timestamps();
-        // });
+        Schema::create('feedbackdimension', function (Blueprint $table) {
+            $table->id();
+            $table->string("dimension", 255);
+            $table->string("description", 255)->nullable();
+            $table->timestamps();
+        });
     }
 
     /**

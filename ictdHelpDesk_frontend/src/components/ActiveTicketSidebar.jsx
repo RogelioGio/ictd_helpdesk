@@ -251,7 +251,7 @@ const ActiveTicketSidebar = ({...props}) => {
                     <SidebarGroup className="mt-auto">
                         <SidebarGroupContent className="px-1.5 md:px-0">
                             <SidebarMenu>
-                                {
+                                {/* {
                                     accountRole === "Officer" &&
                                     OfficerReport.map((item, index) => (
                                         <SidebarMenuItem key={index}>
@@ -266,7 +266,7 @@ const ActiveTicketSidebar = ({...props}) => {
                                             </SidebarMenuButton>    
                                         </SidebarMenuItem>
                                     ))
-                                }
+                                } */}
                             </SidebarMenu>
                         </SidebarGroupContent>
                     </SidebarGroup>
@@ -303,13 +303,13 @@ const ActiveTicketSidebar = ({...props}) => {
                             </div>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
+                        {/* <DropdownMenuGroup>
                             <DropdownMenuItem>
                                 <Bell />
                                 Notifications
                             </DropdownMenuItem>
                             </DropdownMenuGroup>
-                        <DropdownMenuSeparator />
+                        <DropdownMenuSeparator /> */}
                         <DropdownMenuItem onSelect={() => handleLogout()}>
                                 <LogOut />
                                 Sign out

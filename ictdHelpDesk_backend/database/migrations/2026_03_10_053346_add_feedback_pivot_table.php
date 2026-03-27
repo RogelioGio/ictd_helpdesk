@@ -11,13 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Schema::create('feedbackresponses', function (Blueprint $table) {
-        //     $table->id();
-        //     $table->foreignId('feedback_id')->constrained('feedback')->onDelete('cascade');
-        //     $table->foreignId('dimension_id')->constrained('feedbackdimension')->onDelete('cascade');
-        //     $table->integer('dimension_value');
-        //     $table->timestamps();
-        // });
+        Schema::create('feedbackresponses', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('feedback_id')->constrained('feedback')->onDelete('cascade');
+            $table->foreignId('dimension_id')->constrained('feedbackdimension')->onDelete('cascade');
+            $table->integer('dimension_value');
+            $table->timestamps();
+        });
     }
 
     /**

@@ -21,7 +21,11 @@ class DatabaseSeeder extends Seeder
             ActivitySpecificationSeeder::class,
             OfficeDepartmentDivisionSeeder::class,
             AccountRoleSeeder::class,
-            SystemAdminSeeder::class,
+            TicketRelevanceSeeder::class,
+            FeedbackDimensionSeeder::class,
+            TicketStatusSeeder::class,
+            CancelReasonsSeeder::class,
+            SystemAdminSeeder::class
         ]);
     }
 }

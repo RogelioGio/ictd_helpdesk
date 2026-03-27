@@ -22,12 +22,12 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collap
 
 export const navigationItems = {
     SystemAdmin: [
-            {
-                title: "Dashboard",
-                icon: <LayoutDashboard/>,
-                isActive: false ,
-                url: "/dashboard"
-            },
+            // {
+            //     title: "Dashboard",
+            //     icon: <LayoutDashboard/>,
+            //     isActive: false ,
+            //     url: "/dashboard"
+            // },
             {
                 title: "User Management",
                 icon: <UserCog/>,
@@ -40,48 +40,48 @@ export const navigationItems = {
                 isActive: false,
                 url: "/ticketmanagement"
             },
-            {
-                title: "System Configuration",
-                icon: <Cog/>,
-                isActive: false,
-                url: "/systemconfiguration"
-            },
-            {
-                title: "Workload Monitoring",
-                url: "/workloadmonitoring",
-                icon: <Workflow/>,
-                isActive: false,
-            }, 
+            // {
+            //     title: "System Configuration",
+            //     icon: <Cog/>,
+            //     isActive: false,
+            //     url: "/systemconfiguration"
+            // },
+            // {
+            //     title: "Workload Monitoring",
+            //     url: "/workloadmonitoring",
+            //     icon: <Workflow/>,
+            //     isActive: false,
+            // }, 
     ],
     SystemAdminReport: [
-        {
-            title: "User Master List",
-            icon: Contact
-        },
-        {
-            title: "User Activity",
-            icon: ShieldUser
-        },
-        {
-            title: "Officer Performance",
-            icon: FileSliders
-        },
-        {
-            title: "Ticket Summary",
-            icon: FileChartColumn
-        },
-        {
-            title: "Ticket Status",
-            icon: MessageCircleWarning
-        },
-        {
-            title: "Service Statisfaction",
-            icon: Sticker
-        },
-        {
-            title: "Incident Volume",
-            icon: Table
-        }
+        // {
+        //     title: "User Master List",
+        //     icon: Contact
+        // },
+        // {
+        //     title: "User Activity",
+        //     icon: ShieldUser
+        // },
+        // {
+        //     title: "Officer Performance",
+        //     icon: FileSliders
+        // },
+        // {
+        //     title: "Ticket Summary",
+        //     icon: FileChartColumn
+        // },
+        // {
+        //     title: "Ticket Status",
+        //     icon: MessageCircleWarning
+        // },
+        // {
+        //     title: "Service Statisfaction",
+        //     icon: Sticker
+        // },
+        // {
+        //     title: "Incident Volume",
+        //     icon: Table
+        // }
     ],
     Administrator: [
         {
@@ -123,12 +123,12 @@ export const navigationItems = {
     ],
     Manager:
     [
-        {
-            title: "Dashboard",
-            icon: <LayoutDashboard/>,
-            isActive: false ,
-            url: "/dashboard"
-        },
+        // {
+        //     title: "Dashboard",
+        //     icon: <LayoutDashboard/>,
+        //     isActive: false ,
+        //     url: "/dashboard"
+        // },
         {
             title: "Ticket Management",
             icon: <MessageCircleWarning/>,
@@ -267,7 +267,7 @@ const AppsNavigations = ({ ...props }) => {
             </SidebarHeader>
             <SidebarContent>
                 <NavigationGroups items={navigationItems} userRole={accountRole}/>
-                    < ReportNavigation items={navigationItems} accountRole={accountRole}/>
+                    {/* <ReportNavigation items={navigationItems} accountRole={accountRole}/> */}
             </SidebarContent>
             <SidebarFooter>
                 <UserProfile data={user}/>

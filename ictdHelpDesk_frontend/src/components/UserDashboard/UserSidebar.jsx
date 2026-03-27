@@ -234,13 +234,13 @@ const UserSidebar = ({}) => {
                             </div>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
+                        {/* <DropdownMenuGroup>
                             <DropdownMenuItem>
                                 <Bell />
                                 Notifications
                             </DropdownMenuItem>
                             </DropdownMenuGroup>
-                        <DropdownMenuSeparator />
+                        <DropdownMenuSeparator /> */}
                         <DropdownMenuItem onSelect={handleLogout}>
                                 <LogOut />
                                 Sign out

@@ -11,12 +11,15 @@ export default function RoleRedirect() {
     useEffect(() => {
         let isMounted = true;
 
+        if(accountRole === "Manager"){
+            nav("/ticketmanagement")
+        }
         if (accountRole === "Officer") {
             nav("/officer/active");
         } else if (accountRole === "User") {
             nav("/app/create");
         } else {
-            nav("/dashboard");
+            nav("/usermanagement");
         }
         
 

@@ -69,10 +69,10 @@ const UserProfile = ({data}) => {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                        <DropdownMenuItem>
+                        {/* <DropdownMenuItem>
                             <Bell />
                             Notifications
-                        </DropdownMenuItem>
+                        </DropdownMenuItem> */}
                         </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={handleLogout}>
