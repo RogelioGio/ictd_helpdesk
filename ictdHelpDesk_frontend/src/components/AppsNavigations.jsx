@@ -22,12 +22,12 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collap
 
 export const navigationItems = {
     SystemAdmin: [
-            // {
-            //     title: "Dashboard",
-            //     icon: <LayoutDashboard/>,
-            //     isActive: false ,
-            //     url: "/dashboard"
-            // },
+            {
+                title: "Dashboard",
+                icon: <LayoutDashboard/>,
+                isActive: false ,
+                url: "/dashboard"
+            },
             {
                 title: "User Management",
                 icon: <UserCog/>,

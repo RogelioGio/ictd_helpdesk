@@ -5,14 +5,11 @@ import axiosClient from "@/AxiosClient";
 import { set } from "date-fns";
 
 export default function Dashboard() {
-    const [dashboardHeaderData, setDashboardHeaderData] = useState({
-        total_ticket: 0,
-        ticket_volume_growth: 0,
-    });
+    const [dashboardHeaderData, setDashboardHeaderData] = useState({});
     const fetchDashboardData = () => {
         axiosClient.get('api/dashboard/initialize')
-            .then((response) => {
-                setDashboardHeaderData(response.data);
+            .then(({data}) => {
+                setDashboardHeaderData(data.data);
             })
             .catch((error) => {
                 setDashboardHeaderData({});

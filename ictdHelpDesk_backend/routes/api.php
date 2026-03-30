@@ -110,4 +110,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('/cancel-reasons', CancelReasonTicket::class);
 
-    Route::get('/dashboard/initialize', [DashboardController::class, 'initialze']);
+    Route::get('/dashboard/initialize', [DashboardController::class, 'dashboardinitialze']);
+    Route::get('/dashboard/testdata', [DashboardController::class, 'testdata']);
+

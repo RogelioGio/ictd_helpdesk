@@ -10,7 +10,7 @@ class Feedback extends Model
 
     protected $fillable = [
         'ticket_id',
-        'request_id',
+        'requester_id',
         'suggestion',
         'commendation',
         'complaint',
@@ -28,6 +28,14 @@ class Feedback extends Model
             'dimension_id'
         )->withPivot('dimension_value')
         ->withTimestamps();
+    }
+
+    public function requester(){
+        return $this->belongsTo(User::class, 'requester_id', 'id');
+    }
+
+    public function feedbackResponses(){
+        return $this->hasMany(FeedbackResponse::class, 'feedback_id', 'id');
     }
 
 }

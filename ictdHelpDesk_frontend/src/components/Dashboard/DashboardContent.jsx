@@ -17,6 +17,12 @@ import {
 } from "@/components/ui/table"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 import { Pie, PieChart } from "recharts";
+import DashboardTicketVolumeChart from "./DashboardTicketVolumeChart";
+import DashboardTicketBreakdownChart from "./DashboardTicketBreakdownChart";
+import DashboardServiceStatisfactionBreakdown from "./DashbaordServiceStatisfactionBreakdown";
+import DashboardBacklogRateBreakdown from "./DashboardBacklogRateBreakdown";
+import DashboardTopCancellationReasons from "./DashboardTopCancellationReasons";
+import DashboardTopDepartmentCancellations from "./DashboardTopDepartmentCancellations";
 
 const Tickets = [
   { id: "1", header: "Fix Navbar Bug", type: "Development", status: "Done" },
@@ -86,28 +92,21 @@ const chartData = [
 
 
 const DashboardContent = () => {
-    const [data, setData] = useState(Tickets);
-    const [columnVisibility, setColumnVisibility] = useState({});
-
-    const table = useReactTable({
-        data,
-        columns,
-        state: {
-            columnVisibility
-        },
-        getCoreRowModel: getCoreRowModel(),
-        onColumnVisibilityChange: setColumnVisibility,
-        getFilteredRowModel: getFilteredRowModel(),
-    });
-
     return (
-       <div>
-        <ChartContainer config={pieChartColors} className="max-h-64 w-full flex justify-center items-center">
-            <PieChart>
-                <ChartTooltip content={<ChartTooltipContent hideLabel/>} />
-                <Pie data={chartData} dataKey="count" label nameKey="status"/>
-            </PieChart>
-        </ChartContainer>
+       <div className="grid grid-cols-1 gap-4 flex-1 @5xl/main:px-6 px-4 @5xl/main:grid-cols-4">
+
+            {/* Total Tickets Breakdown */}
+            <DashboardTicketVolumeChart />
+            <DashboardTicketBreakdownChart />
+
+            {/* Service Satisfaction */}
+            <DashboardServiceStatisfactionBreakdown/>
+
+            {/* Backlog */}
+            <DashboardBacklogRateBreakdown/>
+            {/* Cancellation */}
+            <DashboardTopCancellationReasons/>
+            <DashboardTopDepartmentCancellations/>
        </div>
     )
 }

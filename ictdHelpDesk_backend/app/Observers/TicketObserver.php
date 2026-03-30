@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Events\TicketCreated;
 use App\Events\UpdateTicketListUser;
 use App\Http\Resources\TicketResource;
+use App\Models\SystemStatistics;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
@@ -22,6 +23,11 @@ class TicketObserver
     public function created(Ticket $ticket): void
     {
         broadcast(new TicketCreated($ticket));
+
+        $today = now()->toDateString();
+        SystemStatistics::where('metric_key', 'total_tickets')
+            ->where('recorded_at', $today)
+            ->increment('value');
 
         $responders = User::whereHas('account_role', function($query) {
             $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
