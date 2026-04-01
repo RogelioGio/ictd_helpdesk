@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\RemarkDeleted;
+use App\Events\RemarkUpdated;
 use App\Http\Resources\RemarksResource;
 use App\Models\Remark;
 use App\Models\Ticket;
+use App\Models\User;
+use App\Notifications\RemarkNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 
 class RemarkController extends Controller
 {
@@ -29,6 +34,23 @@ class RemarkController extends Controller
             'body' => $request->body,
             'user_id' => $user->id,
         ]);
+        $recipients = [];
+
+        if($model instanceof Ticket) {
+            $managersAndAdmin = User::whereHas('account_role', function($query) {
+                $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+            })->get();
+
+            $recipients = $managersAndAdmin->concat([$model->requester])
+            ->concat($model->responder)
+            ->filter()
+            ->unique('id')
+            ->reject(function($actor) use ($user) {
+                return $actor->id === $user->id;
+            });
+
+            Notification::send($recipients, new RemarkNotification($remark));
+        }
 
         return new RemarksResource($remark->load('user'));
     }
@@ -57,6 +79,7 @@ class RemarkController extends Controller
         ]);
 
         $remark = Remark::find($id);
+        $ticket = $remark->remarkable()->first();
 
         if (!$remark) {
             return response()->json(['message' => 'Remark not found'], 404);
@@ -71,12 +94,29 @@ class RemarkController extends Controller
             'body' => $request->body,
         ]);
 
+        broadcast(new RemarkUpdated(new RemarksResource($remark->load('user')), $ticket->id))->toOthers();
+
         return new RemarksResource($remark->load('user'));
     }
 
     public function destroy($id)
     {
         $remark = Remark::find($id);
+
+        $ticketId = $remark->remarkable_id;
+        $remarkId = $remark->id;
+
+        $ticket = $remark->remarkable()->first();
+
+        $recipients = User::whereHas('account_role', function($query) {
+            $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+        })->get()
+        ->concat([$ticket->requester])
+        ->concat($ticket->responder)
+        ->flatten()
+        ->filter()
+        ->unique('id')
+        ->reject(fn($u) => $u->id === Auth::id());
 
         if (!$remark) {
             return response()->json(['message' => 'Remark not found'], 404);
@@ -88,6 +128,8 @@ class RemarkController extends Controller
         }
 
         $remark->delete(); // This triggers the Soft Delete
+
+        broadcast(new RemarkDeleted(new RemarksResource($remark->load('user')), $ticketId))->toOthers();
 
         return response()->json(['message' => 'Remark deleted successfully']);
     }

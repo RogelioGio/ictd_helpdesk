@@ -13,6 +13,7 @@ import { Toggle } from "../ui/toggle"
 import "@uiw/react-md-editor/markdown-editor.css";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { echoInstance } from "@/echo"
 
 const RemarksComponents = ({ticket}) => {
     const { user } = useAuth();
@@ -28,6 +29,38 @@ const RemarksComponents = ({ticket}) => {
     useEffect(()=> {
         setRemarks(ticket.remarks || []);
     }, [ticket.remarks])
+
+    useEffect(() => {
+        if(!ticket?.id) return;
+        const handleNewRemarkNotification = (event) => {
+            const newRemark = event.detail;
+            setRemarks(prevRemarks => [...prevRemarks, newRemark]);
+        }
+        const handleUpdatedRemarkNotification = (event) => {
+            const updatedRemark = event.remark;
+            setRemarks(prevRemarks => prevRemarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
+        }
+        const handleDeletedRemarkNotification = (event) => {
+            const deletedRemark = event.remark.id;
+            setRemarks(prevRemarks => prevRemarks.filter(r => r.id !== deletedRemark));
+        }
+
+        const channel = `ticket.${ticket.id}.remarks`;
+
+        echoInstance.private(channel)
+        .listen(".remark.deleted", (e) => {handleDeletedRemarkNotification(e)})
+        .listen(".remark.updated", (e) => {handleUpdatedRemarkNotification(e)})
+
+
+        window.addEventListener('new-remark-notification', handleNewRemarkNotification);
+
+
+        return () => {
+            window.removeEventListener('new-remark-notification', handleNewRemarkNotification);
+            echoInstance.leave(channel);
+        }
+
+    }, [ticket])
         
     const HandlePostgRemarks = (remarksPayload, setRemarkPayload) => {
         setSubmitting(true);
@@ -94,11 +127,6 @@ const RemarksComponents = ({ticket}) => {
         })
 
     }
-
-    useEffect(() => {
-        console.log("Remarks: ", remarks)
-    }, [remarks])
-    
 
     return (
         <>
@@ -393,6 +421,7 @@ const CreateRemarkComponent = ({action, ...handleActions}) => {
 
 const RemarkItem = ({remark, ...context}) => {
     const remarkBy = remark.remarkBy || {}
+    const {user} = useAuth();
     return ( 
         <div className="px-6 flex flex-row items-start gap-4">
             <Avatar className="size-10 rounded-lg">
@@ -406,23 +435,26 @@ const RemarkItem = ({remark, ...context}) => {
                         <p className="text-sm font-medium">{remarkBy.firstName} {remarkBy.middleName ? remarkBy.middleName.charAt(0).toUpperCase() + "." : ''} {remarkBy.lastName}</p>
                         <p className="text-xs text-muted-foreground">{remark.created_at ? (differenceInDays(new Date(), remark.created_at) > 1 ? format(remark.created_at, "mm dd yyy") : formatDistanceToNow(remark.created_at, {addSuffix: true})) : 'Unknown'}</p>
                     </div>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="ghost" className="size-8 p-0">
-                                <Ellipsis className="size-4"/>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                            <DropdownMenuItem onClick={() => {context.setEditState(true)}}>
-                                <PenBox/>
-                                Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem variant="destructive" onClick={() => {context.setDeleteState(true), context.setToBeDeleted(remark)}}>
-                                <Trash/>
-                                Remove
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    {
+                        user && remarkBy && user.id === remarkBy.id &&
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="ghost" className="size-8 p-0">
+                                    <Ellipsis className="size-4"/>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem onClick={() => {context.setEditState(true)}}>
+                                    <PenBox/>
+                                    Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem variant="destructive" onClick={() => {context.setDeleteState(true), context.setToBeDeleted(remark)}}>
+                                    <Trash/>
+                                    Remove
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    }
                 </div>
                 {/* Content */}
                 {

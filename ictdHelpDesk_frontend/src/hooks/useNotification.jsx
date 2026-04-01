@@ -1,5 +1,5 @@
 import { echoInstance } from "@/echo";
-import { AlertCircle, Bell, ChartNoAxesCombinedIcon, CircleMinus, ClipboardList, Ticket, UserPlus, UserXIcon } from "lucide-react";
+import { AlertCircle, Bell, ChartNoAxesCombinedIcon, CircleMinus, ClipboardList, MessageSquare, Ticket, UserPlus, UserXIcon } from "lucide-react";
 import { useEffect, useRef } from "react"
 import { toast } from "sonner";
 
@@ -14,6 +14,7 @@ const notificationIcons = {
     RequestAssignmentRejected : UserXIcon,
     RequestAssignmentApproved: UserPlus,
     Tickethasbeencancelled: CircleMinus,
+    NewRemark: MessageSquare
 };
 
 
@@ -60,6 +61,9 @@ export const useNotification = (user) => {
                 window.dispatchEvent(event);
             } else if (notification.action === "Ticket has been cancelled") {
                 const event = new CustomEvent("ticket-cancelled-notification", { detail: notification.ticket });
+                window.dispatchEvent(event);
+            } else if (notification.action === "New Remark") {
+                const event = new CustomEvent("new-remark-notification", { detail: notification.remark });
                 window.dispatchEvent(event);
             }
         });
