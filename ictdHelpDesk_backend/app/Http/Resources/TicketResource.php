@@ -95,6 +95,7 @@ class TicketResource extends JsonResource
                 ] : [],
                 'resolution' => $this->resolution ? $this->resolution : 'N/A',
                 'findings' => $this->findings ? $this->findings : 'N/A',
+                'remarks' => $this->remarks ? RemarksResource::collection($this->remarks) : [],
                 'cancellation_reason' => $this->cancellation_reason ? $this->cancellation_reason : 'N/A',
                 'status' => [
                     'id' => $this->status_id ? $this->status_id : 'N/A',

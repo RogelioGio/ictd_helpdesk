@@ -6,6 +6,8 @@ html, body {
 }
 
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
 
 @import "tw-animate-css";
 
@@ -22,6 +24,32 @@ html, body {
     font-family: var(--font-google);
     font-optical-sizing: auto;
   }
+  
+  .prose pre {
+    color: black !important;
+  }
+
+  .prose code {
+    background-color: transparent !important;
+    color: black !important; /* This allows Prism/Highlight.js colors to show */
+    border: none !important;
+  }
+
+  .prose code::before,
+  .prose code::after {
+    content: "" !important;
+  }
+
+  .prose ul > li::marker {
+    color: #000000 !important;
+    font-weight: bold; /* Optional: makes them stand out more */
+  }
+
+  .prose ol > li::marker {
+    color: #000000 !important;
+    font-weight: bold;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
@@ -29,6 +57,123 @@ html, body {
     @apply bg-background text-foreground;
   }
 }
+
+    /* .markdown-alert.markdown-alert-caution {
+    background-color: #fef2f2 !important; 
+    border-left-color: #ef4444 !important;
+    }*/
+
+
+      .markdown-alert {
+        padding: 1rem !important;
+      }
+
+      /* Caution */
+      .markdown-alert-caution {
+        background-color: #fef2f2 !important; 
+        border-left-color: #ef4444 !important;
+        font-size: small !important;
+      }
+
+      .markdown-alert-caution .markdown-alert-title {
+        color: #ef4444 !important;
+        font-weight: 700 !important;
+      } 
+
+      /* Warning */
+       .markdown-alert-warning {
+        background-color: #fffbeb !important; 
+        border-left-color: #f59e0b !important;
+        font-size: small !important;
+      }
+      .markdown-alert-warning .markdown-alert-title {
+        color: #f59e0b !important;
+        font-weight: 700 !important;
+      } 
+
+      /* Important */
+      .markdown-alert-important {
+        background-color: #f5f3ff !important; 
+        border-left-color: #8b5cf6 !important;
+        font-size: small !important;
+      }
+      .markdown-alert-important .markdown-alert-title {
+        color: #8b5cf6 !important;
+        font-weight: 700 !important;
+      } 
+
+      /* Tip */
+      .markdown-alert-tip {
+        background-color: #ecfdf5 !important; 
+        border-left-color: #10b981 !important;
+        font-size: small !important;
+      }
+      .markdown-alert-tip .markdown-alert-title {
+        color: #10b981 !important;
+        font-weight: 700 !important;
+      }
+
+      /* Note */
+      .markdown-alert-note {
+        background-color: #f0f9ff !important; 
+        border-left-color: #0ea5e9 !important;
+        font-size: small !important;
+      }
+      .markdown-alert-note .markdown-alert-title {
+        color: #0ea5e9 !important;
+        font-weight: 700 !important;
+      }
+
+
+      /* Use a combined selector to increase specificity and stop the conflict */
+      .w-md-editor .w-md-editor-text-pre, 
+      .w-md-editor .w-md-editor-text-input, 
+      .w-md-editor .w-md-editor-text-pre code {
+          font-family: var(--font-google) !important;
+          color: black !important; 
+          line-height: 1.5 !important;
+          font-size: small !important;
+          border: 0px !important;
+      }
+
+      .w-md-editor.w-md-editor {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+        background-color: transparent !important;
+        font-family: var(--font-google) !important;
+      }
+
+
+
+    
+      /* .prose blockquote:has(p:first-child:contains("[!CAUTION]")) {
+      background-color: #631313 !important; 
+      border-left: 4px solid #410a53 !important;
+      padding: 1rem !important;
+    }
+    .prose blockquote p:first-child:contains("[!CAUTION]") {
+        color: #240505 !important;
+    }
+
+
+    .prose blockquote:has(p:first-child:contains("[!WARNING]")) {
+        border-left: 4px solid #f59e0b !important;
+        background-color: #fffbeb !important;
+    }
+    .prose blockquote p:first-child:contains("[!WARNING]") {
+        color: #f59e0b !important;
+    }
+
+
+    .prose blockquote:has(p:first-child:contains("[!IMPORTANT]")) {
+        border-left: 4px solid #8b5cf6 !important;
+        background-color: #f5f3ff !important;
+    }
+    .prose blockquote p:first-child:contains("[!IMPORTANT]") {
+        color: #8b5cf6 !important;
+        
+    } */
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);

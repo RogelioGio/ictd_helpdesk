@@ -171,7 +171,7 @@ public function store(AddTicketRequest $request)
         $selectedTicket = Ticket::with([
             'activity' => fn($q) => $q->withTrashed(),
             'activitySpecification' => fn($q) => $q->withTrashed(),
-            'status', 'priority', 'requester', 'responder', 'feedback', 'timeline'
+            'status', 'priority', 'requester', 'responder', 'feedback', 'timeline', 'remarks.user', 'cancellation'
         ])->where('ticketId', $ticket)->first();
 
         $this->recordRecentView($selectedTicket->id);

@@ -14,6 +14,7 @@ use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\CancelReasonTicket;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\RemarkController;
 use App\Http\Controllers\ReportsController;
 use App\Models\CancelReason;
 use App\Models\Ticket;
@@ -113,3 +114,4 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dashboard/initialize', [DashboardController::class, 'dashboardinitialze']);
     Route::get('/dashboard/testdata', [DashboardController::class, 'testdata']);
 
+    Route::apiResource('/remarks', RemarkController::class);

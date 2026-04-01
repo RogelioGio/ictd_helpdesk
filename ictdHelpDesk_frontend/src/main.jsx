@@ -6,6 +6,7 @@ import router from './router'
 import { Toaster } from 'sonner'
 import { AuthContextProvider } from './contexts/AuthProvider'
 
+
 createRoot(document.getElementById('root')).render(
   // <StrictMode>
   // </StrictMode>

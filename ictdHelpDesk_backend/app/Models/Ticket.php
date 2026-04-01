@@ -21,7 +21,7 @@ class Ticket extends Model
         'Responded' => 3,
         'Resolved'  => 4,
         'Closed'    => 5,
-        'Cancelled' => 6, 
+        'Cancelled' => 6,
     ];
 
     protected $casts = [
@@ -68,7 +68,7 @@ class Ticket extends Model
         ];
     }
 
-// protected static function booted()   
+// protected static function booted()
 // {
 //     static::updating(function ($ticket) {
 //         if ($ticket->isDirty('status_id')) {
@@ -231,6 +231,12 @@ public function AssignedTickets()
 public function latestStatus()
 {
     return $this->hasOne(TicketTimeline::class, 'ticket_id')->latestOfMany('created_at');
+}
+
+public function remarks()
+{
+    return $this->morphMany(Remark::class, 'remarkable');
+
 }
 
 }

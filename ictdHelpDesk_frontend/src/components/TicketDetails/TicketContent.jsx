@@ -3,6 +3,7 @@ import { Skeleton } from "../ui/skeleton";
 import { FilePen, HardDrive, MonitorCog, User, Users, UserStar, Wrench } from "lucide-react";
 import TicketAssignedOfficers from "./TicketAssignedOfficers";
 import TicketFindingsResolutions from "./TicketFindingsResolutions";
+import RemarksComponents from "./RemarksComponents";
 
 const TicketContent = ({ ticket, isLoading, getTicket}) => {
 
@@ -99,7 +100,8 @@ const TicketContent = ({ ticket, isLoading, getTicket}) => {
                 {
                     ticket.resolution !== "N/A" && ticket.findings !== "N/A" &&             
                     <TicketFindingsResolutions ticket={ticket} isLoading={isLoading}/>
-        }
+                }
+                <RemarksComponents ticket={ticket} />
             </div>
         </>
     ); 
