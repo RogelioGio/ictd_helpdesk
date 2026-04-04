@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { toast } from "sonner";
 import { set } from "date-fns";
+import { useTicketStore } from "@/stores/useTicketStore";
 
 const ticketStatus = [
         {
@@ -56,9 +57,10 @@ const ticketStatus = [
         }
     ]
 const UserSidebar = ({}) => {
+    const {tickets, loading, setUserSidebarParams, userSidebarParams, fetchUserTickets} = useTicketStore();
     const {isMobile} = useSidebar();
-    const [isLoading, setIsLoading] = useState(true);
-    const [tickets, setTickets] = useState([]);
+    //const [isLoading, setIsLoading] = useState(true);
+    //const [tickets, setTickets] = useState([]);
     const nav = useNavigate();
     const [params, setParams] = useState({
         status_id: "recent"
@@ -69,81 +71,85 @@ const UserSidebar = ({}) => {
     }
     const {setAuthState, user} = useAuth();
 
-    useEffect(() => {
-        let isMounted = true;
-        if (params.status_id === "recent") {
-            const recentTickets = () => {
-                setIsLoading(true);
-                axiosClient.get('/api/tickets/recent/view')
-                .then(({data}) => {
-                        if (!isMounted) return;
-                        setTickets(data.data);
-                        setIsLoading(false);
-                })
-                .catch(error => {
-                        console.error("Failed to fetch recent tickets:", error);
-                });
-            }
-            recentTickets();
-            return () => {
-                isMounted = false; 
-            }
-        }
+    useEffect(()=> {
+        fetchUserTickets();
+    }, [userSidebarParams])
 
-        const fetchTickets = () => {
-            setIsLoading(true);
-            axiosClient.get('/api/user/tickets', { params })
-                .then(({data}) => {
-                    if (!isMounted) return;
-                    setTickets(data.data);
-                    setIsLoading(false);
-                })
-                .catch(error => {
-                    console.error("Failed to fetch tickets:", error);
-                    setIsLoading(false);
-                });
-        }
-        fetchTickets();
+    // useEffect(() => {
+    //     let isMounted = true;
+    //     if (params.status_id === "recent") {
+    //         const recentTickets = () => {
+    //             setIsLoading(true);
+    //             axiosClient.get('/api/tickets/recent/view')
+    //             .then(({data}) => {
+    //                     if (!isMounted) return;
+    //                     setTickets(data.data);
+    //                     setIsLoading(false);
+    //             })
+    //             .catch(error => {
+    //                     console.error("Failed to fetch recent tickets:", error);
+    //             });
+    //         }
+    //         recentTickets();
+    //         return () => {
+    //             isMounted = false; 
+    //         }
+    //     }
 
-        return () => {
-            isMounted = false; 
-        }
-    }, [params]);
+    //     const fetchTickets = () => {
+    //         setIsLoading(true);
+    //         axiosClient.get('/api/user/tickets', { params })
+    //             .then(({data}) => {
+    //                 if (!isMounted) return;
+    //                 setTickets(data.data);
+    //                 setIsLoading(false);
+    //             })
+    //             .catch(error => {
+    //                 console.error("Failed to fetch tickets:", error);
+    //                 setIsLoading(false);
+    //             });
+    //     }
+    //     fetchTickets();
 
-    useEffect(() => {
-        const handleNewCreatedTicket = (event) => {
-            setTickets(prevTickets => [event.detail, ...prevTickets].slice(0, 4));
-        }
-        const handleTicketUpdate = (event) => {
-            console.log("Received ticket update notification:", event.detail);
-            const updatedTicket = event.detail;
-            setTickets(prevTickets => {
-                const index = prevTickets.findIndex(ticket => ticket.id === updatedTicket.id);
-                if (index !== -1) {
-                    const newTickets = [...prevTickets];
-                    newTickets[index] = updatedTicket;
-                    return newTickets;
-                }
-                return prevTickets;
-            });
-        }
+    //     return () => {
+    //         isMounted = false; 
+    //     }
+    // }, [params]);
 
-        window.addEventListener("updated-priority-notification", handleTicketUpdate);
-        window.addEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
-        window.addEventListener("ticket-responded-notification", handleTicketUpdate);
-        window.addEventListener("status-updated-notification", handleTicketUpdate);
-        window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
-        window.addEventListener("ticket-closed-notification", handleTicketUpdate);
+    // useEffect(() => {
+    //     const handleNewCreatedTicket = (event) => {
+    //         setTickets(prevTickets => [event.detail, ...prevTickets].slice(0, 4));
+    //     }
+    //     const handleTicketUpdate = (event) => {
+    //         console.log("Received ticket update notification:", event.detail);
+    //         const updatedTicket = event.detail;
+    //         setTickets(prevTickets => {
+    //             const index = prevTickets.findIndex(ticket => ticket.id === updatedTicket.id);
+    //             if (index !== -1) {
+    //                 const newTickets = [...prevTickets];
+    //                 newTickets[index] = updatedTicket;
+    //                 return newTickets;
+    //             }
+    //             return prevTickets;
+    //         });
+    //     }
 
-        return () => {
-            window.removeEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
-            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
-            window.removeEventListener("status-updated-notification", handleTicketUpdate);
-            window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
-            window.removeEventListener("ticket-responded-notification", handleTicketUpdate);    
-            window.removeEventListener("ticket-closed-notification", handleTicketUpdate);
-        }
-    }, [])
+    //     window.addEventListener("updated-priority-notification", handleTicketUpdate);
+    //     window.addEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
+    //     window.addEventListener("ticket-responded-notification", handleTicketUpdate);
+    //     window.addEventListener("status-updated-notification", handleTicketUpdate);
+    //     window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
+    //     window.addEventListener("ticket-closed-notification", handleTicketUpdate);
+
+    //     return () => {
+    //         window.removeEventListener("recently-viewed-ticket-notification", handleNewCreatedTicket);
+    //         window.removeEventListener("updated-priority-notification", handleTicketUpdate);
+    //         window.removeEventListener("status-updated-notification", handleTicketUpdate);
+    //         window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
+    //         window.removeEventListener("ticket-responded-notification", handleTicketUpdate);    
+    //         window.removeEventListener("ticket-closed-notification", handleTicketUpdate);
+    //     }
+    // }, [])
 
     function handleLogout() {
     const req = axiosClient.post('/api/logout')
@@ -185,7 +191,7 @@ const UserSidebar = ({}) => {
                                                 className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
                                                 onClick={() => {
                                                     setActiveTicketStatus(status.text), 
-                                                    setParams({
+                                                    setUserSidebarParams({
                                                         status_id: status.text === "Active Tickets" ? "active" : status.id
                                                     }),
                                                     nav(`${status.siteHeader.toLowerCase().replace(/\s/g, '-')}`)
@@ -261,7 +267,7 @@ const UserSidebar = ({}) => {
                 </SidebarHeader>
                 <SidebarGroupContent className="flex-1 h-full flex flex-col min-h-0">
                     {
-                        isLoading ? 
+                        loading ? 
                         Array.from({length: 5}).map((_, index) => (
                             <div key={index} className="flex flex-col items-start gap-3 border-b p-4 text-sm leading-tight whitespace-nowrap last:border-b-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
                                 <div className="flex flex-row gap-2">

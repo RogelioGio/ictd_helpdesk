@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import TicketDropdownActions from "./TicketDropdownActions";
 import CancelTicket from "./CancelTicket";
 
-const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openResolve}) => {
+const ViewHeader = ({id, ticket, updateCriticality, isLoading, getTicket, openResolve}) => {
     const nav = useNavigate();
     const {user, accountRole} = useAuth();
     const [responding, setResponding] = useState(false);
@@ -25,8 +25,9 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
     const [openCancel, setOpenCancel] = useState(false);
 
     const handleChange = (value) => {
+        const normalizedValue = Number(value);
         requestAnimationFrame(() => {
-            udpateCriticality(id, value);
+            updateCriticality(ticket, normalizedValue);
         });
     }
 
@@ -243,11 +244,11 @@ const ViewHeader = ({id, ticket, udpateCriticality, isLoading, getTicket, openRe
                                             {
                                                 ticket?.status?.name === "Open" ||  ticket?.status?.name === "Assigned" ?
                                                 <TicketPriority handleChange={handleChange} ticket={ticket} Criticality={Criticality}/>
-                                                : 
+                                                :
                                                 <div className="px-4 flex xl:flex-row flex-row-reverse gap-5">
                                                     <div className="flex flex-col justify-end items-end">
                                                         <p className="text-sm text-slate-500 font-medium">Ticket Priority</p>
-                                                        <p className="font-bold">{ticket.priority.name}</p>
+                                                        <p className="font-bold">{ticket.priority?.name}</p>
                                                     </div>
                                                     <div className={`${Criticality[ticket.priority.name]?.bg || "bg-slate-700/10"} ${Criticality[ticket.priority.name]?.color || "text-slate-700"} w-12 h-12 rounded-md flex items-center justify-center border ${Criticality[ticket.priority.name]?.border || "border-slate-700"}`}>
                                                         {Criticality[ticket.priority.name]?.bigIcon}
@@ -392,32 +393,35 @@ const StatusBadge = ({status}) => {
 
 const TicketPriority = ({handleChange, ticket, Criticality}) => {
     return (
-        <Select onValueChange={handleChange} defaultValue={ticket?.priority?.id ? ticket?.priority?.id : undefined} >
+        <>
+        <p></p>
+        <Select onValueChange={handleChange} value={ticket?.priority?.id?.toString() || undefined}>
             <SelectTrigger className="flex flex-row w-50 p-2">
                 <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
             </SelectTrigger>
             <SelectContent align="end">
             <SelectGroup>
                 <SelectLabel>Set Priority</SelectLabel>
-                <SelectItem value={1}> 
+                <SelectItem value={"1"}> 
                     {Criticality["Critical"].icon}
                     Critical
                     </SelectItem>
-                <SelectItem value={2}>
+                <SelectItem value={"2"}>
                     {Criticality["High"].icon}
                     High
                     </SelectItem>
-                <SelectItem value={3}>
+                <SelectItem value={"3"}>
                     {Criticality["Medium"].icon}
                     Medium
                     </SelectItem>
-                <SelectItem value={4}>
+                <SelectItem value={"4"}>
                     {Criticality["Low"].icon}
                     Low
                     </SelectItem>
             </SelectGroup>
         </SelectContent>
     </Select>
+        </>
     )
 }
 

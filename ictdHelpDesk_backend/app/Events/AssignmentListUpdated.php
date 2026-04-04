@@ -8,6 +8,7 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 
 class AssignmentListUpdated implements ShouldBroadcast
 {
@@ -17,7 +18,8 @@ class AssignmentListUpdated implements ShouldBroadcast
      * Create a new event instance.
      */
     public function __construct(
-        public $ticket
+        public $ticket,
+        protected $channels = []
     )
     {
         //
@@ -30,9 +32,7 @@ class AssignmentListUpdated implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        return [
-            new PrivateChannel('management-assignment-request-update'),
-        ];
+        return $this->channels;
     }
     public function broadcastAs(): string
     {
@@ -41,6 +41,7 @@ class AssignmentListUpdated implements ShouldBroadcast
     public function broadcastWith(): array
     {
         // Now $this->ticket is guaranteed to be initialized
+        Log::info('Broadcasting AssignmentListUpdated to channels: ' . json_encode($this->channels));
         return [
             'ticket' => $this->ticket->resolve(),
         ];

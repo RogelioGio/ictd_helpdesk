@@ -9,9 +9,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Log;
 
-class TicketCreatedNotification extends Notification
+class TicketAssignmentUpdate extends Notification
 {
     use Queueable;
 
@@ -19,9 +18,11 @@ class TicketCreatedNotification extends Notification
      * Create a new notification instance.
      */
     public function __construct(
-        public Ticket $ticket
+        public Ticket $ticket,
     )
-    {}
+    {
+        //
+    }
 
     /**
      * Get the notification's delivery channels.
@@ -49,25 +50,23 @@ class TicketCreatedNotification extends Notification
      *
      * @return array<string, mixed>
      */
-    public function toArray($notifiable): array
+    public function toArray(object $notifiable): array
     {
-        $isResponder = in_array($notifiable->account_role->name, ["System Administrator", "Administrator", "Manager"]);
-
         return [
-            "message" => "A new ticket has been created",
-            "action" => "Created",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_updated",
+            "title" => "Ticket Updated",
+            "description" => "The ticket #" . $this->ticket->ticketId . " has been updated its information. Please check the ticket details for more information."
         ];
     }
-
-    public function toBroadcast($notifiable): BroadcastMessage
+    public function toBroadcast(object $notifiable): BroadcastMessage
     {
-        Log::info("Broadcasting TicketCreatedNotification to user ID: {$notifiable->id}");
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "A new ticket has been created by {$this->ticket->requester->firstName} {$this->ticket->requester->lastName}",
-            "action" => "New Created Ticket",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_updated",
+            "toastHeader" => "Ticket Updated",
+            "toastDescription" => "There is changes in ticket #" . $this->ticket->ticketId . ".",
+            "context" => new TicketResource($this->ticket)->resolve(),
         ]);
     }
 }

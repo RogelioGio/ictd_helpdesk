@@ -34,16 +34,6 @@ class TicketRelevanceUpdate extends Notification
         return ['database', 'broadcast'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
-    // public function toMail(object $notifiable): MailMessage
-    // {
-    //     return (new MailMessage)
-    //         ->line('The introduction to the notification.')
-    //         ->action('Notification Action', url('/'))
-    //         ->line('Thank you for using our application!');
-    // }
 
     /**
      * Get the array representation of the notification.
@@ -53,9 +43,10 @@ class TicketRelevanceUpdate extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "The relevance of ticket {$this->ticket->ticketId} has been updated",
-            "action" => "Updated",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "criticality_" . strtolower($this->ticket->priority->name),
+            "title" => "Ticket #{$this->ticket->ticketId} Criticality Updated - {$this->ticket->priority->name}",
+            "message" => "The criticality level of ticket #{$this->ticket->ticketId} has been updated to {$this->ticket->priority->name}",
         ];
     }
     public function toBroadcast($notifiable): BroadcastMessage
@@ -63,10 +54,11 @@ class TicketRelevanceUpdate extends Notification
         $isRequester = $this->ticket->requester_id === $notifiable->id;
 
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "{$this->ticket->ticketId}",
-            "action" => $isRequester ? "Your ticket's priority level has been updated" : "Ticket Priority Updated",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "criticality_" . strtolower($this->ticket->priority->name),
+            "toastHeader" => "Ticket Criticality Updated",
+            "toastDescription" => "The criticality level of ticket #{$this->ticket->ticketId} has been updated to {$this->ticket->priority->name}",
+            "context" => new TicketResource($this->ticket)
         ]);
     }
 }

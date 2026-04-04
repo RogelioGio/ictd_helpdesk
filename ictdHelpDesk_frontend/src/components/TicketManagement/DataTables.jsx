@@ -15,10 +15,12 @@ import ResetingPasswordAlert from "@/components/UserManagement/ResetingPasswordA
 import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 import { Skeleton } from "../ui/skeleton";
 import { useNavigate } from "react-router-dom";
+import { useTicketStore } from "@/stores/useTicketStore";
 
-const DataTables = ({data, columns, isLoading = true, pagination, setPagination, pageCount}) => {
+const DataTables = ({columns}) => {
+    const {loading, tickets, pagination, setPagination, pageCount} = useTicketStore();
     const table = useReactTable({
-        data,
+        data: tickets,
         columns,
         state: {
             pagination
@@ -53,7 +55,7 @@ const DataTables = ({data, columns, isLoading = true, pagination, setPagination,
                 </TableHeader>
                 <TableBody>
                     {   
-                        isLoading ? 
+                        loading ? 
                         Array.from({ length: 5 }).map((_, i) => (
                             <TableRow key={`skeleton-${i}`}>
                                 {table.getVisibleLeafColumns().map((column) => {
@@ -101,9 +103,9 @@ const DataTables = ({data, columns, isLoading = true, pagination, setPagination,
                         Rows per page
                     </label>
                     <Select
-                        value={`${table.getState().pagination.pageSize}`}
+                        value={`${pagination.pageSize}`}
                         onValueChange={(value) => {
-                        table.setPageSize(Number(value))
+                            setPagination({...pagination, pageSize: Number(value), pageIndex: 0})
                         }}
                     >
                         <SelectTrigger size="sm" className="w-20" id="rows-per-page">

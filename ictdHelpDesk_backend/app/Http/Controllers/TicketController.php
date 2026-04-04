@@ -23,8 +23,10 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\RecentTickets;
 use App\Models\Cancellation;
 use App\Notifications\TicketAssigned;
+use App\Notifications\TicketAssignmentUpdate;
 use App\Notifications\TicketCancellation;
 use App\Notifications\TicketStatusUpdate;
+use App\Notifications\TicketUnassigned;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -231,9 +233,9 @@ public function store(AddTicketRequest $request)
 
     public function patchTicketAssignment(Ticket $ticket, Request $request)
     {
-            $request->validate([
-            'assigned_to' => 'required|array',
-            'assigned_to.*' => 'exists:users,id'
+        $request->validate([
+        'assigned_to' => 'required|array',
+        'assigned_to.*' => 'exists:users,id'
         ]);
         if (!$ticket) {
             return response()->json([
@@ -241,60 +243,70 @@ public function store(AddTicketRequest $request)
             ], 404);
         }
 
-        $currentResponderIds = [];
-        $newlyAddedIds = [];
-
-        if($ticket->responder()->exists()){
-            $currentResponderIds = $ticket->responder()->pluck('id')->toArray();
-            $newlyAddedIds = array_diff($request->assigned_to, $currentResponderIds);
-        }
+        $currentResponderIds = $ticket->responder()->pluck('id')->toArray();
 
         $changes = $ticket->responder()->sync($request->assigned_to);
+
         $hasChanges = !empty($changes['attached']) || !empty($changes['detached']) || !empty($changes['updated']);
+
+        $stillAssignedIds = array_intersect($currentResponderIds, $request->assigned_to);
+
+        if($ticket->status_id === 1 && !empty($request->assigned_to)) {
+            $ticket->status_id = 2;
+            $ticket->save();
+
+            $ticket->timeline()->attach($ticket->status_id, [
+                'user_id' => Auth::id(),
+            ]);
+
+            $newUsers = User::whereIn('id', $changes['attached'])->get();
+            $stakeholders = collect([$ticket->requester_id])
+                ->concat(User::whereHas('account_role', function($query) {
+                    $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+                })->pluck('id'))
+                ->unique()
+                ->reject(fn($id) => $id === Auth::id())
+                ->values();
+
+            if ($stakeholders->isNotEmpty()) {
+                $usersToNotify = User::whereIn('id', $stakeholders)->get();
+                Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
+            }
+            if ($newUsers->isNotEmpty()) {
+                Notification::send($newUsers, new TicketAssigned($ticket));
+            }
+        } else {
+
+            if (!empty($changes['detached'])) {
+                $removedUsers = User::whereIn('id', $changes['detached'])->get();
+                Notification::send($removedUsers, new TicketUnassigned($ticket));
+            }
+            if (!empty($changes['attached'])) {
+                $newUsers = User::whereIn('id', $changes['attached'])->get();
+                Notification::send($newUsers, new TicketAssigned($ticket));
+            }
+
+            Log::info('Still assigned IDs: ' . implode(', ', $stillAssignedIds));
+            $stakeholders = collect([$ticket->requester_id])
+                ->concat(User::whereHas('account_role', function($query) {
+                    $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+                })->pluck('id'))
+                ->concat($stillAssignedIds)
+                ->unique()
+                ->reject(fn($id) => $id === Auth::id())
+                ->values();
+
+            if ($stakeholders->isNotEmpty()) {
+                $usersToNotify = User::whereIn('id', $stakeholders)->get();
+                Notification::send($usersToNotify, new TicketAssignmentUpdate($ticket));
+            }
+        }
 
         if (!$hasChanges) {
             return response()->json([
                 'ticket' => new TicketResource($ticket),
                 'message' => 'No changes in assignment. The ticket is already assigned to the specified users.',
             ], 200);
-        }
-
-        $ticket->status_id = 2;
-        $ticket->save();
-
-        $ticket->timeline()->attach($ticket->status_id, [
-            'user_id' => Auth::id(),
-        ]);
-
-        if(!empty($newlyAddedIds)) {
-            $newOfficers = User::whereIn('id', $newlyAddedIds)->get();
-            Notification::send($newOfficers, new TicketAssigned($ticket));
-
-            $others = collect([$ticket->requester_id])
-                ->concat(User::whereHas('account_role', function($query) {
-                    $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
-                })->pluck('id'))
-                ->concat($currentResponderIds)
-                ->unique()->reject(fn($id) => in_array($id, $newlyAddedIds) || $id === Auth::id())
-                ->values();
-            if ($others->isNotEmpty()) {
-                $otherUsers = User::whereIn('id', $others)->get();
-                Notification::send($otherUsers, new TicketStatusUpdate($ticket));
-            }
-        } else {
-            $newAssignments = User::whereIn('id', $request->assigned_to)->get();
-            Notification::send($newAssignments, new TicketAssigned($ticket));
-
-            $recipients = collect([$ticket->requester_id])
-                ->concat(User::whereHas('account_role', function($query) {
-                    $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
-                })->pluck('id'))
-                ->unique()->reject(fn($id) => $id === Auth::id())
-                ->values();
-            if ($recipients->isNotEmpty()) {
-                $usersToNotify = User::whereIn('id', $recipients)->get();
-                Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
-            }
         }
 
         return response()->json([
@@ -353,6 +365,7 @@ public function store(AddTicketRequest $request)
 
 public function patchTicketResponded(Ticket $ticket, Request $request)
 {
+    $user = Auth::user();
     $ticket->status_id = 3;
     $ticket->save();
 
@@ -371,7 +384,9 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         ->unique()->reject(fn($id) => $id === Auth::id())
         ->values();
     if ($recipients->isNotEmpty()) {
-        broadcast(new TicketResponded(new TicketResource($ticket), Auth::user()));
+        if($user->account_role->name === "User") {
+            broadcast(new TicketResponded(new TicketResource($ticket), $user));
+        }
 
         $usersToNotify = User::whereIn('id', $recipients)->get();
         Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
@@ -386,7 +401,8 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
 
     public function patchTicketResolved(Ticket $ticket, Request $request)
     {
-            $request->validate([
+        $user = Auth::user();
+        $request->validate([
             'findings' => 'required|string',
             'resolution' => 'nullable|string',
         ]);
@@ -422,9 +438,13 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
             })->pluck('id'))
             ->unique()->reject(fn($id) => $id === Auth::id())
             ->values();
+
         if ($recipients->isNotEmpty()) {
+            if($user->account_role->name === "Officer") {
+                broadcast(new TIcketResolved(new TicketResource($ticket), $user));
+            }
+
             $usersToNotify = User::whereIn('id', $recipients)->get();
-            broadcast(new TIcketResolved(new TicketResource($ticket), Auth::user()));
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
         }
 
@@ -445,6 +465,8 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
     // ]);
 
     // $ticket->resolution = $request->resolution;
+
+    $user = Auth::user();
     $ticket->status_id = 5; // Closed
     $ticket->dateClosed = now();
     $ticket->save();
@@ -462,7 +484,9 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
             ->unique()->reject(fn($id) => $id === Auth::id())
             ->values();
         if ($recipients->isNotEmpty()) {
-            broadcast(new TicketClosed(new TicketResource($ticket), Auth::user()));
+            if($user->account_role->name === "User") {
+                broadcast(new TicketResponded(new TicketResource($ticket), $user));
+            }
 
             $usersToNotify = User::whereIn('id', $recipients)->get();
             Notification::send($usersToNotify, new TicketStatusUpdate($ticket));
@@ -477,6 +501,7 @@ public function patchTicketResponded(Ticket $ticket, Request $request)
         'data' => new TicketResource($ticket->load('status'))
     ], 200);
 }
+
 public function cancelTicket(Ticket $ticket, Request $request)
 {
     $user = Auth::user();
@@ -523,10 +548,13 @@ public function cancelTicket(Ticket $ticket, Request $request)
         ->values();
 
     if ($recipients->isNotEmpty()) {
-        broadcast(new TicketCancelationEvent(new TicketResource($ticket), $user));
-    }
+        if ($user->account_role->name === "User" || $user->account_role->name === "Officer") {
+            broadcast(new TicketCancelationEvent(new TicketResource($ticket), $user));
+        }
+
         $usersToNotify = User::whereIn('id', $recipients)->get();
         Notification::send($usersToNotify, new TicketCancellation($ticket));
+    }
 
 
     return (new TicketResource($ticket->load(['status', 'cancellation'])))
@@ -582,12 +610,6 @@ public function userTickets(Request $request) {
             $query->where('status_id', $request->status_id);
         })
         ->where('requester_id', $user)
-        // ->when($request->status_id === 'active', function($query) {
-        //     $query->whereIn('status_id', [1, 2]);
-        // })
-        // ->when($request->status_id && $request->status_id !== "active", function($query) use ($request) {
-        //     $query->where('status_id', $request->status_id);
-        // })
         ->orderBy('created_at', 'desc')
         ->get();
     return TicketResource::collection($tickets)

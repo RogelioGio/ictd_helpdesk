@@ -24,6 +24,7 @@ import DashboardBacklogRateBreakdown from "./DashboardBacklogRateBreakdown";
 import DashboardTopCancellationReasons from "./DashboardTopCancellationReasons";
 import DashboardTopDepartmentCancellations from "./DashboardTopDepartmentCancellations";
 
+
 const Tickets = [
   { id: "1", header: "Fix Navbar Bug", type: "Development", status: "Done" },
   { id: "2", header: "Design New Logo", type: "Marketing", status: "In Progress" },
@@ -90,11 +91,9 @@ const chartData = [
 ]
 
 
-
 const DashboardContent = () => {
     return (
        <div className="grid grid-cols-1 gap-4 flex-1 @5xl/main:px-6 px-4 @5xl/main:grid-cols-4">
-
             {/* Total Tickets Breakdown */}
             <DashboardTicketVolumeChart />
             <DashboardTicketBreakdownChart />

@@ -53,19 +53,21 @@ class TicketUnassigned extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "A new ticket has been removed from you and assigned to another officer",
-            "action" => "Unassigned",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "unassigned",
+            "title" => "Ticket Unassigned",
+            "description" => "A ticket #" . $this->ticket->ticketId . " has been unassigned from you."
+
         ];
     }
 
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "A new ticket has been removed from you and assigned to another officer",
-            "action" => "Ticket Assignmet Removal",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "unassigned",
+            "toastHeader" => "Ticket Unassigned",
+            "toastDescription" => "A ticket #" . $this->ticket->ticketId . " has been unassigned from you."
         ]);
     }
 }

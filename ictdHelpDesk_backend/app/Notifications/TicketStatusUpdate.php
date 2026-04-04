@@ -37,36 +37,30 @@ class TicketStatusUpdate extends Notification
     }
 
     /**
-     * Get the mail representation of the notification.
-     */
-    // public function toMail(object $notifiable): MailMessage
-    // {
-    //     return (new MailMessage)
-    //         ->line('The introduction to the notification.')
-    //         ->action('Notification Action', url('/'))
-    //         ->line('Thank you for using our application!');
-    // }
-
-    /**
      * Get the array representation of the notification.
      *
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
+        $status = strtolower($this->ticket->status->name);
+
         return [
-            "message" => "Ticket status has been updated",
-            "action" => "Status Updated",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => strtolower($this->ticket->status->name),
+            "title" => "Ticket #{$this->ticket->ticketId} has been {$status}",
+            "description" => "The status of ticket #{$this->ticket->ticketId} has been updated to {$this->ticket->status->name}",
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
+        $status = strtolower($this->ticket->status->name);
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "Ticket status has been updated",
-            "action" => "Status Updated",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => strtolower($this->ticket->status->name),
+            "toastHeader" => "Ticket has been {$status}",
+            "toastDescription" => "#{$this->ticket->ticketId} has been updated to {$this->ticket->status->name}",
+            "context" => new TicketResource($this->ticket)
         ]);
     }
 }

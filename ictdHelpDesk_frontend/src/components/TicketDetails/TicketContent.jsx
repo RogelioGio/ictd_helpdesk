@@ -4,6 +4,7 @@ import { FilePen, HardDrive, MonitorCog, User, Users, UserStar, Wrench } from "l
 import TicketAssignedOfficers from "./TicketAssignedOfficers";
 import TicketFindingsResolutions from "./TicketFindingsResolutions";
 import RemarksComponents from "./RemarksComponents";
+import { useEffect } from "react";
 
 const TicketContent = ({ ticket, isLoading, getTicket}) => {
 
@@ -96,7 +97,7 @@ const TicketContent = ({ ticket, isLoading, getTicket}) => {
                         </>
                     }
                 </div>
-                <TicketAssignedOfficers assignedOfficers={ticket.assignment || []} isLoading={isLoading} ticket={ticket} getTicket={getTicket}/>
+                <TicketAssignedOfficers assignedOfficers={ticket.assignment} isLoading={isLoading} ticket={ticket} getTicket={getTicket}/>
                 {
                     ticket.resolution !== "N/A" && ticket.findings !== "N/A" &&             
                     <TicketFindingsResolutions ticket={ticket} isLoading={isLoading}/>

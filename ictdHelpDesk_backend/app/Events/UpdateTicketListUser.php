@@ -9,6 +9,7 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 
 class UpdateTicketListUser implements ShouldBroadcast
 {
@@ -32,16 +33,16 @@ class UpdateTicketListUser implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('user-recently-viewed-tickets.' . $this->ticket->requester_id),
+            new PrivateChannel('realtime-channel-User-' . $this->ticket->requester->id),
         ];
     }
     public function broadcastAs(): string
     {
-        return 'ticket.viewed';
+        return 'user.ticket.created';
     }
     public function broadcastWith(): array
     {
-        // Now $this->ticket is guaranteed to be initialized
+        Log::info('Broadcasting UpdateTicketListUser event with ticket data: ' . json_encode($this->ticket));
         return [
             'ticket' => $this->ticket->resolve(),
         ];

@@ -3,30 +3,25 @@
 namespace App\Notifications;
 
 use App\Http\Resources\TicketResource;
-use Illuminate\Broadcasting\PrivateChannel;
+use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Log;
 
-class TicketCreated extends Notification implements ShouldQueue
+class TicketCreated extends Notification
 {
     use Queueable;
-
-    protected $ticket;
-    protected $recipient;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct($ticket, $recipient)
-    {
-        $this->ticket = $ticket;
-        $this->recipient = $recipient;
-    }
+    public function __construct(
+        public Ticket $ticket
+    )
+    {}
 
     /**
      * Get the notification's delivery channels.
@@ -38,36 +33,31 @@ class TicketCreated extends Notification implements ShouldQueue
         return ['database', 'broadcast'];
     }
 
-
     /**
      * Get the array representation of the notification.
      *
      * @return array<string, mixed>
      */
-    public function toArray(object $notifiable): array
+    public function toArray($notifiable): array
     {
+
         return [
-            'ticket_created' => TicketResource::make($this->ticket),
-            'message' => 'A new ticket has been created.',
+            "model" => "Ticket",
+            "action" => "created",
+            "title" => "New Created Ticket",
+            "message" => "A new ticket has been created by {$this->ticket->requester->firstName} {$this->ticket->requester->lastName} with an Ticket ID: #{$this->ticket->ticketId}",
         ];
     }
 
-
-    public function toBroadcast(object $notifiable): BroadcastMessage
+    public function toBroadcast($notifiable): BroadcastMessage
     {
+
         return new BroadcastMessage([
-            'notifiable_id' => $notifiable->notificateble_id,
-            'ticket_created' => TicketResource::make($this->ticket),
-            'message' => 'A new ticket has been created.',
+            "model" => "Ticket",
+            "action" => "created",
+            "toastHeader" => "New Created Ticket",
+            "toastDescription" => "A new support ticket has been created and is awaiting some action",
+            "context" => new TicketResource($this->ticket)
         ]);
-    }
-
-    public function broadcastOn()
-    {
-        $id = $this->recipient->id;
-        Log::info("Broadcasting to User ID: " . $id);
-        // new PrivateChannel('App.Models.User.' . $id);
-        return Log::info("Broadcasting to User ID: " . $id);
-
     }
 }

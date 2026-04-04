@@ -35,7 +35,7 @@ class TicketCancelationEvent implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('ticket-cancelled-notification.' . $this->actor->id),
+            new PrivateChannel('realtime-channel-' . str_replace(' ', '', $this->actor->account_role->name) . '-' . $this->actor->id),
         ];
     }
     public function broadcastAs(): string
@@ -44,7 +44,11 @@ class TicketCancelationEvent implements ShouldBroadcast
     }
     public function broadcastWith(): array
     {
-        Log::info('Broadcasting ticket cancellation event for ticket ID: ' . $this->ticket->id . ' by user ID: ' . $this->actor->id);
+        Log::info('Broadcasting ticket cancellation event in the channel realtime-channel-' . str_replace(' ', '', $this->actor->account_role->name) . '-' . $this->actor->id, [
+            'ticket_id' => $this->ticket->id,
+            'actor_id' => $this->actor->id,
+        ]);
+
         return [
             'ticket' => $this->ticket->resolve(),
             'actor' => $this->actor->only(['id', 'name']),

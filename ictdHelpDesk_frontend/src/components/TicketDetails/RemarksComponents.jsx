@@ -14,10 +14,12 @@ import "@uiw/react-md-editor/markdown-editor.css";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
 import { echoInstance } from "@/echo"
+import { useTicketStore } from "@/stores/useTicketStore"
 
-const RemarksComponents = ({ticket}) => {
+const RemarksComponents = ({}) => {
+    const {ticket, addNewRemark, remarks} = useTicketStore()
     const { user } = useAuth();
-    const [remarks, setRemarks] = useState(ticket.remarks || []);
+    // const [remarks, setRemarks] = useState(ticket.remarks || []);
     const [createRemarks, setCreateRemarks] = useState(false);
     const [editRemarks, setEditRemarks] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -26,9 +28,9 @@ const RemarksComponents = ({ticket}) => {
     const [deleting, setDeleting] = useState(false);
     const [toBeDeleted, setToBeDeleted] = useState({});
 
-    useEffect(()=> {
-        setRemarks(ticket.remarks || []);
-    }, [ticket.remarks])
+    // useEffect(()=> {
+    //     setRemarks(ticket.remarks || []);
+    // }, [ticket.remarks])
 
     useEffect(() => {
         if(!ticket?.id) return;
@@ -52,11 +54,9 @@ const RemarksComponents = ({ticket}) => {
         .listen(".remark.updated", (e) => {handleUpdatedRemarkNotification(e)})
 
 
-        window.addEventListener('new-remark-notification', handleNewRemarkNotification);
-
+    
 
         return () => {
-            window.removeEventListener('new-remark-notification', handleNewRemarkNotification);
             echoInstance.leave(channel);
         }
 
@@ -74,7 +74,7 @@ const RemarksComponents = ({ticket}) => {
             loading: "Adding remark...",
             success: ({data}) => {
                 setSubmitting(false);
-                setRemarks([...remarks, data.data]);
+                addNewRemark(data.data);
                 setRemarkPayload("");
                 return "Remark added successfully"
             },
@@ -98,7 +98,7 @@ const RemarksComponents = ({ticket}) => {
                 setEditRemarks(false)
 
                 const updatedRemark = data.data
-                setRemarks(remarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
+                //setRemarks(remarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
 
 
                 return "Remark updated successfully"
@@ -117,7 +117,7 @@ const RemarksComponents = ({ticket}) => {
             success: ({data}) => {
                 setDeleting(false);
                 setDeleteRemark(false);
-                setRemarks(remarks.filter(r => r.id !== remarksId));
+                //setRemarks(remarks.filter(r => r.id !== remarksId));
                 return "Remark deleted successfully"
             },error: (err) => {                
                 setDeleting(false);

@@ -54,18 +54,21 @@ class TicketAssigned extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "Ticket has been assigned to you",
-            "action" => "Assigned",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment",
+            "title" => "Ticket #{$this->ticket->ticketId} has been assigned to you",
+            "description" => "A new ticket #{$this->ticket->ticketId} has been assigned to you. Please review the ticket details and take necessary actions.",
+
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "Ticket has been assigned to you",
-            "action" => "New Ticket Assignment",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            	"model" => "Ticket",
+                "action" => "assignment",
+                "toastHeader" => "New Ticket Assignment",
+                "toastDescription" => "A new ticket #{$this->ticket->ticketId} has been assigned to you.",
+                "context" => new TicketResource($this->ticket)->resolve(),
         ]);
     }
 }

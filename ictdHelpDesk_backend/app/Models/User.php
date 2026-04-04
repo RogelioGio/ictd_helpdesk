@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Scout\Searchable;
 
@@ -82,5 +83,10 @@ public function recentTickets()
 public function pendingRequests()
 {
     return $this->hasMany(RequestAssignment::class, 'user_id');
+}
+
+public function notifications()
+{
+    return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
 }
 }

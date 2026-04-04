@@ -7,22 +7,17 @@ import { CircleCheck, CircleX, MonitorCog, Users, UserStar, Wrench } from "lucid
 import { Badge } from "../ui/badge"
 import axiosClient from "@/AxiosClient"
 import { toast } from "sonner"
+import { useTicketStore } from "@/stores/useTicketStore"
 
-const RequestApproval = ({ data, open, setOpen }) => {
-        const [requests, setRequests] = useState(data || []) 
-
+const RequestApproval = ({ open, setOpen }) => {
+        const {ticket} = useTicketStore() 
+        const [requests, setRequests] = useState([])
         useEffect(() => {
-            const handleRequests = (event) => {
-                console.log(event.detail.assignmentRequests)
-                const ticketAssingmentRequest = event.detail.assignmentRequests
-                setRequests(ticketAssingmentRequest)
-            };
-            window.addEventListener("request-assignment-notification", handleRequests);
+            if (ticket?.assignmentRequests) {
+                setRequests(ticket.assignmentRequests);
+            }           
+        }, [ticket])
 
-            return () => {
-                window.removeEventListener("request-assignment-notification", handleRequests);
-            };
-        }, [])
 
         const coloumns = [
             {

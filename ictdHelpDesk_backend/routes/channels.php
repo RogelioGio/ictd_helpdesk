@@ -15,22 +15,6 @@ Broadcast::channel('user-recently-viewed-tickets.{userId}', function ($user, $us
     return (int) $user->id === (int) $userId;
 }, ['guards' => ['sanctum']]);
 
-Broadcast::channel('ticket-cancelled-notification.{userId}', function ($user, $userId) {
-    return (int) $user->id === (int) $userId;
-}, ['guards' => ['sanctum']]);
-
-Broadcast::channel('ticket-closed.{userId}', function ($user, $userId) {
-    return (int) $user->id === (int) $userId;
-}, ['guards' => ['sanctum']]);
-
-Broadcast::channel('ticket-responded.{userId}', function ($user, $userId) {
-    return (int) $user->id === (int) $userId;
-}, ['guards' => ['sanctum']]);
-
-Broadcast::channel('ticket-resolved.{userId}', function ($user, $userId) {
-    return (int) $user->id === (int) $userId;
-}, ['guards' => ['sanctum']]);
-
 Broadcast::channel('ticket.{ticketId}.remarks', function ($user, $ticketId) {
     $ticket = Ticket::withTrashed()->find($ticketId);
 
@@ -38,6 +22,10 @@ Broadcast::channel('ticket.{ticketId}.remarks', function ($user, $ticketId) {
         || $ticket->responder()->where('user_id', $user->id)->exists()
         || in_array($user->account_role_id, [1, 2, 3]);
 
+}, ['guards' => ['sanctum']]);
+
+Broadcast::channel('realtime-channel-{role}-{userId}', function ($user, $role, $userId) {
+    return (int) $user->id === (int) $userId && str_replace(' ', '', $user->account_role->name) === $role;
 }, ['guards' => ['sanctum']]);
 
 

@@ -15,41 +15,24 @@ import UserTicketSlot from "./ReviewTicket/UserTIcketSlot";
 import { Skeleton } from "./ui/skeleton";
 import { ScrollArea } from "./ui/scroll-area";
 import { toast } from "sonner";
+import { useTicketStore } from "@/stores/useTicketStore";
 
 const ActiveTicketSidebar = ({...props}) => {
-    const [tickets, setTickets] = useState([]);
+    const {loading, tickets, fetchOfficerTickets, officerSidebarParams, setOfficerSidebarParams} = useTicketStore();
     const nav = useNavigate();
     const { ticketId } = useParams()
     const {setAuthState, user, accountRole} = useAuth();
     const {isMobile} = useSidebar();
     const [activeTicketStatus, setActiveTicketStatus] = useState("Active Tickets");
-    const [loading, setLoading] = useState(true);
-    const [params, setParams] = useState({
-        status_id: "active"
-    })
     const [isAssigned, setIsAssigned] = useState(true)
     const [assignedTickets, setAssignedTickets] = useState([])
     const isActive = (status) => {
         return status === activeTicketStatus
     }
 
-
     useEffect(() => {
-        const fetchTickets = () => {
-            setLoading(true);
-            axiosClient.get('/api/officer/tickets',{
-                params: params
-            })
-                .then(({data}) => {
-                    setTickets(data.data);
-                    setLoading(false);
-                })
-                .catch(error => {
-                    console.error("Failed to fetch tickets:", error);
-                });
-        }
-        fetchTickets();
-    }, [params]);
+        fetchOfficerTickets();
+    }, [officerSidebarParams])
 
     const filterActiveTickets = () => {
         if(!tickets) return
@@ -70,42 +53,6 @@ const ActiveTicketSidebar = ({...props}) => {
     useEffect(()=>{
         filterActiveTickets()
     },[isAssigned, tickets])
-
-    useEffect(() => {
-        const handleNewAssignmentNotification = (event) => {
-            const newTicket = event.detail;
-            setTickets(prevTickets => [newTicket, ...prevTickets]);
-        }
-        const handleTicketUpdate = (event) => {
-            const updatedTicket = event.detail;
-            setTickets(prevTickets => {
-                const index = prevTickets.findIndex(ticket => ticket.id === updatedTicket.id);
-                if (index !== -1) {
-                    const newTickets = [...prevTickets];
-                    newTickets[index] = updatedTicket;
-                    return newTickets;
-                }
-                return prevTickets;
-            });
-        }
-        window.addEventListener("updated-priority-notification", handleTicketUpdate);
-        window.addEventListener("new-assignment-notification", handleNewAssignmentNotification);
-        window.addEventListener("ticket-canceled-notification", handleTicketUpdate);
-        window.addEventListener("status-updated-notification", handleTicketUpdate);
-        window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
-        window.addEventListener("ticket-responded-notification", handleTicketUpdate);
-        window.addEventListener("ticket-resolved-notification", handleTicketUpdate);
-
-        return () => {
-            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
-            window.removeEventListener("new-assignment-notification", handleNewAssignmentNotification);
-            window.removeEventListener("ticket-canceled-notification", handleTicketUpdate);
-            window.removeEventListener("status-updated-notification", handleTicketUpdate);
-            window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
-            window.removeEventListener("ticket-responded-notification", handleTicketUpdate);
-            window.removeEventListener("ticket-resolved-notification", handleTicketUpdate);
-        }
-    },[])
     
 
     const ticketStatus = [
@@ -232,9 +179,7 @@ const ActiveTicketSidebar = ({...props}) => {
                                                 className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
                                                 onClick={() => {
                                                     setActiveTicketStatus(item.text), 
-                                                    setParams({
-                                                        status_id: item.text === "Active Tickets" ? "active" : item.id
-                                                    }),
+                                                    setOfficerSidebarParams({status_id: item.text === "Active Tickets" ? "active" : item.id}),
                                                     nav(`${item.siteHeader.toLowerCase().replace(/\s/g, '-')}`)
                                                 }}
                                                 isActive={isActive(item.text)}

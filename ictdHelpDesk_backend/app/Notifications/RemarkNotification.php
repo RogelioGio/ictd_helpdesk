@@ -20,7 +20,9 @@ class RemarkNotification extends Notification
      * Create a new notification instance.
      */
     public function __construct(
-        public Remark $remark
+        public Remark $remark,
+        public string $instance,
+        public $model,
     )
     {
         //
@@ -54,21 +56,40 @@ class RemarkNotification extends Notification
      */
     public function toArray($notifiable): array
     {
+        $description = "";
+        if($this->instance === "Ticket") {
+            $description = "A new remark has been added to the ticket #{$this->model->ticketId} by {$this->remark->user->firstName} {$this->remark->user->lastName}";
+        } else {
+            $description = "A new remark has been added to the {$this->instance} #{$this->remark->remarkable_id}";
+        };
+
         return [
-            "message" => "A new remark has been created",
-            "action" => "New Remark",
-            "remark" => RemarksResource::make($this->remark)->resolve(),
+            "model" => $this->instance,
+            "action" => "remark_added",
+            "title" => "New Remark Added",
+            "description" => $description
         ];
     }
 
     public function toBroadcast($notifiable): BroadcastMessage
     {
-        Log::info("Broadcasting RemarkNotification to user ID: {$notifiable->id}");
+        $header = "";
+        $description = "";
+
+        if($this->instance === "Ticket") {
+            $header = "New Remark Added";
+            $description = "A new remark has been added to the ticket #{$this->model->ticketId} ";
+        } else {
+            $header = "New Remark Added to {$this->instance} #{$this->remark->remarkable_id}";
+            $description = "A new remark has been added to the {$this->instance} #{$this->remark->remarkable_id}";
+        };
+
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "A new remark has been created",
-            "action" => "New Remark",
-            "remark" => RemarksResource::make($this->remark)->resolve(),
+            "model" => $this->instance,
+            "action" => "remark_added",
+            "toastHeader" => $header,
+            "toastDescription" => $description,
+            "context" => new RemarksResource($this->remark->load('user')),
         ]);
     }
 }

@@ -34,7 +34,7 @@ class TicketResponded implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('ticket-responded.' . $this->actor->id),
+            new PrivateChannel('realtime-channel-' . $this->actor->account_role->name . '-' . $this->actor->id),
         ];
     }
 

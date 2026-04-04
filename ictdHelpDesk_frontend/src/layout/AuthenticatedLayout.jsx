@@ -20,7 +20,7 @@ export default function AuthenticatedLayout() {
     const {user, accountRole, loading} = useAuth();
     const nav = useNavigate();
 
-    useNotification(user);
+    useNotification({user, account_role: accountRole});
 
     if(loading) {
         return null;

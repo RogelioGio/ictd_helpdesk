@@ -56,18 +56,20 @@ class AssigmentRequest extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "Officer has requested to be assigned to a ticket",
-            "action" => "Officer Assignment Request",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_request",
+            "title" => "New officer assignment request",
+            "description" => "Officer {$this->requester->firstName} {$this->requester->lastName} has requested to be assigned to ticket #{$this->ticket->ticketId}",
         ];
     }
     public function toBroadcast($notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "{$this->requester->firstName} {$this->requester->lastName} has requested to be assigned to a ticket",
-            "action" => "Request Assignment",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_request",
+            "toastHeader" => "New Assignment Request",
+            "toastDescription" => "A new officer assignment request has been made for ticket #{$this->ticket->ticketId}",
+            "context" => new TicketResource($this->ticket),
         ]);
     }
 }

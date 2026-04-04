@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\RemarkDeleted;
 use App\Events\RemarkUpdated;
 use App\Http\Resources\RemarksResource;
+use App\Http\Resources\TicketResource;
 use App\Models\Remark;
 use App\Models\Ticket;
 use App\Models\User;
@@ -36,7 +37,21 @@ class RemarkController extends Controller
         ]);
         $recipients = [];
 
+        $instance = "";
+        $context = null;
         if($model instanceof Ticket) {
+            $model->load([
+                'activity',
+                'activitySpecification',
+                'requester.account_role',
+                'requester.office_department_division',
+                'priority',
+                'timeline.pivot.user',
+                'responder.account_role',
+                'requests.user',
+                'remarks.user',
+                'status'
+            ]);
             $managersAndAdmin = User::whereHas('account_role', function($query) {
                 $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
             })->get();
@@ -48,8 +63,11 @@ class RemarkController extends Controller
             ->reject(function($actor) use ($user) {
                 return $actor->id === $user->id;
             });
+            $instance = "Ticket";
+            $context = new TicketResource($model);
 
-            Notification::send($recipients, new RemarkNotification($remark));
+
+            Notification::send($recipients, new RemarkNotification($remark, $instance, $model , $context));
         }
 
         return new RemarksResource($remark->load('user'));

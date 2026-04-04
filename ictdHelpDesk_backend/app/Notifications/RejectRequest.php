@@ -54,18 +54,20 @@ class RejectRequest extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been rejected",
-            "action" => "Request Assignment Rejected",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_request_rejected",
+            "title" => "Assignment Request Rejected",
+            "description" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been rejected"
         ];
     }
     public function toBroadcast($notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been rejected",
-            "action" => "Request Assignment Rejected",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_request_rejected",
+            "toastHeader" => "Request Rejected",
+            "toastDescription" => "Your request for ticket #{$this->ticket->ticketId} has been rejected",
+            "context" => new TicketResource($this->ticket),
         ]);
     }
 }

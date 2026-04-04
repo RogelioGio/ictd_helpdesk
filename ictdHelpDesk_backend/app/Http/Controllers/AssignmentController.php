@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\AcceptRequest;
 use App\Notifications\AssigmentRequest;
 use App\Notifications\RejectRequest;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
@@ -136,7 +137,17 @@ class AssignmentController extends Controller
         $recipients = User::where('id', $requester)->get();
         Notification::send($recipients, new AcceptRequest($ticket));
 
-        broadcast(new AssignmentListUpdated(new TicketResource($ticket)));
+        $managerAndAdmins = User::whereHas('account_role', function($query) {
+            $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+        })->get();
+        $eventReciever = $managerAndAdmins->unique('id')->reject(fn($user) => $user->id === Auth::id())->values();
+        $channels = $eventReciever->map(function($user) {
+            $roleName = str_replace(' ', '', $user->account_role->name);
+            return new PrivateChannel("realtime-channel-{$roleName}-{$user->id}");
+        })->toArray();
+        if (!empty($channels)) {
+            broadcast(new AssignmentListUpdated(new TicketResource($ticket), $channels));
+        }
 
         return (new TicketResource($ticket->load('responder')))
             ->additional(['message' => 'Technician assigned. Requests purged.']);
@@ -161,7 +172,17 @@ class AssignmentController extends Controller
         $recipients = User::where('id', $requester)->get();
         Notification::send($recipients, new RejectRequest($ticket));
 
-        broadcast(new AssignmentListUpdated(new TicketResource($ticket)));
+        $managerAndAdmins = User::whereHas('account_role', function($query) {
+            $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
+        })->get();
+        $eventReciever = $managerAndAdmins->unique('id')->values();
+        $channels = $eventReciever->map(function($user) {
+            $roleName = str_replace(' ', '', $user->account_role->name);
+            return new PrivateChannel("realtime-channel-{$roleName}-{$user->id}");
+        })->toArray();
+        if (!empty($channels)) {
+            broadcast(new AssignmentListUpdated(new TicketResource($ticket), $channels));
+        }
 
         return (new TicketResource($ticket->load('responder')))
             ->additional(['message' => 'Request rejected and removed.']);

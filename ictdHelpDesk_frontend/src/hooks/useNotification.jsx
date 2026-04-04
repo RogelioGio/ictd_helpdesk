@@ -1,8 +1,11 @@
+import { Button } from "@/components/ui/button";
 import { echoInstance } from "@/echo";
-import { AlertCircle, Bell, ChartNoAxesCombinedIcon, CircleMinus, ClipboardList, MessageSquare, Ticket, UserPlus, UserXIcon } from "lucide-react";
+import { useTicketStore } from "@/stores/useTicketStore";
+import { set } from "date-fns";
+import { AlertCircle, Bell, ChartNoAxesCombinedIcon, CircleChevronDown, CircleDot, CircleEqual, CircleMinus, ClipboardCheck, ClipboardList, Flame, MessageCircleQuestionIcon, MessageSquare, OctagonAlert, Ticket, UserCheck, UserCog, UserPlus, UserStar, UserX, UserXIcon, Wrench, X } from "lucide-react";
 import { useEffect, useRef } from "react"
 import { toast } from "sonner";
-
+import {toast as sonnerToast} from "sonner";
 
 const notificationIcons = {
     NewCreatedTicket: Ticket,
@@ -18,7 +21,8 @@ const notificationIcons = {
 };
 
 
-export const useNotification = (user) => {
+export const useNotification = ({user, account_role}) => {
+    const {addTicket, updateTicket, setTicket, addNewRemark, addRecentTicket} = useTicketStore();
     const isSubscribed = useRef(false);
 
     useEffect(()=> {
@@ -27,98 +31,230 @@ export const useNotification = (user) => {
         isSubscribed.current = true;
 
         const channelName = `App.Models.User.${user.id}`;
-        
-        echoInstance.private(channelName).notification((notification) => {
-            const actionKey = notification.action.replace(/\s+/g, '');
-            const IconComponent = notificationIcons[actionKey] || notificationIcons.Default
-            // console.log("Notification action:", actionKey);
-            toast(notification.action, {
-                description: notification.message,
-                icon: <IconComponent size={20} />  
+
+        echoInstance.private(channelName).notification((notification) => { 
+            
+            if(notification.toastHeader === "New Created Ticket") {
+                addTicket(notification.context); // use for the ticketmanagements
+            } if(notification.toastHeader === "New Remark Added" ){
+                addNewRemark(notification.context); // use for the notification for the remarks
+            }
+            else {
+                updateTicket(notification.context) // use in the list
+                setTicket(notification.context) // use in the details page if the updated ticket is currently opened
+            }
+            
+            Notification({
+                model: notification.model,
+                action: notification.action,
+                title: notification.toastHeader,
+                description: notification.toastDescription,
             })
 
-
-            if(notification.action === "New Created Ticket") {
-                const event = new CustomEvent("new-ticket-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "Your ticket's priority level has been updated" || notification.action === "Ticket Priority Updated") {
-                const event = new CustomEvent("updated-priority-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "Status Updated") {
-                const event = new CustomEvent("status-updated-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "New Ticket Assignment" || notification.action === "Ticket status has been updated") {
-                const event = new CustomEvent("new-assignment-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "Request Assignment") {
-                const event = new CustomEvent("request-assignment-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "Request Assignment Rejected") {
-                const event = new CustomEvent("request-assignment-rejected-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "Request Assignment Approved") {
-                const event = new CustomEvent("request-assignment-approved-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "Ticket has been cancelled") {
-                const event = new CustomEvent("ticket-cancelled-notification", { detail: notification.ticket });
-                window.dispatchEvent(event);
-            } else if (notification.action === "New Remark") {
-                const event = new CustomEvent("new-remark-notification", { detail: notification.remark });
-                window.dispatchEvent(event);
-            }
         });
 
-        const ticketCancelledChannel = `ticket-cancelled-notification.${user.id}`;
-        echoInstance.private(ticketCancelledChannel).listen('.ticket.cancelled', (data) => {
-            console.log("Received ticket cancelled event:", data);
-            const event = new CustomEvent("ticket-cancelled-notification", { detail: data.ticket });
-            window.dispatchEvent(event);
-        });
-        const RespondedChannel = `ticket-responded.${user.id}`;
-        echoInstance.private(RespondedChannel).listen('.ticket.responded', (data) => {
-            console.log("Received ticket responded event:", data);
-            const event = new CustomEvent("ticket-responded-notification", { detail: data.ticket });
-            window.dispatchEvent(event);
-        }); 
-        const ResolvedChannel = `ticket-resolved.${user.id}`;
-        echoInstance.private(ResolvedChannel).listen('.ticket.resolved', (data) => {
-            console.log("Received ticket resolved event:", data);
-            const event = new CustomEvent("ticket-resolved-notification", { detail: data.ticket });
-            window.dispatchEvent(event);
-        });
-        const ClosedChannel = `ticket-closed.${user.id}`;
-        echoInstance.private(ClosedChannel).listen('.ticket.closed', (data) => {
-            console.log("Received ticket closed event:", data);
-            const event = new CustomEvent("ticket-closed-notification", { detail: data.ticket });
-            window.dispatchEvent(event);
-        });
+        //Actors Brodcasting event channels
+        //Reserve brodcast fot the users and officers since they are primarly the actors
 
-        if(user?.account_role_id === 3){
-                const managerChannel = 'management-assignment-request-update';
-                echoInstance.private(managerChannel).listen('.assignment.removed', (data) => {
-                    console.log("Received assignment removed event:", data);
-                    const event = new CustomEvent("assignment-removed-notification", { detail: data.ticket });
-                    window.dispatchEvent(event);
-                });
-                
-        }else if(user?.account_role_id === 5) {
-                
-                const RecentViewChannel = `user-recently-viewed-tickets.${user.id}`;
-                echoInstance.private(RecentViewChannel).listen('.ticket.viewed', (data) => {
-                    const event = new CustomEvent("recently-viewed-ticket-notification", { detail: data.ticket });
-                    window.dispatchEvent(event);
-                }); 
-        }
+        const roleChannel = `realtime-channel-${account_role}-${user.id}`;
+        const realtimeEvents = echoInstance.private(roleChannel);
+
+        realtimeEvents
+        .listen('.ticket.cancelled', (data) => {
+            updateTicket(data.ticket);
+        })
+        .listen('.ticket.responded', (data) => {
+            updateTicket(data.ticket);
+        })
+        .listen('.ticket.resolved', (data) => {
+            updateTicket(data.ticket);
+        })
+        .listen('.ticket.closed', (data) => {
+            updateTicket(data.ticket);
+        })
+        .listen('.assignment.removed', (data) => {
+            setTicket(data.ticket);
+        })
+        .listen('.user.ticket.created', (data) => {
+            console.log("Received user.ticket.created event with data:", data);
+            addRecentTicket(data.ticket);
+        })
+
 
 
 
         return () => {
-            echoInstance.leave("management-assignment-request-update")
-            echoInstance.leave(`ticket-cancelled-notification.${user.id}`)
-            echoInstance.leave(`ticket-responded.${user.id}`)
-            echoInstance.leave(`user-recently-viewed-tickets.${user.id}`)
+            echoInstance.leave(roleChannel)
             echoInstance.leave(`App.Models.User.${user.id}`);
             isSubscribed.current = false;
         }
     }, [user])
 }
+
+export function Notification(toast){
+   return sonnerToast.custom((id) => (
+        <NotifcationToast 
+            id={id}
+            title={toast.title}
+            description={toast.description}
+            model={toast.model}
+            action={toast.action}
+        />
+    ))
+} 
+
+
+
+function NotifcationToast(props){
+    const {id, title, description, model, action} = props;
+
+    const iconMapping = {
+        Ticket: {
+            created: MessageCircleQuestionIcon,
+            criticality_critical: Flame,
+            criticality_high: OctagonAlert,
+            criticality_medium: CircleEqual,
+            criticality_low: CircleChevronDown,
+            assignment: UserPlus,
+            assigned: UserCog,
+            assignment_updated: UserCog,
+            assignment_request: UserStar,
+            assignment_request_approved: UserCheck,
+            assignment_request_rejected: UserXIcon,
+            unassigned: UserX,
+            responded: Wrench,
+            resolved: ClipboardCheck,
+            closed: CircleDot,
+            cancelled: CircleMinus,
+            remark_added: MessageSquare 
+        }
+    }
+    const colorMapping = {
+        Ticket: {
+            created: {
+                background: "bg-blue-700/10",
+                text: "text-blue-700",
+                border: "border-blue-700"
+            },
+            criticality_critical: {
+                background: "bg-red-600/10",
+                text: "text-red-600",
+                border: "border-red-600"
+            },
+            criticality_high: {
+                background: "bg-orange-600/10",
+                text: "text-orange-600",
+                border: "border-orange-600"
+            },
+            criticality_medium: {
+                background: "bg-yellow-600/10",
+                text: "text-yellow-600",
+                border: "border-yellow-600"
+            },
+            criticality_low: {
+                background: "bg-blue-600/10",
+                text: "text-blue-600",
+                border: "border-blue-600"
+            },
+            assigned: {
+                background: "bg-purple-700/10",
+                text: "text-purple-700",
+                border: "border-purple-700"
+            },
+            assignment: {
+                background: "bg-purple-700/10",
+                text: "text-purple-700",
+                border: "border-purple-700"
+            },
+            assignment_updated: {
+                background: "bg-blue-700/10",
+                text: "text-blue-700",
+                border: "border-blue-700"
+            },
+            assignment_request: {
+                background: "bg-amber-400/10",
+                text: "text-amber-400",
+                border: "border-amber-400"
+            },
+            assignment_request_approved: {
+                background: "bg-green-700/10",
+                text: "text-green-700",
+                border: "border-green-700"
+            },
+            assignment_request_rejected: {
+                background: "bg-red-700/10",
+                text: "text-red-700",
+                border: "border-red-700"
+            },
+            unassigned: {
+                background: "bg-gray-600/10",
+                text: "text-gray-600",
+                border: "border-gray-600"
+            },
+            responded: {
+                background: "bg-yellow-700/10",
+                text: "text-yellow-700",
+                border: "border-yellow-700"
+            },
+            resolved: {
+                background: "bg-emerald-700/10",
+                text: "text-emerald-700",
+                border: "border-emerald-700"
+            },
+            closed: {
+                background: "bg-zinc-950/10",
+                text: "text-zinc-950",
+                border: "border-zinc-950"
+            },
+            cancelled: {
+                background: "bg-slate-600/10",
+                text: "text-slate-600",
+                border: "border-slate-600"
+            },
+            remark_added:{
+                background: "bg-blue-600/10",
+                text: "text-blue-600",
+                border: "border-blue-600"
+            }
+            
+        }
+    }
+
+    const IconSelected = iconMapping[model][action] || Bell;
+    const style = colorMapping[model][action] || {
+        background: "bg-gray-600/10",
+        text: "text-gray-600",
+        border: "border-gray-600"
+    }
+
+    return (
+        <div className="w-full md:max-w-250 p-4 shrink-0 bg-white rounded-md shadow-md border border-gray-200 flex flex-row gap-2 font-google items-start">
+            <div className={`${style.background} ${style.text} ${style.border} flex items-center justify-center rounded-md size-12 shrink-0`}>
+                <IconSelected size={20} />
+            </div>
+            <div className="flex-1 flex flex-col gap-1">
+                <p className="font-bold text-sm">{title}</p>
+                <p className="text-xs text-muted-foreground ">{description}</p>
+            </div>
+        </div>
+    )
+}
+
+
+
+// const notificationData = {
+//     "model": "Ticket",
+//     "action": "cancelled",
+//     "toastHeader": "New Ticket Assigned: #12345",
+//     "toastDescription": "your ticket #12345 has been marked as critical. ",
+// }
+
+// const handleTryNotification = () => {
+//     // toast.success(notificationData.toastDescription)
+//     notification({
+//         model: notificationData.model,
+//         action: notificationData.action,
+//         title: notificationData.toastHeader,
+//         description: notificationData.toastDescription,
+//     })
+// }   

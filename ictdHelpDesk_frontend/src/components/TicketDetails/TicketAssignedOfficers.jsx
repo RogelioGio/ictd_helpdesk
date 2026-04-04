@@ -1,7 +1,7 @@
 import { CircleCheck, File, MonitorCog, UserCog, Users, UserStar, Wrench } from "lucide-react"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "../ui/table"
 import { Skeleton } from "../ui/skeleton"
@@ -19,6 +19,7 @@ const TicketAssignedOfficers = ({ assignedOfficers, isLoading, ticket, getTicket
     const isAssigned = assignedOfficers?.some(officer => officer.id === user?.id);
     const hasRequestedAssignment = ticket?.assignmentRequests?.some(r => r?.user?.id === user?.id);
 
+    
     const roleStyling = {
         Administrator: {
             text: "Administrator",
@@ -176,7 +177,7 @@ const columns = useMemo(() => [
                 </div>
                 
                 <RequestTicketAssignment open={isRequestDialogOpen} setOpen={setIsRequestDialogOpen} ticket={ticket} getTicket={getTicket}/>
-                <RequestApproval data={ticket.assignmentRequests} open={isRequestApprovalOpen} setOpen={setIsRequestApprovalOpen} />
+                <RequestApproval open={isRequestApprovalOpen} setOpen={setIsRequestApprovalOpen} />
                 <AssignTicket open={openAssign} setOpen={setOpenAssign} ticket={ticket} fetchTicket={getTicket} assignedOfficer={ticket?.assigment} isDialogbox={true} />
                 </>
             }

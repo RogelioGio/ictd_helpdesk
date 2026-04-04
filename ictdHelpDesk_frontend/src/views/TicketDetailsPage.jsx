@@ -24,11 +24,13 @@ import TicketContent from "@/components/TicketDetails/TicketContent"
 import TicketAssignedOfficers from "@/components/TicketDetails/TicketAssignedOfficers"
 import TicketSidebarContent from "@/components/TicketDetails/TicketSidebarContent"
 import { useAuth } from "@/contexts/AuthProvider"
+import { useTicketStore } from "@/stores/useTicketStore"
 
 
 export default function TicketDetailsPage() {
+    const { ticket, setTicket } = useTicketStore();
     const {ticketId} = useParams()
-    const [ticket, setTicket] = useState({})
+    // const [ticket, setTicket] = useState({})
     const [isLoading, setIsLoading] = useState(true)
     const [openAssign, setOpenAssign] = useState(false)
     const [openDelete, setOpenDelete] = useState(false);
@@ -83,8 +85,10 @@ export default function TicketDetailsPage() {
         })}
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
-            setTicket(prev => ({...prev, priority: {id: criticalLevel}}));
-        axiosClient.patch(`api/tickets/${ticket}/priority`, { priority_id: criticalLevel })
+           const snapshot = ticket
+           const updatedTicket = {...ticket, priority: {...ticket.priority, id: Number(criticalLevel) }}
+           setTicket(updatedTicket);
+        axiosClient.patch(`api/tickets/${ticket.id}/priority`, { priority_id: criticalLevel })
             .catch(error => {
                 setTicket(prev => ({...prev, priority: {id: prev.priority.id}}));
                 console.error('Error. Rolling back to snapshot...', error);
@@ -96,32 +100,32 @@ export default function TicketDetailsPage() {
         getTicket(ticketId);
     },[ticketId])
 
-    useEffect(() => {
-        const handleTicketUpdate = (event) => {
-            console.log("Received ticket update notification:", event.detail);
-            const updatedTicket = event.detail;
-            setTicket(updatedTicket);
-        };
-        window.addEventListener("updated-priority-notification", handleTicketUpdate);
-        window.addEventListener("status-updated-notification", handleTicketUpdate);
-        window.addEventListener("new-assignment-notification", handleTicketUpdate);
-        window.addEventListener("request-assignment-notification", handleTicketUpdate);
-        window.addEventListener("request-assignment-rejected-notification", handleTicketUpdate);
-        window.addEventListener("assignment-removed-notification", handleTicketUpdate);
-        window.addEventListener("request-assignment-approved-notification", handleTicketUpdate);
-        window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
+//     useEffect(() => {
+//         const handleTicketUpdate = (event) => {
+//             console.log("Received ticket update notification:", event.detail);
+//             const updatedTicket = event.detail;
+//             setTicket(updatedTicket);
+//         };
+//         window.addEventListener("updated-priority-notification", handleTicketUpdate);
+//         window.addEventListener("status-updated-notification", handleTicketUpdate);
+//         window.addEventListener("new-assignment-notification", handleTicketUpdate);
+//         window.addEventListener("request-assignment-notification", handleTicketUpdate);
+//         window.addEventListener("request-assignment-rejected-notification", handleTicketUpdate);
+//         window.addEventListener("assignment-removed-notification", handleTicketUpdate);
+//         window.addEventListener("request-assignment-approved-notification", handleTicketUpdate);
+//         window.addEventListener("ticket-cancelled-notification", handleTicketUpdate);
 
-        return () => {
-            window.removeEventListener("updated-priority-notification", handleTicketUpdate);
-            window.removeEventListener("status-updated-notification", handleTicketUpdate);
-            window.removeEventListener("new-assignment-notification", handleTicketUpdate);
-            window.removeEventListener("request-assignment-notification", handleTicketUpdate);
-            window.removeEventListener("request-assignment-rejected-notification", handleTicketUpdate);
-            window.removeEventListener("assignment-removed-notification", handleTicketUpdate);
-            window.removeEventListener("request-assignment-approved-notification", handleTicketUpdate);
-            window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
-        };
-},[])
+//         return () => {
+//             window.removeEventListener("updated-priority-notification", handleTicketUpdate);
+//             window.removeEventListener("status-updated-notification", handleTicketUpdate);
+//             window.removeEventListener("new-assignment-notification", handleTicketUpdate);
+//             window.removeEventListener("request-assignment-notification", handleTicketUpdate);
+//             window.removeEventListener("request-assignment-rejected-notification", handleTicketUpdate);
+//             window.removeEventListener("assignment-removed-notification", handleTicketUpdate);
+//             window.removeEventListener("request-assignment-approved-notification", handleTicketUpdate);
+//             window.removeEventListener("ticket-cancelled-notification", handleTicketUpdate);
+//         };
+// },[])
 
     return (
         <div className="flex flex-1 flex-col">
@@ -129,7 +133,7 @@ export default function TicketDetailsPage() {
                 <div className="flex flex-col pt-4 md:pt-6 flex-1">
                     <ViewHeader 
                                 id={ticket.id}
-                                udpateCriticality={updateTicketCriticalLevel}
+                                updateCriticality={updateTicketCriticalLevel}
                                 isLoading={isLoading}
                                 ticket={ticket}
                                 getTicket={getTicket}

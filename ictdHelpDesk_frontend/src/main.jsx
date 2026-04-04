@@ -13,13 +13,13 @@ createRoot(document.getElementById('root')).render(
     <AuthContextProvider>
       <Toaster
         toastOptions={{
-          style:{
-            border: "1px solid #d1d5dc",
-            fontFamily: "Google Sans, sans-serif",
-            backgroundColor: "#f9fafb",
-            color: "#111827",
-            filter: "drop-shadow(0 1px 2px rgba(0, 0, 0, 1))",
-          }
+          // style:{
+          //   border: "1px solid #d1d5dc",
+          //   fontFamily: "Google Sans, sans-serif",
+          //   backgroundColor: "#f9fafb",
+          //   color: "#111827",
+          //   filter: "drop-shadow(0 1px 2px rgba(0, 0, 0, 1))",
+          // }
         }}/>
       <RouterProvider router={router}/>
     </AuthContextProvider>

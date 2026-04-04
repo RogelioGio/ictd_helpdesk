@@ -53,17 +53,20 @@ class AcceptRequest extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved",
-            "action" => "Request Assignment Approved",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_request_approved",
+            "title" => "Assignment Request Approved",
+            "description" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved"
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
         return new BroadcastMessage([
-            "message" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved",
-            "action" => "Request Assignment Approved",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "assignment_request_approved",
+            "toastHeader" => "Request Approved",
+            "toastDescription" => "Your request for ticket #{$this->ticket->ticketId} has been approved",
+            "context" => new TicketResource($this->ticket),
         ]);
     }
 }

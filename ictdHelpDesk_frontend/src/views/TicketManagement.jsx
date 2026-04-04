@@ -16,27 +16,16 @@ import { toast } from "sonner";
 import AssignTicket from "@/components/TicketManagement/AssignTicket";
 import DeleteTicket from "@/components/TicketManagement/DeleteTicket";
 import { useNavigate } from "react-router-dom";
+import { useTicketStore } from "@/stores/useTicketStore";
 
 export default function TicketManagement() {
-    const [tickets, setTickets] = useState([]);
-    const [ticket, setTicket] = useState(null);
+    const {fetchTickets, setParams, params, updateTicket, ticket, setTicket} = useTicketStore();
+    // const [ticket, setTicket] = useState(null);
     const [openAssign, setOpenAssign] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [activityOptions, setActivityOptions] = useState({});
-    const [params, setParams] = useState({
-        activity_id: "all",
-        activitySpecification_id : "all",
-        priority_id: "all",
-        status_id: "all",
-        search: ""
-    });
-    const [pagination, setPagination] = useState({
-        pageIndex: 0,
-        pageSize: 10,
-    });
-    const [pageCount, setPageCount] = useState(0);
     const nav = useNavigate();
 
     useEffect(()=>{
@@ -84,47 +73,24 @@ export default function TicketManagement() {
 
     }, [])
 
-    const fetchTickets = useCallback((currentParams = params) => {
-        setIsLoading(true); 
-        axiosClient.get('api/tickets', {
-            params: {
-                ...currentParams,
-                page: pagination.pageIndex + 1,
-                per_page: pagination.pageSize
-            },
-            
-        }).then(({data}) => {
-            const isLastpage = Array.isArray(data.meta.last_page) ? data.meta.last_page[0] : data.meta.last_page;
-            setTickets(data.data);
-            setIsLoading(false);
-            setPageCount(isLastpage);
-        }).catch(error => {            
-            console.error('Error fetching tickets:', error);
-            setIsLoading(false);
-        });
-    },[params, pagination.pageIndex, pagination.pageSize]);
-
     useEffect(() => {
         fetchTickets();
-    },[params, pagination.pageIndex, pagination.pageSize])
+    },[])
 
     const updateTicketCriticalLevel = useCallback((ticket, criticalLevel) => {
+        
+        const updatedTicket = {...ticket, priority: {...ticket.priority, id: Number(criticalLevel) }};
+        updateTicket(updatedTicket);
+        
 
-        setTickets((prev) => {
-            return prev.map((t) => 
-                t.id === ticket 
-                    ? { ...t, priority: { ...t.priority, id: Number(criticalLevel) } } 
-                    : t
-            );
-        });
-
-        axiosClient.patch(`api/tickets/${ticket}/priority`, { priority_id: criticalLevel })
+        axiosClient.patch(`api/tickets/${ticket.id}/priority`, { priority_id: criticalLevel })
             .catch(error => {
                 setTickets(snapshot);
                 console.error('Error. Rolling back to snapshot...', error);
                 toast.error("Failed to update critical level. Please try again.");
             });
     }, [])
+
     
     const columns = useMemo(() => [
     {
@@ -189,9 +155,10 @@ export default function TicketManagement() {
                 }
             };
 
-            const handleChange = (value) => {
+            const handleChange = (newValue) => {
                 requestAnimationFrame(() => {
-                    updateTicketCriticalLevel(cell.row.original.id, value);
+                    const numericValue = Number(newValue);
+                    updateTicketCriticalLevel(cell.row.original, numericValue);
                 });
             }
 
@@ -204,32 +171,34 @@ export default function TicketManagement() {
                 )
             }
             return (
-                <Select onValueChange={handleChange} defaultValue={cell.row.original.priority?.id ? cell.row.original.priority?.id : undefined }>
+                <>
+                <Select onValueChange={handleChange} value={cell.row.original?.priority?.id?.toString() || undefined} disabled={currentStatus}>
                     <SelectTrigger className="flex flex-row w-50" size="sm">
                         <SelectValue placeholder="Assign Priority Level" className="flex flex-row"/>
                     </SelectTrigger>
                     <SelectContent align="end">
                         <SelectGroup>
                             <SelectLabel>Set Priority</SelectLabel>
-                            <SelectItem value={1}> 
+                            <SelectItem value="1"> 
                                 {styling["Critical"].icon}
                                 Critical
                                 </SelectItem>
-                            <SelectItem value={2}>
+                            <SelectItem value="2">
                                 {styling["High"].icon}
                                 High
                                 </SelectItem>
-                            <SelectItem value={3}>
+                            <SelectItem value="3">
                                 {styling["Medium"].icon}
                                 Medium
                                 </SelectItem>
-                            <SelectItem value={4}>
+                            <SelectItem value="4">
                                 {styling["Low"].icon}
                                 Low
                                 </SelectItem>
                         </SelectGroup>
                     </SelectContent>
                 </Select>
+                </>
             )
         }
     },
@@ -318,20 +287,12 @@ export default function TicketManagement() {
     }
     ], []);
 
-    const handleSearch = useCallback((value) => {
-        setParams((prev) => {
-            if(prev.search === value) return prev;
-            return {...prev, search: value}
-        })
-    }, [])
-
-
     return (
         <div className="flex flex-1 flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 flex-1">
                 <div className="px-6 flex justify-between items-center">
-                    <SearchInput setLoading={setIsLoading} onSearchChange={handleSearch} className="w-2xl"/>
+                    <SearchInput setLoading={setIsLoading} className="w-2xl"/>
                     <Dialog open={open} onOpenChange={setOpen}>
                         <DialogTrigger asChild>
                                 <Button className="flex items-center gap-2 hover:cursor-pointer" size="sm">
@@ -352,9 +313,9 @@ export default function TicketManagement() {
                             </label>
                             <Select defaultValue="all" onValueChange={(value) => {
                                 if(params.activitySpecification_id !== "all") {
-                                    setParams((prev) => ({...prev, activitySpecification_id: "all", activity_id: value}));
+                                    setParams({activitySpecification_id: "all", activity_id: value});
                                 }
-                                setParams((prev) => ({...prev, activity_id: value}));
+                                setParams({activity_id: value});
                             }} >
                                 <SelectTrigger className="flex w-full"
                                     size="lg"
@@ -378,7 +339,7 @@ export default function TicketManagement() {
                             <label htmlFor="ticket-specification" className="font-medium text-xs text-slate-500">
                                 Activity Specification
                             </label>
-                            <Select value={params.activitySpecification_id  } defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, activitySpecification_id: value}))}>
+                            <Select value={params.activitySpecification_id  } defaultValue="all" onValueChange={(value) => setParams({activitySpecification_id: value})} >
                                 <SelectTrigger className="flex w-full"
                                     size="lg"
                                     id="ticket-specification"
@@ -407,7 +368,7 @@ export default function TicketManagement() {
                             <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
                                 Priority
                             </label>
-                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, priority_id: value}))}>
+                            <Select defaultValue="all" onValueChange={(value) => setParams({priority_id: value})}>
                                 <SelectTrigger className="flex w-full"
                                     size="lg"
                                     id="ticket-specification"
@@ -430,7 +391,7 @@ export default function TicketManagement() {
                             <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
                                 Status
                             </label>
-                            <Select defaultValue="all" onValueChange={(value) => setParams((prev) => ({...prev, status_id: value}))}>
+                            <Select defaultValue="all" onValueChange={(value) => setParams({status_id: value})}>
                                 <SelectTrigger className="flex w-full"
                                     size="lg"
                                     id="ticket-specification"
@@ -453,7 +414,7 @@ export default function TicketManagement() {
                     </div>
                 </div>
                 <div className="h-full relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                    <DataTables data={tickets} columns={columns} isLoading={isLoading} pagination={pagination} setPagination={setPagination} pageCount={pageCount} />
+                    <DataTables columns={columns} />
                 </div>
                 </div>
             </div>
@@ -529,7 +490,8 @@ const Status = [
     }
 ]
 
-const SearchInput = ({onSearchChange, className, setLoading}) => {
+const SearchInput = ({className}) => {
+    const {setParams, setLoading} = useTicketStore();
     const [localValue, setLocalValue] = useState("");
     const isFirstRender = useRef(true);
     
@@ -539,10 +501,10 @@ const SearchInput = ({onSearchChange, className, setLoading}) => {
             return;
         }
         const timer = setTimeout(() => {
-            onSearchChange(localValue);
+            setParams({ search: localValue });
         }, 500);
         return () => clearTimeout(timer);
-    }, [localValue, onSearchChange])
+    }, [localValue, setParams])
 
     return (
         <div className={className}>

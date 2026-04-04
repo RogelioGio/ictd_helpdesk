@@ -1,14 +1,13 @@
 <?php
 
 namespace App\Observers;
-
-use App\Events\TicketCreated;
 use App\Events\UpdateTicketListUser;
 use App\Http\Resources\TicketResource;
 use App\Models\SystemStatistics;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAssigned;
+use App\Notifications\TicketCreated;
 use App\Notifications\TicketCreatedNotification;
 use App\Notifications\TicketRelevanceUpdate;
 use App\Notifications\TicketStatusUpdate;
@@ -34,12 +33,12 @@ class TicketObserver
         })->get();
 
         $requester = $ticket->requester;
-        if($requester) {
+        if($requester->account_role->name === "User") {
             broadcast(new UpdateTicketListUser(new TicketResource($ticket)));
         }
 
         if($responders->isNotEmpty()) {
-            Notification::send($responders, new TicketCreatedNotification($ticket));
+            Notification::send($responders, new TicketCreated($ticket));
         }
 
 

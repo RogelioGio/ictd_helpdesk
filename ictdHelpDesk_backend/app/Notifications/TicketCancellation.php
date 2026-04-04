@@ -53,18 +53,22 @@ class TicketCancellation extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            "message" => "The Ticket has been cancelled",
-            "action" => "Cancelled",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+            "action" => "cancelled",
+            "title" => "Ticket Cancelled",
+            "description" => "The ticket {$this->ticket->ticketId} has been cancelled with the following reason: {$this->ticket->cancelReasons->map(function($reason) {
+                return $reason->reason . ($reason->pivot->custom_reason ? " ({$reason->pivot->custom_reason})" : "");
+            })->join(', ')}"
         ];
     }
 
     public function toBroadcast($notifiable): BroadcastMessage {
         return new BroadcastMessage([
-            "notifiable_id" => $notifiable->id,
-            "message" => "{$this->ticket->ticketId} has been cancelled",
-            "action" => "Ticket has been cancelled",
-            "ticket" => TicketResource::make($this->ticket)->resolve(),
+            "model" => "Ticket",
+			"action" => "cancelled",
+			"toastHeader" => "Ticket Cancelled",
+			"toastDescription" => "{$this->ticket->ticketId} has been cancelled",
+            "context" => new TicketResource($this->ticket),
         ]);
     }
 }
