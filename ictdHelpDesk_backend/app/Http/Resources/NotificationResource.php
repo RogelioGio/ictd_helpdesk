@@ -17,10 +17,10 @@ class NotificationResource extends JsonResource
         return [
             "id" => $this->id,
             "context" => $this->data ?? [
-                "model" => $this->data['model'] ?? null,
-                "action" => $this->data['action'] ?? null,
-                "title" => $this->data['title'] ?? null,
-                "message" => $this->data['message'] ?? null,
+                "model" => $this->data['model'] ?? "",
+                "action" => $this->data['action'] ?? "",
+                "title" => $this->data['title'] ?? "",
+                "message" => $this->data['message'] ?? "",
             ],
             "read_at" => $this->read_at,
             "created_at" => $this->created_at,

@@ -1,4 +1,4 @@
-import { ChevronRight, Cog, Contact, FileChartColumn, FileSliders, Flag, LayoutDashboard, List, MessageCircleWarning, Monitor, MonitorCog, ShieldUser, Sticker, Table, User, UserCog, UserStar, Workflow, Wrench } from "lucide-react";
+import { Bell, ChevronRight, Cog, Contact, FileChartColumn, FileSliders, Flag, LayoutDashboard, List, MessageCircleWarning, Monitor, MonitorCog, ShieldUser, Sticker, Table, User, UserCog, UserStar, Workflow, Wrench } from "lucide-react";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -18,6 +18,8 @@ import { useNavigation } from "@/contexts/NavigationProvider";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
+import NotificationComponent from "./NotificationComponent";
+import { useNotificationStore } from "@/stores/useNotificationStore";
 
 
 export const navigationItems = {
@@ -184,7 +186,6 @@ const loginAs = [
 ]
 
 const NavigationGroups = ({items, userRole}) => {
-    
     return (
         <SidebarGroup>
             <SidebarGroupContent className="flex flex-col gap-2">
@@ -245,7 +246,7 @@ const ReportNavigation = ({items, accountRole}) => {
 
 const AppsNavigations = ({ ...props }) => {
     const {user, accountRole} = useAuth();
-
+    const {unreadCount} = useNotificationStore();
     return (
         // collapsible="offcanvas"
         <Sidebar {...props}>
@@ -267,7 +268,20 @@ const AppsNavigations = ({ ...props }) => {
             </SidebarHeader>
             <SidebarContent>
                 <NavigationGroups items={navigationItems} userRole={accountRole}/>
-                    {/* <ReportNavigation items={navigationItems} accountRole={accountRole}/> */}
+                {/* <ReportNavigation items={navigationItems} accountRole={accountRole}/> */}
+                <NotificationComponent>
+                    <SidebarMenuButton tooltip="Notifications" className="transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200 data-[active=true]:font-medium flex flex-row items-center justify-between">
+                        <div className="flex flex-row items-center">
+                            <Bell className="h-4 w-4"/>
+                            <span className="ml-2">Notifications</span>
+                        </div>
+                        {unreadCount > 0 && (
+                            <Badge>
+                                {unreadCount}
+                            </Badge>
+                        )}
+                    </SidebarMenuButton>
+                </NotificationComponent>
             </SidebarContent>
             <SidebarFooter>
                 <UserProfile data={user}/>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\NotificationResource;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
 {
@@ -13,10 +14,13 @@ class NotificationController extends Controller
      */
     public function index()
     {
-        $user = User::find(1);
-        $notifications = $user->notifications()->get();
+        $user = Auth::user();
+        $notifications = $user->notifications()->paginate(10);
 
-        return NotificationResource::collection($notifications);
+        return NotificationResource::collection($notifications)
+            ->additional([
+                "unread_count" => $user->unreadNotifications()->count(),
+            ]);
     }
 
     /**
@@ -49,5 +53,13 @@ class NotificationController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+
+    public function read() {
+        $user = Auth::user();
+        $notifications = $user->unreadNotifications;
+        $notifications->markAsRead();
+
+        return NotificationResource::collection($notifications);
     }
 }

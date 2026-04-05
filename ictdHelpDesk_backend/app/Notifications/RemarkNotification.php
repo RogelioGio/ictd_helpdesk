@@ -63,11 +63,14 @@ class RemarkNotification extends Notification
             $description = "A new remark has been added to the {$this->instance} #{$this->remark->remarkable_id}";
         };
 
+        $navigationId = $this->instance === "Ticket" ? $this->model->ticketId : null;
+
         return [
             "model" => $this->instance,
             "action" => "remark_added",
             "title" => "New Remark Added",
-            "description" => $description
+            "description" => $description,
+            "navigation_id" => $navigationId
         ];
     }
 

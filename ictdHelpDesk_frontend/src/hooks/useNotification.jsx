@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { echoInstance } from "@/echo";
+import { useNotificationStore } from "@/stores/useNotificationStore";
 import { useTicketStore } from "@/stores/useTicketStore";
 import { set } from "date-fns";
 import { AlertCircle, Bell, ChartNoAxesCombinedIcon, CircleChevronDown, CircleDot, CircleEqual, CircleMinus, ClipboardCheck, ClipboardList, Flame, MessageCircleQuestionIcon, MessageSquare, OctagonAlert, Ticket, UserCheck, UserCog, UserPlus, UserStar, UserX, UserXIcon, Wrench, X } from "lucide-react";
@@ -23,12 +24,15 @@ const notificationIcons = {
 
 export const useNotification = ({user, account_role}) => {
     const {addTicket, updateTicket, setTicket, addNewRemark, addRecentTicket} = useTicketStore();
+    const {appendNotification, fetchNotifications} = useNotificationStore();
     const isSubscribed = useRef(false);
 
     useEffect(()=> {
         if(!user || !user.id || isSubscribed.current) return;
 
         isSubscribed.current = true;
+        fetchNotifications();
+
 
         const channelName = `App.Models.User.${user.id}`;
 
@@ -50,7 +54,12 @@ export const useNotification = ({user, account_role}) => {
                 title: notification.toastHeader,
                 description: notification.toastDescription,
             })
+        //    appendNotifications(notification); // use for the notification dropdown
 
+        })
+        .listen('.notification.created', (data) => {
+            appendNotifications(data);
+            //console.log("Received notification.created event with data:", data);
         });
 
         //Actors Brodcasting event channels

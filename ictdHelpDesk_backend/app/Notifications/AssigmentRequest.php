@@ -60,6 +60,7 @@ class AssigmentRequest extends Notification
             "action" => "assignment_request",
             "title" => "New officer assignment request",
             "description" => "Officer {$this->requester->firstName} {$this->requester->lastName} has requested to be assigned to ticket #{$this->ticket->ticketId}",
+            "navigation_id" => $this->ticket->ticketId,
         ];
     }
     public function toBroadcast($notifiable): BroadcastMessage

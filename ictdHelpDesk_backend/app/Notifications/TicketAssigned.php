@@ -58,7 +58,7 @@ class TicketAssigned extends Notification
             "action" => "assignment",
             "title" => "Ticket #{$this->ticket->ticketId} has been assigned to you",
             "description" => "A new ticket #{$this->ticket->ticketId} has been assigned to you. Please review the ticket details and take necessary actions.",
-
+            "navigation_id" => $this->ticket->ticketId,
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage

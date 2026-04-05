@@ -50,6 +50,7 @@ class TicketStatusUpdate extends Notification
             "action" => strtolower($this->ticket->status->name),
             "title" => "Ticket #{$this->ticket->ticketId} has been {$status}",
             "description" => "The status of ticket #{$this->ticket->ticketId} has been updated to {$this->ticket->status->name}",
+            "navigation_id" => $this->ticket->ticketId,
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage

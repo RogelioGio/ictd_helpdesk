@@ -1,4 +1,4 @@
-import { CircleCheck, File, MonitorCog, UserCog, Users, UserStar, Wrench } from "lucide-react"
+import { CircleCheck, File, MonitorCog, UserCog, Users, UserStar, UserX, Wrench } from "lucide-react"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
 import { useEffect, useMemo, useState } from "react"
@@ -167,7 +167,15 @@ const columns = useMemo(() => [
                                 )) : 
                                 <TableRow>
                                     <TableCell colSpan={columns.length} className="text-center py-4">
-                                        No officers assigned to this ticket yet.
+                                        <div className="p-6 flex flex-col items-center justify-center gap-4">
+                                            <div className="bg-slate-200/50 size-12 rounded-md flex items-center justify-center">
+                                                <UserX className="size-6 text-slate-700" />
+                                            </div>
+                                            <div className="text-center">
+                                                <p className="font-bold text-slate-700">No Assigned Officers</p>
+                                                <p className="text-xs text-slate-700">Assign an officer to this ticket</p>
+                                            </div>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             }

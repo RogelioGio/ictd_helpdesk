@@ -46,6 +46,7 @@ class TicketCreated extends Notification
             "action" => "created",
             "title" => "New Created Ticket",
             "message" => "A new ticket has been created by {$this->ticket->requester->firstName} {$this->ticket->requester->lastName} with an Ticket ID: #{$this->ticket->ticketId}",
+            "navigation_id" => $this->ticket->ticketId
         ];
     }
 

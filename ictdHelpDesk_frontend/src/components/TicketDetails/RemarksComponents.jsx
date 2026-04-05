@@ -148,8 +148,8 @@ const RemarksComponents = ({}) => {
                         {
                             ticket?.remarks?.length === 0 && remarks.length === 0 && !createRemarks ? 
                             <div className="p-6 flex flex-col items-center justify-center gap-4">
-                                <div className="bg-slate-200/50 size-15 rounded-md flex items-center justify-center">
-                                    <ClipboardXIcon className="size-10 text-slate-700" />
+                                <div className="bg-slate-200/50 size-12 rounded-md flex items-center justify-center">
+                                    <ClipboardXIcon className="size-6 text-slate-700" />
                                 </div>
                                 <div className="text-center">
                                     <p className="font-bold text-slate-700">No Remarks Yet</p>

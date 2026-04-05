@@ -117,3 +117,4 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('/remarks', RemarkController::class);
     Route::apiResource('/notifications', NotificationController::class);
+    Route::post('/notifications/read', [NotificationController::class, 'read']);

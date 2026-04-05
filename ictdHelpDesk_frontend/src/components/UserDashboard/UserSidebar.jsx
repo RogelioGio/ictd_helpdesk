@@ -13,6 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { toast } from "sonner";
 import { set } from "date-fns";
 import { useTicketStore } from "@/stores/useTicketStore";
+import NotificationComponent from "../NotificationComponent";
+import { useNotificationStore } from "@/stores/useNotificationStore";
 
 const ticketStatus = [
         {
@@ -57,6 +59,7 @@ const ticketStatus = [
         }
     ]
 const UserSidebar = ({}) => {
+    const {unreadCount} = useNotificationStore();
     const {tickets, loading, setUserSidebarParams, userSidebarParams, fetchUserTickets} = useTicketStore();
     const {isMobile} = useSidebar();
     //const [isLoading, setIsLoading] = useState(true);
@@ -171,44 +174,59 @@ const UserSidebar = ({}) => {
             <Sidebar collapsible="none" className="w-[calc(var(--sidebar-width-icon)+1px)]! border-r">
                 <SidebarContent>
                     <SidebarGroup>
-                        <SidebarMenu>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton 
-                                    tooltip={{children: "Create Ticket", hidden: isMobile}}
-                                    className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground hover:bg-primary-100 transition-colors data-[active=true]:bg-primary-100 data-[active=true]:text-primary-700 hover:text-primary-700"
-                                    onClick={() => {setActiveTicketStatus("Create Ticket"), nav("create"), setParams({status_id: "recent"})}} 
-                                    isActive={isActive("Create Ticket")}
-                                >
-                                    <Plus className="h-4 w-4" />
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                            {
-                                ticketStatus.map((status, index) => {
-                                    return (
-                                        <SidebarMenuItem key={index}>
-                                            <SidebarMenuButton 
-                                                tooltip={{children: status.text, hidden: isMobile}} 
-                                                className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
-                                                onClick={() => {
-                                                    setActiveTicketStatus(status.text), 
-                                                    setUserSidebarParams({
-                                                        status_id: status.text === "Active Tickets" ? "active" : status.id
-                                                    }),
-                                                    nav(`${status.siteHeader.toLowerCase().replace(/\s/g, '-')}`)
-                                                
-                                                }}
-                                                isActive={isActive(status.text)}
-                                            >
-                                                <status.icon className="h-4 w-4" />
-                                                <span>{status.text}</span>
-                                            </SidebarMenuButton>
-                                        </SidebarMenuItem>
-                                    )
-                                })
-                            }
-                        </SidebarMenu>
+                       <SidebarGroupContent className="px-1.5 md:px-0">
+                            <SidebarMenu>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton 
+                                        tooltip={{children: "Create Ticket", hidden: isMobile}}
+                                        className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground hover:bg-primary-100 transition-colors data-[active=true]:bg-primary-100 data-[active=true]:text-primary-700 hover:text-primary-700"
+                                        onClick={() => {setActiveTicketStatus("Create Ticket"), nav("create"), setParams({status_id: "recent"})}} 
+                                        isActive={isActive("Create Ticket")}
+                                    >
+                                        <Plus className="h-4 w-4" />
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                                {
+                                    ticketStatus.map((status, index) => {
+                                        return (
+                                            <SidebarMenuItem key={index}>
+                                                <SidebarMenuButton 
+                                                    tooltip={{children: status.text, hidden: isMobile}} 
+                                                    className="px-2.5 md:px-2 transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200"
+                                                    onClick={() => {
+                                                        setActiveTicketStatus(status.text), 
+                                                        setUserSidebarParams({
+                                                            status_id: status.text === "Active Tickets" ? "active" : status.id
+                                                        }),
+                                                        nav(`${status.siteHeader.toLowerCase().replace(/\s/g, '-')}`)
+                                                    
+                                                    }}
+                                                    isActive={isActive(status.text)}
+                                                >
+                                                    <status.icon className="h-4 w-4" />
+                                                    <span>{status.text}</span>
+                                                </SidebarMenuButton>
+                                            </SidebarMenuItem>
+                                        )
+                                    })
+                                }
+                            </SidebarMenu>
+                        </SidebarGroupContent>
                     </SidebarGroup>
                     <SidebarFooter className="mt-auto ">
+                    <NotificationComponent>
+                        <div className="relative">    
+                            <div className="flex items-center justify-center">
+                                <Bell className="size-4" />
+                            </div>
+                            {
+                                unreadCount > 0 && (
+                                    <div className="absolute -top-1 right-0 bg-primary rounded-full w-2 h-2 flex items-center">
+                                    </div>
+                                )
+                            }
+                        </div>
+                    </NotificationComponent>
                     {
                         isMobile ? 
                         <UserProfile  data={user}/> :

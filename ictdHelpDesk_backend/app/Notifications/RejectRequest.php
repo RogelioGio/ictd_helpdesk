@@ -57,7 +57,8 @@ class RejectRequest extends Notification
             "model" => "Ticket",
             "action" => "assignment_request_rejected",
             "title" => "Assignment Request Rejected",
-            "description" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been rejected"
+            "description" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been rejected",
+            "navigation_id" => $this->ticket->ticketId
         ];
     }
     public function toBroadcast($notifiable): BroadcastMessage

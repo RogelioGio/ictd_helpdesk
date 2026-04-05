@@ -6,7 +6,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Event;
 use App\Listeners\ModelAuditSubscriber;
 use App\Models\Ticket;
+use App\Observers\NotificationObserver;
 use App\Observers\TicketObserver;
+use Illuminate\Notifications\DatabaseNotification;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         //
         Ticket::observe(TicketObserver::class);
+        DatabaseNotification::observe(NotificationObserver::class);
         Event::subscribe(ModelAuditSubscriber::class);
     }
 }

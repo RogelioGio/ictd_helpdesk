@@ -56,7 +56,8 @@ class AcceptRequest extends Notification
             "model" => "Ticket",
             "action" => "assignment_request_approved",
             "title" => "Assignment Request Approved",
-            "description" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved"
+            "description" => "Your request to be assigned to ticket #{$this->ticket->ticketId} has been approved",
+            "navigation_id" => $this->ticket->ticketId
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage

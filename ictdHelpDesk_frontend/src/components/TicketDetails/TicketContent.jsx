@@ -6,7 +6,7 @@ import TicketFindingsResolutions from "./TicketFindingsResolutions";
 import RemarksComponents from "./RemarksComponents";
 import { useEffect } from "react";
 
-const TicketContent = ({ ticket, isLoading, getTicket}) => {
+const TicketContent = ({ ticket, isLoading = true, getTicket}) => {
 
     const userRoleStyling = {
         SystemAdmin: {
@@ -30,7 +30,7 @@ const TicketContent = ({ ticket, isLoading, getTicket}) => {
     return(
         <>
             <div className="w-full py-6 flex flex-col gap-10 px-4 lg:px-0">
-                <div className="grid 2xl:grid-cols-3 grid-cols-1 gap-5 2xl:gap-10">
+                <div className="grid 2xl:grid-cols-2 grid-cols-1 gap-5 2xl:gap-10">
                     {
                         isLoading ? <>
                             <div className="flex flex-row gap-2">
@@ -53,7 +53,7 @@ const TicketContent = ({ ticket, isLoading, getTicket}) => {
                                 <Skeleton className="size-12" />
                                 <div>
                                     <p className="text-sm text-slate-500 mb-2 font-medium">Asset Number:</p>
-                                    <Skeleton className="w-70 h-5 mb-2" />
+                                    <Skeleton className="w-125 h-5 mb-2" />
                                     <Skeleton className="w-50 h-4" />
                                 </div>
                             </div>
@@ -84,15 +84,18 @@ const TicketContent = ({ ticket, isLoading, getTicket}) => {
                                 </div>
                             </div>
                             <div>
-                                <p className="text-sm text-slate-500 font-medium mb-2">Asset Number:</p>
-                                <div className="flex flex-row gap-2">
+                                <p className="text-sm text-slate-500 mb-2 font-medium">Asset Number:</p>
+                                <div className="flex flex-row items-center gap-4 w-full">
                                     <div className={`w-12 h-12 rounded-md flex items-center justify-center border border-slate-500 bg-slate-100`}>
                                         <HardDrive />
                                     </div>
                                     <div>
-                                        <h1 className="font-bold text-xl">{ticket.assetNumber ? ticket.assetNumber : "N/A"}</h1>    
+                                        <h1 className="font-bold text-xl">#{ticket.assetNumber ? ticket.assetNumber : "N/A"}</h1>    
+                                        <p className="text-xs text-slate-400">Present Number or serial number  on the device being serviced</p>
                                     </div>
-                                </div>                               
+                                </div>
+                                <div>
+                                </div>
                             </div>
                         </>
                     }
@@ -102,7 +105,12 @@ const TicketContent = ({ ticket, isLoading, getTicket}) => {
                     ticket.resolution !== "N/A" && ticket.findings !== "N/A" &&             
                     <TicketFindingsResolutions ticket={ticket} isLoading={isLoading}/>
                 }
-                <RemarksComponents ticket={ticket} />
+                {
+                    isLoading ?
+                    <Skeleton className=" h-50 rounded-md mr-6 hidden md:flex" /> 
+                    : 
+                    <RemarksComponents ticket={ticket} />
+                }
             </div>
         </>
     ); 

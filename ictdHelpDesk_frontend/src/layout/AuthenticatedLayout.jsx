@@ -14,6 +14,7 @@ import ActiveTicketSidebar from "@/components/ActiveTicketSidebar";
 import TicketDetailsPage from "@/views/TicketDetailsPage";
 import { echoInstance } from "@/echo";
 import { useNotification } from "@/hooks/useNotification";
+import { useNotificationStore } from "@/stores/useNotificationStore";
 
 
 export default function AuthenticatedLayout() {
@@ -21,6 +22,7 @@ export default function AuthenticatedLayout() {
     const nav = useNavigate();
 
     useNotification({user, account_role: accountRole});
+
 
     if(loading) {
         return null;

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Http\Resources\NotificationResource;
 use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
@@ -45,8 +46,9 @@ class TicketRelevanceUpdate extends Notification
         return [
             "model" => "Ticket",
             "action" => "criticality_" . strtolower($this->ticket->priority->name),
-            "title" => "Ticket #{$this->ticket->ticketId} Criticality Updated - {$this->ticket->priority->name}",
+            "title" => "Ticket Criticality Updated - {$this->ticket->priority->name}",
             "message" => "The criticality level of ticket #{$this->ticket->ticketId} has been updated to {$this->ticket->priority->name}",
+            "navigation_id" => $this->ticket->ticketId,
         ];
     }
     public function toBroadcast($notifiable): BroadcastMessage

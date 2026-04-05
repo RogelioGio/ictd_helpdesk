@@ -52,23 +52,39 @@ class TicketCancellation extends Notification
      */
     public function toArray(object $notifiable): array
     {
+        $reasons = $this->ticket->cancelReasons->map(function($reason) {
+            $custom = $reason->pivot->custom_reason ? " ({$reason->pivot->custom_reason})" : "";
+            return $reason->reason . $custom;
+        })->join(', ');
+
         return [
             "model" => "Ticket",
             "action" => "cancelled",
             "title" => "Ticket Cancelled",
-            "description" => "The ticket {$this->ticket->ticketId} has been cancelled with the following reason: {$this->ticket->cancelReasons->map(function($reason) {
-                return $reason->reason . ($reason->pivot->custom_reason ? " ({$reason->pivot->custom_reason})" : "");
-            })->join(', ')}"
+            "description" => "The ticket {$this->ticket->ticketId} has been cancelled with the following reason: {$reasons}",
+            "navigation_id" => $this->ticket->ticketId,
         ];
     }
 
     public function toBroadcast($notifiable): BroadcastMessage {
+        $reasons = $this->ticket->cancelReasons->map(function($reason) {
+            $custom = $reason->pivot->custom_reason ? " ({$reason->pivot->custom_reason})" : "";
+            return $reason->reason . $custom;
+        })->join(', ');
+
         return new BroadcastMessage([
             "model" => "Ticket",
 			"action" => "cancelled",
 			"toastHeader" => "Ticket Cancelled",
 			"toastDescription" => "{$this->ticket->ticketId} has been cancelled",
             "context" => new TicketResource($this->ticket),
+            "notification" => [
+                "model" => "Ticket",
+                "action" => "cancelled",
+                "title" => "Ticket Cancelled",
+                "description" => "The ticket {$this->ticket->ticketId} has been cancelled with the following reason: {$reasons}",
+                "navigation_id" => $this->ticket->ticketId,
+            ]
         ]);
     }
 }

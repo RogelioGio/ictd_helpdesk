@@ -56,7 +56,8 @@ class TicketAssignmentUpdate extends Notification
             "model" => "Ticket",
             "action" => "assignment_updated",
             "title" => "Ticket Updated",
-            "description" => "The ticket #" . $this->ticket->ticketId . " has been updated its information. Please check the ticket details for more information."
+            "description" => "The ticket #" . $this->ticket->ticketId . " has been updated its information. Please check the ticket details for more information.",
+            "navigation_id" => $this->ticket->ticketId,
         ];
     }
     public function toBroadcast(object $notifiable): BroadcastMessage

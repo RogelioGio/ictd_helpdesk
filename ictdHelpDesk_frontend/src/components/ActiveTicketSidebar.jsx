@@ -16,8 +16,11 @@ import { Skeleton } from "./ui/skeleton";
 import { ScrollArea } from "./ui/scroll-area";
 import { toast } from "sonner";
 import { useTicketStore } from "@/stores/useTicketStore";
+import { useNotificationStore } from "@/stores/useNotificationStore";
+import NotificationComponent from "./NotificationComponent";
 
 const ActiveTicketSidebar = ({...props}) => {
+    const {unreadCount} = useNotificationStore();
     const {loading, tickets, fetchOfficerTickets, officerSidebarParams, setOfficerSidebarParams} = useTicketStore();
     const nav = useNavigate();
     const { ticketId } = useParams()
@@ -215,6 +218,19 @@ const ActiveTicketSidebar = ({...props}) => {
                             </SidebarMenu>
                         </SidebarGroupContent>
                     </SidebarGroup>
+                    <NotificationComponent>
+                        <div className="relative">    
+                            <div className="flex items-center justify-center">
+                                <Bell className="size-4" />
+                            </div>
+                            {
+                                unreadCount > 0 && (
+                                    <div className="absolute -top-1 right-0 bg-primary rounded-full w-2 h-2 flex items-center">
+                                    </div>
+                                )
+                            }
+                        </div>
+                    </NotificationComponent>
                 </SidebarContent>
                 <SidebarFooter>
                     {
@@ -255,6 +271,7 @@ const ActiveTicketSidebar = ({...props}) => {
                             </DropdownMenuItem>
                             </DropdownMenuGroup>
                         <DropdownMenuSeparator /> */}
+
                         <DropdownMenuItem onSelect={() => handleLogout()}>
                                 <LogOut />
                                 Sign out
