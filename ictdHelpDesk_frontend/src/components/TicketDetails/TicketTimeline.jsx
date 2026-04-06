@@ -40,7 +40,8 @@ const TicketTimeline = ({ isLoading, ticket, assignee, setOpenAssign, timeline =
             border: "border-yellow-700",
             icon: <Wrench strokeWidth={2} className="size-6" data-icon="inline-end"/>,
             text: "Responded",
-            subtext: "has responded to the ticket and is working on it"
+            subtext:  "marked the ticket as responded. The assigned officer is now working on it"
+
         },
         Resolved: {
             color: "text-emerald-700/50",

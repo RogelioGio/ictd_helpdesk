@@ -102,8 +102,12 @@ export const useTicketStore = create((set, get) => ({
 
     addNewRemark: (remark) => {
         set((state) => ({
-            remarks: [remark, ...state.remarks]
+            remarks: [...state.remarks, remark]
         }));
+    },
+
+    setRemarks: (remarks) => {
+        set({ remarks: remarks });
     },
 
     setOfficerSidebarParams: (newParams) => {

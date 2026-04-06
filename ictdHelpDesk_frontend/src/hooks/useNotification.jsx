@@ -24,13 +24,14 @@ const notificationIcons = {
 
 export const useNotification = ({user, account_role}) => {
     const {addTicket, updateTicket, setTicket, addNewRemark, addRecentTicket} = useTicketStore();
-    const {appendNotification, fetchNotifications} = useNotificationStore();
+    const {appendNotifications, fetchNotifications, reset} = useNotificationStore();
     const isSubscribed = useRef(false);
 
     useEffect(()=> {
         if(!user || !user.id || isSubscribed.current) return;
 
         isSubscribed.current = true;
+        reset();
         fetchNotifications();
 
 

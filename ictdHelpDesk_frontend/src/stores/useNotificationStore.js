@@ -9,18 +9,31 @@ export const useNotificationStore = create((set, get) => ({
     notifications: [],
     page: 1,
 
+    reset: () => set({
+        initialLoading: true,
+        loading: false,
+        hasMore: true,
+        unreadCount: 0,
+        notifications: [],
+        page: 1,
+    }),
+
     fetchNotifications: () => {
-        const { page, notifications } = get();
+        const { page, notifications, loading, hasMore } = get();
+        
+        if (loading || (!hasMore && page !== 1)) return;
+
         set({ loading: true });
+
         axiosClient.get('api/notifications', {
             params: {
                 page: page,
             }
         }).then(({ data }) => {
             set({
-                notifications: [...notifications, ...data.data],
+                notifications: page === 1 ? data.data : [...notifications, ...data.data],
                 hasMore: data.meta.current_page < data.meta.last_page,
-                page: page + 1,
+                page: data.meta.current_page + 1,
                 unreadCount: data.unread_count,
             })
         }).catch((error) => {

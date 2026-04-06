@@ -34,3 +34,11 @@ export const echoInstance = new Echo({
         };
     },
 })
+
+axiosClient.interceptors.request.use((config) => {
+    const socketId = echoInstance.socketId();
+    if (socketId) {
+        config.headers['X-Socket-ID'] = socketId;
+    }
+    return config;
+});

@@ -17,7 +17,7 @@ import { echoInstance } from "@/echo"
 import { useTicketStore } from "@/stores/useTicketStore"
 
 const RemarksComponents = ({}) => {
-    const {ticket, addNewRemark, remarks} = useTicketStore()
+    const {ticket, addNewRemark, remarks, setRemarks} = useTicketStore()
     const { user } = useAuth();
     // const [remarks, setRemarks] = useState(ticket.remarks || []);
     const [createRemarks, setCreateRemarks] = useState(false);
@@ -40,11 +40,12 @@ const RemarksComponents = ({}) => {
         }
         const handleUpdatedRemarkNotification = (event) => {
             const updatedRemark = event.remark;
-            setRemarks(prevRemarks => prevRemarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
+            setRemarks(remarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
         }
         const handleDeletedRemarkNotification = (event) => {
             const deletedRemark = event.remark.id;
-            setRemarks(prevRemarks => prevRemarks.filter(r => r.id !== deletedRemark));
+            setRemarks(remarks.filter(r => r.id !== deletedRemark));
+
         }
 
         const channel = `ticket.${ticket.id}.remarks`;
@@ -98,7 +99,7 @@ const RemarksComponents = ({}) => {
                 setEditRemarks(false)
 
                 const updatedRemark = data.data
-                //setRemarks(remarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
+                setRemarks(remarks.map(r => r.id === updatedRemark.id ? updatedRemark : r));
 
 
                 return "Remark updated successfully"
@@ -117,7 +118,7 @@ const RemarksComponents = ({}) => {
             success: ({data}) => {
                 setDeleting(false);
                 setDeleteRemark(false);
-                //setRemarks(remarks.filter(r => r.id !== remarksId));
+                setRemarks(remarks.filter(r => r.id !== remarksId));
                 return "Remark deleted successfully"
             },error: (err) => {                
                 setDeleting(false);

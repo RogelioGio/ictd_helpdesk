@@ -6,6 +6,7 @@ use App\Http\Resources\NotificationResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
 {
@@ -16,7 +17,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $notifications = $user->notifications()->paginate(10);
-
+        Log::info('User ' . $user->id . ' retrieved notifications. Total: ' . $notifications->total());
         return NotificationResource::collection($notifications)
             ->additional([
                 "unread_count" => $user->unreadNotifications()->count(),
