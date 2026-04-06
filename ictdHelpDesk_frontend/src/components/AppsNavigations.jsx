@@ -20,7 +20,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import NotificationComponent from "./NotificationComponent";
 import { useNotificationStore } from "@/stores/useNotificationStore";
-
+import { Badge } from "./ui/badge"; 
 
 export const navigationItems = {
     SystemAdmin: [

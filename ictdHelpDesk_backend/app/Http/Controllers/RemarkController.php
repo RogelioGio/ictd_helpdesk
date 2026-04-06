@@ -40,18 +40,6 @@ class RemarkController extends Controller
         $instance = "";
         $context = null;
         if($model instanceof Ticket) {
-            $model->load([
-                'activity',
-                'activitySpecification',
-                'requester.account_role',
-                'requester.office_department_division',
-                'priority',
-                'timeline.pivot.user',
-                'responder.account_role',
-                'requests.user',
-                'remarks.user',
-                'status'
-            ]);
             $managersAndAdmin = User::whereHas('account_role', function($query) {
                 $query->whereIn('name', ['System Admin', 'Administrator', 'Manager']);
             })->get();
