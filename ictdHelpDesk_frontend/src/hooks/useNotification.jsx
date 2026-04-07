@@ -40,6 +40,9 @@ export const useNotification = ({user, account_role}) => {
         echoInstance.private(channelName).notification((notification) => { 
             
             if(notification.toastHeader === "New Created Ticket") {
+                if(account_role == "Manager"){
+                    return;
+                }
                 addTicket(notification.context); // use for the ticketmanagements
             } if(notification.toastHeader === "New Remark Added" ){
                 addNewRemark(notification.context); // use for the notification for the remarks
