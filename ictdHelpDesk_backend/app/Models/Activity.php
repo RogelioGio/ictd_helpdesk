@@ -34,7 +34,7 @@ class Activity extends Model
 
     public function tickets()
     {
-        return $this->hasMany(Ticket::class, 'activity_id', 'id')->withTrashed();
+        return $this->hasMany(Ticket::class, 'activity_id', 'id');
     }
 
     public function activitySpecifications()

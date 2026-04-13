@@ -42,18 +42,19 @@ export const navigationItems = {
                 isActive: false,
                 url: "/ticketmanagement"
             },
+            {
+                title: "Reports",
+                icon: <FileChartColumn/>,
+                isActive: false,
+                url: "/reports"
+            }
             // {
             //     title: "System Configuration",
             //     icon: <Cog/>,
             //     isActive: false,
             //     url: "/systemconfiguration"
             // },
-            // {
-            //     title: "Workload Monitoring",
-            //     url: "/workloadmonitoring",
-            //     icon: <Workflow/>,
-            //     isActive: false,
-            // }, 
+           
     ],
     SystemAdminReport: [
         // {
@@ -70,7 +71,8 @@ export const navigationItems = {
         // },
         // {
         //     title: "Ticket Summary",
-        //     icon: FileChartColumn
+        //     icon: FileChartColumn,
+        //     url: "/ticketsummaryreport"
         // },
         // {
         //     title: "Ticket Status",
@@ -228,7 +230,7 @@ const ReportNavigation = ({items, accountRole}) => {
                         items[`${accountRole}Report`] ? 
                         items[`${accountRole}Report`]?.map((item, index) => (
                             <SidebarMenuItem key={index}>
-                                <NavLink to={''}>
+                                <NavLink to={item.url}>
                                     <SidebarMenuButton tooltip={item.title}
                                         className="transition-all ease-in-out cursor-pointer data-[active=true]:bg-white data-[active=true]:shadow-md data-[active=true]:shadow-gray-200 data-[active=true]:font-medium">
                                         <item.icon className="h-4 w-4"/>

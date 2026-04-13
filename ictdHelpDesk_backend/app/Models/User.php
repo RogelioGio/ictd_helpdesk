@@ -69,9 +69,9 @@ public function toSearchableArray(): array
     }
 
     public function tickets()
-{
-    return $this->hasMany(Ticket::class);
-}
+    {
+        return $this->hasMany(Ticket::class, 'requester_id', 'id');
+    }
 
 /**
  * Helper to get only the 5 most recent

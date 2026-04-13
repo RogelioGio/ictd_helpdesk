@@ -48,4 +48,11 @@ class Office_Department_Division extends Model
         'description' => $this->description,
     ];
 }
+
+//Though Relationships
+public function tickets(){
+    return $this->hasManyThrough(Ticket::class , User::class, "office_department_division_id", "requester_id", "id", "id");
 }
+
+}
+

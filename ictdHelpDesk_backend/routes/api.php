@@ -118,3 +118,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('/remarks', RemarkController::class);
     Route::apiResource('/notifications', NotificationController::class);
     Route::post('/notifications/read', [NotificationController::class, 'read']);
+
+    Route::get('/ticket-summary', [ReportsController::class, 'ticketsummarydata']);
+    Route::get('/incident-density', [ReportsController::class, 'incidentdensitydata']);
+    Route::get('/cancellation-report', [ReportsController::class, 'cancellationreportdata']);
+    Route::get('/service-satisfaction', [ReportsController::class, 'servicesatisfactiondata']);

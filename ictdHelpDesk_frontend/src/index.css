@@ -19,6 +19,14 @@ html, body {
   --font-google: "Google Sans", sans-serif;
 }
 
+.recharts-text {
+  font-family: var(--font-google); /* Use your Tailwind font variable */
+}
+
+.recharts-label tspan {
+  font-family: inherit;
+}
+
 @layer base{
   html{
     font-family: var(--font-google);

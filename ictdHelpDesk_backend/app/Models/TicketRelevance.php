@@ -15,7 +15,11 @@ class TicketRelevance extends Model
     ];
 
    public function audits(): MorphMany
-{
-    return $this->morphMany(Audit::class, 'auditable');
-}
+    {
+        return $this->morphMany(Audit::class, 'auditable');
+    }
+
+    public function tickets(){
+        return $this->hasMany(Ticket::class, 'priority_id');
+    }
 }

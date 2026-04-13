@@ -17,6 +17,7 @@ import UserTicket from "./views/UserTicket";
 import UserRedirect from "./views/UserRedirect";
 import CreateTicket from "./components/UserDashboard/CreateTicket";
 import RoleRedirect from "./views/RoleRedirectUI";
+import Reports from "./views/Reports";
 
 const router = createBrowserRouter([
     {
@@ -94,8 +95,8 @@ const router = createBrowserRouter([
                 element: <CreateFeedback/>
             },
             {
-                path: "systemreport",
-                element: <SystemReport/>
+                path: "reports",
+                element: <Reports/>
             },
             {
                 path: "systemconfiguration",
