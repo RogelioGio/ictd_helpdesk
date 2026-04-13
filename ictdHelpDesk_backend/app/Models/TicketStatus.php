@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 class TicketStatus extends Model
 {
     protected $table = "ticketstatus";
- 
+
     protected $fillable = [
         'name',
         'description',
@@ -22,4 +22,9 @@ public static function getNameById($id)
     return $statuses[$id] ?? null;
 }
     // TODO: Add relationships to other models if necessary
+
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class, 'status_id');
+    }
 }

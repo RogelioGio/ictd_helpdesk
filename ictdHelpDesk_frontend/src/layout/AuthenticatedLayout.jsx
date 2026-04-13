@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthProvider";
 import { use, useEffect, useState } from "react";
 import { Navigate, Outlet, useNavigate } from "react-router-dom";
 import bgImage from "../assets/LoginRegistrationImage.jpg";
-import { Loader, Wrench } from "lucide-react";
+import { Loader, Scroll, Wrench } from "lucide-react";
 import AppsNavigations from "@/components/AppsNavigations";
 import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Database, LayoutDashboard } from "lucide-react";
@@ -15,6 +15,7 @@ import TicketDetailsPage from "@/views/TicketDetailsPage";
 import { echoInstance } from "@/echo";
 import { useNotification } from "@/hooks/useNotification";
 import { useNotificationStore } from "@/stores/useNotificationStore";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 
 export default function AuthenticatedLayout() {
@@ -41,17 +42,16 @@ export default function AuthenticatedLayout() {
                     "--sidebar-width": handleSidebar, 
                     "--sidebar-wrapper-width": handleSidebar 
                 }}
-                className="no-scrollbar"
-            >
+            > 
                 {
                     accountRole === "Officer" || accountRole === "User" ? null :
                     <AppsNavigations variant="inset" /> 
                 }
-                <SidebarInset className="no-scrollba">
+                <SidebarInset>
                     {
                         accountRole === "Officer" || accountRole === "User" ? null : <SiteHeader /> 
                     }
-                        <Outlet />
+                    <Outlet />
                 </SidebarInset>
         </SidebarProvider>
     )

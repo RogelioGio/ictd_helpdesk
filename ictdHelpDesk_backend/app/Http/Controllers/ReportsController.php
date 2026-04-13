@@ -4,11 +4,23 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Http\Requests;
-use App\Http\Controllers\Controller;    
+use App\Http\Controllers\Controller;
+use App\Http\Resources\CancellationReport;
+use App\Http\Resources\IncidentDensityResource;
+use App\Http\Resources\TicketSummaryResource;
+use App\Models\Activity;
+use App\Models\ActivitySpecifications;
+use App\Models\Cancellation;
+use App\Models\CancelReason;
+use App\Models\Feedback;
+use App\Models\FeedbackDimension;
+use App\Models\FeedbackResponse;
 use Illuminate\Support\Facades\DB;
 use App\Models\Ticket;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Office_Department_Division;
+use App\Models\TicketRelevance;
+use App\Models\TicketStatus;
 use App\Models\TicketTimeline;
 use Carbon\Carbon;
 use App\Services\ReportService;
@@ -28,7 +40,7 @@ public function generate(Request $request, $type)
     if ($type === 'single-ticket') {
         // We use 'responder' and 'timeline' because those are the names in your Ticket model
 $ticket = \App\Models\Ticket::with(['responder', 'timeline', 'requester',])->findOrFail($request->id);
-        
+
         return Pdf::loadView('reports.single_ticket', [
             'ticket'       => $ticket,
             'reportTitle'  => 'Tickets Details',
@@ -54,7 +66,7 @@ $ticket = \App\Models\Ticket::with(['responder', 'timeline', 'requester',])->fin
         'reportTitle'  => $reportData['title'],
         'reportId'     => $reportData['reportId'] ?? null,
         'dataTitle'    => $reportData['dataTitle'] ?? null,
-        'hasData'      => $hasData, 
+        'hasData'      => $hasData,
         'reportPeriod' => (function() use ($request) {
             $type = $request->filter_type;
             $now = now();
@@ -121,10 +133,182 @@ private function getReportData(Request $request, $type)
     };
 
 }
-// public function generateIncidentAnalysisReport(Request $request)
-// {
-    
-//     return response()->json(['message' => 'Incident Analysis Report generation logic goes here.']);
-// }   
+
+
+
+public function ticketsummarydata(){
+    $statuses = ['Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled'];
+    $priorities = ['Low', 'Medium', 'High', 'Critical'];
+
+
+
+    $totalTickets = Ticket::count();
+    // Computations;
+    $criticality = TicketRelevance::withCount('tickets')->get();
+    $criticalityLevelWeight = [
+        'low' => 1,
+        'medium' => 2,
+        'high' => 3,
+        'critical' => 4,
+    ];
+    $totalweighted = 0;
+    $hasCriticality = 0;
+    foreach($criticality as $item) {
+        $name = strtolower($item->name);
+        if(isset($criticalityLevelWeight[$name])) {
+            $totalweighted += $criticalityLevelWeight[$name] * $item->tickets_count;
+            $hasCriticality += $item->tickets_count;
+        }
+    }
+    $criticalityAverage = $totalTickets > 0 ? round($totalweighted / $hasCriticality, 2) : 0;
+    return new TicketSummaryResource((object) [
+        'status' => TicketStatus::withCount('tickets')->get(),
+        'criticality' => $criticality,
+        'totalTickets' => $totalTickets,
+        'criticalityAverage' => $criticalityAverage,
+        // DepartmentList
+        'departmentBreakdown' => Office_Department_Division::has('tickets')->withCount(array_merge(
+            ['tickets'],
+            // Status
+            collect($statuses)->mapWithKeys(function($status) {
+                return ["tickets as " . strtolower($status) . "_count" => function($q) use ($status) {
+                    $q->whereHas('status', fn($q) => $q->where('name', $status));
+                }];
+            })->toArray(),
+            // Priorities
+            collect($priorities)->mapWithKeys(function($priority) {
+                return ["tickets as " . strtolower($priority) . "_count" => function($q) use ($priority) {
+                    $q->whereHas('priority', fn($q) => $q->where('name', $priority));
+                }];
+            })->toArray()
+
+        ))->get(),
+    ]);
 
 }
+
+    public function incidentdensitydata(Request $request){
+        return new IncidentDensityResource((object) [
+            'activities' => Activity::withCount('tickets')->get(),
+            'activitySpecificationsPerActivity' => Activity::with('activitySpecifications')->get(),
+            'activitySpecifications' => ActivitySpecifications::withCount('tickets')->get(),
+        ]);
+    }
+
+    public function cancellationreportdata() {
+        $cancelledTickets = Cancellation::all()->groupBy(function($item){
+            return $item->created_at->format('Y-m-01');
+        });
+
+        $canlledTicketTrend = $cancelledTickets->map(function ($item, $date) {
+        return [
+            'date' => $date,
+            'cancelled_tickets' => $item->count(),
+        ];
+        })->values();
+
+        $totalTickets = Ticket::count();
+        $totalCancelled = Cancellation::count();
+        $cancellationPercent = $totalTickets > 0 ? round(($totalCancelled / $totalTickets) * 100, 2) : 0;
+
+        $cancellReason = CancelReason::withCount('cancellations')->get();
+
+        $cancelledTicketsbyDepartment = Office_Department_Division::whereHas('tickets')->withCount(['tickets as cancelled_count' => function($q) {
+            $q->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
+        }])->get();
+
+        $cancelledTicketsbyActivitySpecification = ActivitySpecifications::withCount(['tickets as cancelled_count' => function($q) {
+            $q->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
+        }])->get();
+
+        return new CancellationReport((object) [
+            "cancellationTrend" => $canlledTicketTrend,
+            "totalCancelled" => $totalCancelled,
+            "cancellationPercent" => $cancellationPercent,
+            "cancellationReasonList" => $cancellReason,
+            "cancelledTicketByDepartment" => $cancelledTicketsbyDepartment,
+            'cancelledTicketByActivitySpecification' => $cancelledTicketsbyActivitySpecification,
+        ]);
+    }
+
+    public function servicesatisfactiondata(){
+
+        $now = Carbon::now();
+        $feedbackCount = Feedback::count();
+        $feedbacks = Feedback::with('feedbackResponses')
+                    ->get()
+                    ->groupBy(function($item){
+                        return $item->created_at->format('Y-m-01');
+                    })
+                    ->map(function ($group, $monthYear) {
+                        $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                        return [
+                            'month_year' => $monthYear,
+                            'average' => $average
+                        ];
+                    })->values();
+        $currentMonthFeedback = Feedback::whereMonth('created_at', $now->month)
+                            ->whereYear('created_at', $now->year)
+                            ->with('feedbackResponses')
+                            ->get()
+                            ->flatMap->feedbackResponses
+                            ->avg('dimension_value');
+
+        $feedbackBreakdown = FeedbackResponse::with('dimension')
+                            ->get()
+                            ->groupBy(function($item){
+                                return $item->dimension->dimension;
+                            })->map(function ($group, $dimension) {
+                                $average = $group->avg('dimension_value');
+                                return [
+                                    'dimension' => $dimension,
+                                    'average' => $average
+                                ];
+                            })->values();
+        $feedbackPerActivities = Feedback::with('feedbackResponses', 'ticket', 'ticket.activity')->get()
+                                ->groupBy(function($item){
+                                    return $item->ticket->activity_id;
+                                })
+                                ->map(function ($group, $activityId) {
+                                    $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                                    $firstEntry = $group->first();
+                                    return [
+                                        'activityName' => $firstEntry->ticket->activity->name ?? 'Unknown',
+                                        'average' => $average
+                                    ];
+                                })->values();
+        $feedbackPerActivitySpecifications = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')->get()
+                                ->groupBy(function($item){
+                                    return $item->ticket->activitySpecification_id;
+                                })
+                                ->map(function ($group, $activitySpecificationId) {
+                                    $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                                    $firstEntry = $group->first();
+                                    return [
+                                        'activitySpecificationName' => $firstEntry->ticket->activitySpecification->name ?? 'Unknown',
+                                        'average' => $average
+                                    ];
+                                })->values();
+
+
+        return response()->json([
+            // 'Feedback' => Feedback::get(),
+            // 'FeedbackBreakdown' => FeedbackDimension::get(),
+            // 'FeedbackResponseBreakdown' => FeedbackResponse::get(),
+            "FormatedFeedbacks" => $feedbacks->map(function ($item) {
+                return [
+                    'date' => $item['month_year'],
+                    'average' => round($item['average'], 2)
+                ];
+            }),
+            "CurrentMonthServiceSatifaction" => round($currentMonthFeedback, 2),
+            "TotalFeedbackCount" => $feedbackCount,
+            "FeedbackBreakdown" => $feedbackBreakdown,
+            "FeedbackPerActivities" => $feedbackPerActivities,
+            "FeedbackPerActivitySpecifications" => $feedbackPerActivitySpecifications,
+
+        ], 200);
+    }
+}
+
+

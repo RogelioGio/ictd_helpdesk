@@ -33,8 +33,13 @@ public function toSearchableArray(): array
     }
 
     public function audits(): MorphMany
-{
-    return $this->morphMany(Audit::class, 'auditable');
-}
+    {
+        return $this->morphMany(Audit::class, 'auditable');
+    }
+
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class, 'activitySpecification_id', 'id');
+    }
 
 }
