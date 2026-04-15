@@ -20,7 +20,6 @@ const ResponderDetail = ({responder, isLoading}) => {
         }, {dataset: "tickets"});
 
         setChartData([stats]);
-        console.log([stats][0].assigned)
     }, [responder])
 
     

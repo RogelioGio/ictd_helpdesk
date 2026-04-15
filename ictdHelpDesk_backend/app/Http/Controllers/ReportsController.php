@@ -429,7 +429,6 @@ public function ticketsummarydata(){
             'dataTitle1' => "Ticket Activity Breakdown",
             'dataTitle2' => "Activity Specification Breakdown",
             'headers' => ["Activity Specification", "Ticket Count"],
-            'sections' =>   $pagedData,
             'reportPeriod' => "reportPeriod",
             'genBy' => $user->firstName . ' ' . $user->lastName,
         ];
@@ -437,7 +436,7 @@ public function ticketsummarydata(){
 
 
         return Pdf::loadView('reports.template', [
-                'report' => "ticketSummary",
+                'report' => "incident",
                 'reportTitle'  => $reportData['title'],
                 'reportId'     => $reportData['reportId'] ?? null,
                 'dataTitle1'    => $reportData['dataTitle1'] ?? null,
@@ -445,6 +444,122 @@ public function ticketsummarydata(){
                 'reportPeriod' => "All Time",
                 'row1' => $pageData1,
                 'sections' => $pagedData2,
+                'genBy' => $reportData['genBy'],
+                'headers'      => $reportData['headers'],
+            ])
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isPhpEnabled' => true])
+            ->stream();
+    }
+
+    public function generate_cancelation(){
+        $user = User::find(1);
+
+        $totalTickets = Ticket::count();
+        $totalCancelled = Cancellation::count();
+        $cancellationPercent = $totalTickets > 0 ? round(($totalCancelled / $totalTickets) * 100, 2) : 0;
+
+        $cancelledTicketsbyActivitySpecification = ActivitySpecifications::withCount(['tickets as cancelled_count' => function($q) {
+            $q->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
+        }])->get();
+
+        $pageData = [];
+        $pageData = collect($cancelledTicketsbyActivitySpecification)->chunk(20)->map(function($chunk){
+            return $chunk->values();
+        });
+
+        $reportData = [
+            'title' => "Cancellation Report",
+            'reportId' => "RPT-005",
+            'dataTitle1' => "Cancellation Report Summary",
+            'dataTitle2' => "Cancellation Frequency by Activity Specification",
+            'headers' => ["Activity Specification", "Ticket Count"],
+            'sections' =>   $pageData,
+            'reportPeriod' => "reportPeriod",
+            'genBy' => $user->firstName . ' ' . $user->lastName,
+        ];
+
+        $reportSummary = [
+            [
+                "label" => "Cancellation Rate",
+                "description" => "Percentage of tickets that were cancelled out of the total tickets.",
+                "value" => $cancellationPercent . '%'
+            ],
+            [
+                "label" => "Total Cancelled",
+                "description" => "Total number of cancelled tickets.",
+                "value" => $totalCancelled
+            ]
+        ];
+
+        return Pdf::loadView('reports.template', [
+                'report' => "cancelation",
+                'reportTitle'  => $reportData['title'],
+                'reportId'     => $reportData['reportId'] ?? null,
+                'dataTitle1'    => $reportData['dataTitle1'] ?? null,
+                'dataTitle2'    => $reportData['dataTitle2'] ?? null,
+                'row1' => $reportSummary,
+                'row2' => $reportData['sections'],
+                'reportPeriod' => "All Time",
+                'sections' => $reportData['sections'],
+                'genBy' => $reportData['genBy'],
+                'headers'      => $reportData['headers'],
+            ])
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isPhpEnabled' => true])
+            ->stream();
+    }
+
+    public function generate_ticketVolume(){
+        $statuses = ['Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled'];
+        $priorities = ['Low', 'Medium', 'High', 'Critical'];
+        $user = User::find(1);
+
+        $totalTickets = Ticket::count();
+        $statusCount = TicketStatus::withCount('tickets')->get();
+        $departmentBreakdown = Office_Department_Division::has('tickets')->withCount(array_merge(
+            ['tickets'],
+            // Status
+            collect($statuses)->mapWithKeys(function($status) {
+                return ["tickets as " . strtolower($status) . "_count" => function($q) use ($status) {
+                    $q->whereHas('status', fn($q) => $q->where('name', $status));
+                }];
+            })->toArray(),
+            // Priorities
+            collect($priorities)->mapWithKeys(function($priority) {
+                return ["tickets as " . strtolower($priority) . "_count" => function($q) use ($priority) {
+                    $q->whereHas('priority', fn($q) => $q->where('name', $priority));
+                }];
+            })->toArray()))->get();
+
+        $summary = collect($statusCount)->chunk(2)->map(function($chunk){
+            return $chunk->values();
+        });
+        $section = collect($departmentBreakdown)->chunk(20)->map(function($chunk){
+            return $chunk->values();
+        });
+
+         $reportData = [
+            'title' => "Ticket Volume Report",
+            'reportId' => "RPT-005",
+            'dataTitle1' => "Ticket Volume Summary",
+            'dataTitle2' => "Ticket Volume by Department",
+            'headers' => ["Department"],
+            'sections' =>   $section,
+            'reportPeriod' => "reportPeriod",
+            'genBy' => $user->firstName . ' ' . $user->lastName,
+        ];
+
+        return Pdf::loadView('reports.template', [
+                'report' => "ticketVolume",
+                'reportTitle'  => $reportData['title'],
+                'reportId'     => $reportData['reportId'] ?? null,
+                'dataTitle1'    => $reportData['dataTitle1'] ?? null,
+                'dataTitle2'    => $reportData['dataTitle2'] ?? null,
+                'row1' => $summary,
+                'row2' => $reportData['sections'],
+                'reportPeriod' => "All Time",
+                'sections' => $reportData['sections'],
                 'genBy' => $reportData['genBy'],
                 'headers'      => $reportData['headers'],
             ])

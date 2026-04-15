@@ -127,3 +127,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('gen/usermanagement', [ReportsController::class, 'generate_userMastlist']);
     Route::get('gen/ticketmanagement', [ReportsController::class, 'generate_ticketMastlist']);
     Route::get('gen/incident', [ReportsController::class, 'generate_incident']);
+    Route::get('gen/cancellationTicket', [ReportsController::class, 'generate_cancelation']);
+    Route::get('gen/ticketVolume', [ReportsController::class, 'generate_ticketVolume']);
