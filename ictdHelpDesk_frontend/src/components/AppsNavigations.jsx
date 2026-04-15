@@ -43,6 +43,12 @@ export const navigationItems = {
                 url: "/ticketmanagement"
             },
             {
+                title: "Workload Monitoring",
+                url: "/workloadmonitoring",
+                icon: <Workflow/>,
+                isActive: false,
+            },   
+            {
                 title: "Reports",
                 icon: <FileChartColumn/>,
                 isActive: false,

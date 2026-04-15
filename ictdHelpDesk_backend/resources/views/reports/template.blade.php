@@ -2,194 +2,573 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>{{ $reportTitle }}</title>
     <style>
-        body { font-family: 'Helvetica', sans-serif; color: #333; margin: 0; padding: 0; }
-        
         @page {
-            margin: 170px 50px 100px 50px; 
+            /* 1. Create 'gutters' at the top and bottom for your header/footer */
+            margin: 120px 200px 80px 200px;
         }
 
-        /* --- FIXED HEADER & FOOTER --- */
-        .report-header { position: fixed; top: -150px; left: 0; right: 0; height: 140px; width: 100%; }
-        .report-footer { position: fixed; bottom: -60px; left: 0; right: 0; width: 100%; height: 60px; border-top: 1px solid #000; padding-top: 10px; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Bookman Old Style', 'Bookman', 'serif';
+            height: 100%; /* Needed for the absolute container */
+        }
 
-        /* Tables */
+        /* The container that holds the border */
+        .main-border-container {
+            position: relative;
+            /* Adjust this height if it still overflows.
+               98% or 970px is usually safer than 100% */
+            height: 99.9%;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .header-section {
+            padding: 15px 30px;
+        }
+
+        .content-section {
+            padding: 0px 30px;
+        }
+
+        /* FORCE the footer to the bottom of the bordered box */
+        .footer-section {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            background: #fff;
+        }
+
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
         .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #000; }
         .info-table th { background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; }
         .info-table td { border: 1px solid #000; padding: 4px; font-size: 10px; }
 
-        .entryTable { width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 30px;  }
-        .entryTable thead th { background-color: #f2f2f2; border: 1px solid #000; font-size: 10px; padding: 8px; }
-        .entryTable tbody td { border: 1px solid #000; padding: 5px; font-size: 11px; text-align: center; }
-        
-        /* --- SINGLE TICKET SPECIFIC STYLES --- */
-        .ticket-grid { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
-        .ticket-box { border: 1px solid #ddd; padding: 8px; background: #f9f9f9; width: 33%; vertical-align: top; }
-        .t-label { font-size: 8px; color: #666; text-transform: uppercase; font-weight: bold; }
-        .t-value { font-size: 11px; font-weight: bold; display: block; margin-top: 2px; }
-
-        .dual-col { width: 100%; border-collapse: collapse; }
-        .left-main { width: 65%; vertical-align: top; padding-right: 15px; }
-        .right-side { width: 35%; vertical-align: top; border-left: 1px solid #eee; padding-left: 15px; }
-
-        .timeline-item { border-left: 2px solid #3b82f6; padding-left: 10px; margin-bottom: 12px; position: relative; }
-        .status-text { font-weight: bold; font-size: 10px; margin: 0; }
-        .status-time { font-size: 8px; color: #888; }
-        
-        .text-left { text-align: left !important; padding-left: 10px !important; }
-        .data-cell { text-align: center; vertical-align: middle; }
-        thead { display: table-header-group; }
-        tr { page-break-inside: avoid; }
+        h3 { margin-top: 0; }
+        p { margin: 0; }
+        /* table, td {
+            border: 1px solid #000;
+        } */
     </style>
 </head>
 <body>
+    @php $counter = 1; @endphp
+    @if (empty($sections) || count($sections) === 0)
+        <div class="main-border-container">
 
-<header class="report-header">
-    <table class="header-table">
-        <tr>
-            <td style="width: 20%; text-align: right;">
-                <img src="{{ public_path('lra-new-logo.png') }}" width="70">
-            </td>
-            <td style="text-align: center; width: 60%;">
-                <p style="margin: 0; font-size: 12px;">Republic of the Philippines</p>
-                <p style="margin: 0; font-size: 14px; font-weight: bold;">LAND REGISTRATION AUTHORITY</p>
-                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
-            </td>
-            <td style="width: 20%; font-size: 10px; vertical-align: middle;">ICTD Help Desk</td>
-        </tr>
-    </table>
+                <div class="header-section">
+                    <table class="header-table">
+                        <tr>
+                            <td style="width: 20%; vertical-align: middle; text-align: center;">
+                                <img src="{{ public_path('lra-new-logo.jpg') }}" width="85">
+                            </td>
+                            <td style="text-align: center; width: 60%;">
+                                <p style="margin: 0; font-size: 12px;">Republika ng Pilipinas</p>
+                                <p style="margin: 0; font-size: 12px;">KAGAWARAN NG KATARUNGAN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">PANGANGASIWA SA PANTALAAN NG LUPAIN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">(LAND REGISTRATION AUTHORITY)</p>
+                                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+                            </td>
+                            <td style="width: 20%; font-size: 10px; vertical-align: middle; text-align: right">ICTD Help Desk</td>
+                        </tr>
+                    </table>
+                </div>
 
-    <table class="info-table">
-        <thead>
-            <tr>
-                <th colspan="2" style="text-align: center; text-transform: uppercase;">{{ $reportTitle }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td style="width: 60%;"><strong>Generated by:</strong> {{ auth()->user()->firstName ?? 'System' }} {{ auth()->user()->lastName ?? '' }}</td>
-                <td style="width: 40%;"><strong>Report Period:</strong> {{ strtoupper($reportPeriod) }}</td>
-            </tr>
-            <tr>
-                <td colspan="2"><strong>Department Office Code:</strong> {{ $officeCode }}</td>
-            </tr>
-        </tbody>
-    </table>
-</header>
-
-<footer class="report-footer">
-    <table style="width: 100%; border: none;">
-        <tr>
-            <td style="text-align: left; font-size: 9px; font-family: monospace;">ID: {{ $reportId }}</td>
-            <td style="text-align: right; font-size: 10px;">
-                Timestamp: {{ now()->format('M d, Y g:i A') }}
-            </td>
-        </tr>
-    </table>
-</footer>
-
-<main>
-    @if(isset($ticket))
-        <table class="ticket-grid">
-            <tr>
-                <td class="ticket-box">
-                    <span class="t-label">Service Requester:</span>
-                    <span class="t-value">{{ $ticket->requester_name ?? 'N/A' }}</span>
-                </td>
-                <td class="ticket-box">
-                    <span class="t-label">Ticket Created At:</span>
-                    <span class="t-value">{{ $ticket->created_at->format('M d, Y, h:i A') }}</span>
-                </td>
-                <td class="ticket-box">
-                    <span class="t-label">Asset Number:</span>
-                    <span class="t-value">{{ $ticket->asset_number ?? 'sdasdasd' }}</span>
-                </td>
-            </tr>
-        </table>
-
-        <table class="dual-col">
-            <tr>
-                <td class="left-main">
-                    <h4 style="margin: 0 0 10px 0; border-bottom: 1px solid #333;">Assigned Officers</h4>
-                    <table class="entryTable">
+                <div class="content-section">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td colspan="2" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold; font-size: 12px;">{{$reportTitle}}</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                                <div>
+                                    <p style="margin: 0; font-size: 10px;">Generated by</p>
+                                    <p style="margin: 0; font-weight: bold; font-size: 14px;">{{$genBy}}</p>
+                                </div>
+                            </td>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                            <div>
+                                    <p style="margin: 0; font-size: 10px;">Reporting Period:</p>
+                                    <p style="margin: 0; font-weight: bold; font-size: 14px;">{{$reportPeriod}}</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        @if ($dataTitle1)
+                            <tr>
+                                <td colspan="{{ count($headers) + 1 }}" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; border-top: 0px; border-bottom: 0px;  font-size: 11px; padding: 6px;">
+                                    <p style="margin: 0; font-weight: bold;">{{$dataTitle1}}</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="{{ count($headers) + 1 }}" style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: center; padding: 20px;">
+                                    No data available for the selected parameter.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="{{ count($headers) + 1 }}" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; border-top: 0px; border-bottom: 0px;  font-size: 11px; padding: 6px;">
+                                    <p style="margin: 0; font-weight: bold;">{{$dataTitle2}}</p>
+                                </td>
+                            </tr>
+                        @else
+                         <tr>
+                            <td colspan={{ count($headers) + 1 }} style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; border-top: 0px; border-bottom: 0px;  font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold;">{{$dataTitle}}</p>
+                            </td>
+                        </tr>
+                        @endif
                         <thead>
                             <tr>
-                                <th class="text-left">Officer</th>
-                                <th>Office/Dept</th>
-                                <th>Role</th>
+                                <th style="text-align: left; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; width: 1%;">No.</th>
+                                @foreach($headers as $header)
+                                    <th style="background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">
+                                        <p style="margin: 0; font-weight: bold; text-align: left;">
+                                            {{ $header }}
+                                        </p>
+                                    </th>
+                                @endforeach
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($ticket->assignedOfficers as $officer)
                             <tr>
-                                <td class="text-left">{{ $officer->name }}</td>
-                                <td>{{ $officer->office }}</td>
-                                <td><span style="background: #eee; padding: 2px 5px;">{{ $officer->role }}</span></td>
+                                <td colspan="{{ count($headers) + 1 }}" style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: center; padding: 20px;">
+                                    No data available for the selected parameter.
+                                </td>
                             </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="footer-section">
+                    <div style="border-top: #000 1px solid; padding-top: 10px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr>
+                                <td style="text-align: left; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Report ID:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ $reportId }}</p>
+                                    </div>
+                                </td>
+                                {{-- <td style="text-align: center; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Page {{ $sectionIndex + 1 }} of {{ count($sections) }}</p>
+                                    </div>
+                                </td> --}}
+                                </td>
+                                <td style="text-align: right; font-size: 10px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0"> Timestamp:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ now()->format('M d, Y g:i A') }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+    @else
+        @foreach ($sections as $sectionIndex => $chunk )
+        @if ($report === "masterList")
+            <div class="main-border-container">
+
+                <div class="header-section">
+                    <table class="header-table">
+                        <tr>
+                            <td style="width: 20%; vertical-align: middle; text-align: center;">
+                                <img src="{{ public_path('lra-new-logo.jpg') }}" width="85">
+                            </td>
+                            <td style="text-align: center; width: 60%;">
+                                <p style="margin: 0; font-size: 12px;">Republika ng Pilipinas</p>
+                                <p style="margin: 0; font-size: 12px;">KAGAWARAN NG KATARUNGAN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">PANGANGASIWA SA PANTALAAN NG LUPAIN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">(LAND REGISTRATION AUTHORITY)</p>
+                                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+                            </td>
+                            <td style="width: 20%; font-size: 10px; vertical-align: middle; text-align: right">ICTD Help Desk</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="content-section">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td colspan="2" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold;font-size: 12px;">{{$reportTitle}}</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                                <div>
+                                    <p style="margin: 0; font-size: 10px;">Generated by</p>
+                                    <p style="margin: 0; font-weight: bold;font-size: 14px;">{{$genBy}}</p>
+                                </div>
+                            </td>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                            <div>
+                                    <p style="margin: 0; font-size: 10px;">Reporting Period:</p>
+                                    <p style="margin: 0; font-weight: bold;font-size: 14px;">{{$reportPeriod}}</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td colspan={{ count($headers) + 1 }} style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; border-bottom: 0px; border-top: 0px; font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold;">{{$dataTitle}}</p>
+                            </td>
+                        </tr>
+                        <thead>
+                            <tr>
+                                <th style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; width: 1%;">No.</th>
+                                @foreach($headers as $header)
+                                    <th @if($loop->first) class="text-left" @endif style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">{{ $header }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            @foreach($chunk as $index => $row)
+
+                                <tr>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: center;">
+                                        {{-- {{ ($sectionIndex * $counter) + $index + 1 }} --}}
+                                        {{ $counter++ }}
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 15%;">
+                                        {{ $row["employeeID"] }}
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 30%;">
+                                        {{ $row["firstName"] }} {{ $row["middleName"] ?? '' }} {{ $row["lastName"] }}
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 40%;">
+                                        <p style="margin: 0">{{ $row["designation"] }}</p>
+                                        <span style="font-size: 9px">{{ data_get($row, 'office_department_division.name') }}</span>
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 15%;">
+                                        {{ data_get($row, 'accountroles.name', 'No Role Assigned') }}
+                                    </td>
+                                </tr>
                             @endforeach
                         </tbody>
                     </table>
+                </div>
 
-                    <h4 style="margin: 15px 0 5px 0;">Description</h4>
-                    <div style="border: 1px solid #ddd; padding: 10px; font-size: 11px; min-height: 50px;">
-                        {{ $ticket->description ?? 'asd' }}
+                <div class="footer-section">
+                    <div style="border-top: #000 1px solid; padding-top: 10px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr>
+                                <td style="text-align: left; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Report ID:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ $reportId }}</p>
+                                    </div>
+                                </td>
+                                <td style="text-align: center; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Page {{ $sectionIndex + 1 }} of {{ count($sections) }}</p>
+                                    </div>
+                                </td>
+                                </td>
+                                <td style="text-align: right; font-size: 10px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0"> Timestamp:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ now()->format('M d, Y g:i A') }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
                     </div>
-                </td>
-                <td class="right-side">
-                    <h4 style="margin: 0 0 10px 0;">Ticket Timeline</h4>
-                    @foreach($ticket->timeline as $log)
-                    <div class="timeline-item">
-                        <p class="status-text">{{ $log->status }}</p>
-                        <span class="status-time">{{ $log->created_at->format('m/d/y, h:i A') }}</span>
-                        <p style="font-size: 9px; margin-top: 2px;">{{ $log->details }}</p>
-                    </div>
-                    @endforeach
-                </td>
-            </tr>
-        </table>
-    @else
-        <table class="entryTable">
-            <thead>
-                <tr>
-                    <th colspan="{{ count($headers) }}" style="text-transform:uppercase; font-size: 12px;">{{$dataTitle}}</th>
-                </tr> 
-                <tr>
-                    @foreach($headers as $header)
-                        <th @if($loop->first) class="text-left" @endif>{{ $header }}</th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>
-                @if(!empty($rows) && count($rows) > 0)
-                    @foreach($rows as $label => $values)
+                </div>
+
+            </div>
+        @elseif ($report === "ticketMasterList")
+            <div class="main-border-container">
+
+                <div class="header-section">
+                    <table class="header-table">
                         <tr>
-                            <td class="text-left"><strong>{{ $label }}</strong></td>
-                            @foreach($values as $value)
-                                <td class="data-cell">{{ $value }}</td>
-                            @endforeach
+                            <td style="width: 20%; vertical-align: middle; text-align: center;">
+                                <img src="{{ public_path('lra-new-logo.jpg') }}" width="85">
+                            </td>
+                            <td style="text-align: center; width: 60%;">
+                                <p style="margin: 0; font-size: 12px;">Republika ng Pilipinas</p>
+                                <p style="margin: 0; font-size: 12px;">KAGAWARAN NG KATARUNGAN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">PANGANGASIWA SA PANTALAAN NG LUPAIN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">(LAND REGISTRATION AUTHORITY)</p>
+                                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+                            </td>
+                            <td style="width: 20%; font-size: 10px; vertical-align: middle; text-align: right">ICTD Help Desk</td>
                         </tr>
-                    @endforeach
-                @else
-                    <tr>
-                        <td colspan="{{ count($headers) }}" style="padding: 30px; font-weight: bold; font-size: 14px; color: #555;">
-                            INSUFFICIENT DATA TO REPORT
-                        </td>
-                    </tr>
-                @endif
-            </tbody>
-        </table>
-    @endif
-</main>
+                    </table>
+                </div>
 
-<script type="text/php">
-    if (isset($pdf)) {
-        $font = $fontMetrics->get_font("helvetica", "normal");
-        $size = 9;
-        $pdf->page_text(50, 780, "Page {PAGE_NUM} of {PAGE_COUNT}", $font, $size, array(0,0,0));
-    }
-</script>
+                <div class="content-section">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td colspan="2" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold; font-size: 12px;">{{$reportTitle}}</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                                <div>
+                                    <p style="margin: 0; font-size: 10px;">Generated by</p>
+                                    <p style="margin: 0; font-weight: bold; font-size: 14px;">{{$genBy}}</p>
+                                </div>
+                            </td>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                            <div>
+                                    <p style="margin: 0; font-size: 10px;">Reporting Period:</p>
+                                    <p style="margin: 0; font-weight: bold; font-size: 14px;">{{$reportPeriod}}</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td colspan={{ count($headers) + 1 }} style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; border-bottom: 0px; border-top: 0px; font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold; font-size: 12px;">{{$dataTitle}}</p>
+                            </td>
+                        </tr>
+                        <thead>
+                            <tr>
+                                <th style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; width: 1%;">No.</th>
+                                @foreach($headers as $header)
+                                    <th @if($loop->first) class="text-left" @endif style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">{{ $header }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($chunk as $index => $row)
+                                <tr>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: center; width: 1%;">
+                                        {{-- {{ ($sectionIndex * count($chunk)) + $index + 1 }} --}}
+                                        {{ $counter++ }}
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 30%;">
+                                        <p style="font-size: 7px; margin:0 2px 2px 0; font-weight: bold;">{{ data_get($row, 'priority.name') }}</p>
+
+                                        <div>
+                                            <p style="font-size: 10px; margin:0 2px 2px 0; font-weight: bold;">{{ data_get($row, 'activitySpecification.name') }}<span style="font-size: 9px;"> - {{ data_get($row, 'activity.name') }}</span></p>
+                                        </div>
+
+                                        <p style="font-size: 7px; margin: 0">#{{ $row["ticketId"] }}</p>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 15%;">
+                                        <p style="font-size: 10px; margin: 0">{{ $row["assetNumber"] }}</p>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 25%;">
+                                        <p style="font-size: 10px; margin: 0">{{ data_get($row, 'requester.name') }}</p>
+                                        <p style="font-size: 9px; margin: 0">{{ data_get($row, 'requester.office_department_division.name') }}</p>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 10%;">
+                                        <p style="font-size: 10px; margin: 0">{{ data_get($row, 'status.name') }}</p>
+                                    </td>
+                                    {{-- <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: center;">
+                                        {{ json_encode($row, JSON_PRETTY_PRINT) }}
+                                    </td> --}}
+
+
+                                    {{-- <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 15%;">
+                                        {{ $row["employeeID"] }}
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 30%;">
+                                        {{ $row["firstName"] }} {{ $row["middleName"] ?? '' }} {{ $row["lastName"] }}
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 40%;">
+                                        <p style="margin: 0">{{ $row["designation"] }}</p>
+                                        <span style="font-size: 7px">{{ data_get($row, 'office_department_division.name') }}</span>
+                                    </td>
+
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 15%;">
+                                        {{ data_get($row, 'accountroles.name', 'No Role Assigned') }}
+                                    </td> --}}
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="footer-section">
+                    <div style="border-top: #000 1px solid; padding-top: 10px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr>
+                                <td style="text-align: left; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Report ID:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ $reportId }}</p>
+                                    </div>
+                                </td>
+                                <td style="text-align: center; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Page {{ $sectionIndex + 1 }} of {{ count($sections) }}</p>
+                                    </div>
+                                </td>
+                                </td>
+                                <td style="text-align: right; font-size: 10px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0"> Timestamp:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ now()->format('M d, Y g:i A') }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        @elseif ($report === "ticketSummary")
+            <div class="main-border-container">
+                <div class="header-section">
+                    <table class="header-table">
+                        <tr>
+                            <td style="width: 20%; vertical-align: middle; text-align: center;">
+                                <img src="{{ public_path('lra-new-logo.jpg') }}" width="85">
+                            </td>
+                            <td style="text-align: center; width: 60%;">
+                                <p style="margin: 0; font-size: 12px;">Republika ng Pilipinas</p>
+                                <p style="margin: 0; font-size: 12px;">KAGAWARAN NG KATARUNGAN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">PANGANGASIWA SA PANTALAAN NG LUPAIN</p>
+                                <p style="margin: 0; font-size: 14px; font-weight: bold;">(LAND REGISTRATION AUTHORITY)</p>
+                                <p style="margin: 0; font-size: 10px;">East Ave. cor. NIA Rd., Diliman, Quezon City</p>
+                            </td>
+                            <td style="width: 20%; font-size: 10px; vertical-align: middle; text-align: right">ICTD Help Desk</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="content-section">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td colspan="2" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold; font-size: 12px;">{{$reportTitle}}</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                                <div>
+                                    <p style="margin: 0; font-size: 10px;">Generated by</p>
+                                    <p style="margin: 0; font-weight: bold; font-size: 14px;">{{$genBy}}</p>
+                                </div>
+                            </td>
+                            <td style="text-align: left; border: 1px solid #000; font-size: 11px; padding: 6px; width: 50%;">
+                            <div>
+                                    <p style="margin: 0; font-size: 10px;">Reporting Period:</p>
+                                    <p style="margin: 0; font-weight: bold; font-size: 14px;">{{$reportPeriod}}</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                        <tr>
+                            <td colspan="{{ count($row1) }}" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000; border-top: 0px; border-bottom: 0px;  font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold;">{{$dataTitle1}}</p>
+                            </td>
+                        </tr>
+                        @foreach($row1 as $index => $row)
+                            <tr>
+                                @foreach ($row as $key => $value)
+                                    <td style="font-size: 10px; text-align: left; border-left: 1px solid #000; border-right: 1px solid #000; border-top: 1px solid #000;  padding: 4px;">
+                                        <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                                            <tr>
+                                                <td style="width: 90%">
+                                                    <p style="margin: 0;  font-weight: bold;">{{ $value["name"] }} <span style="font-size: 7px">- {{ $value["activityCode"] }}</span></p>
+                                                    <p style="font-size: 7px; margin: 0;">Ticket Count</p>
+                                                </td>
+                                                <td style="text-align: right; vertical-align: middle;">
+                                                    <p style="margin: 0; font-weight: bold;">{{ $value["tickets_count"] }}</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                        <tr>
+                            <td colspan="{{ count($row1) }}" style="text-align: center; background-color: #f2f2f2; border: 1px solid #000;  font-size: 11px; padding: 6px;">
+                                <p style="margin: 0; font-weight: bold;">{{$dataTitle2}}</p>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left; background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; width: 5%; border-top: 0; border-bottom: 0;">No.</th>
+                                @foreach($headers as $index => $header)
+                                    <th style="background-color: #f2f2f2; border: 1px solid #000; font-size: 11px; padding: 6px; border-top: 0; border-bottom: 0; {{ $index == 0? 'width: 80%;' : 'width: 10%;' }}">
+                                        <p style="margin: 0; font-weight: bold; text-align: left;">
+                                            {{ $header }}
+                                        </p>
+                                    </th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($chunk as $index => $row)
+                                <tr>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: center; width: 5%;">
+                                        {{ $counter++ }}
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: left; width: 90%; padding: 6px 10px">
+                                        <p style=" font-weight: bold;">{{  $row["name"] }} <span style="font-size: 9px; font-weight: normal;">- {{ data_get($row, 'activity.name') }}</span></p>
+                                        <p style="font-size: 7px">{{ $row["description"] }}</p>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 4px; font-size: 10px; text-align: justify; width: 5%;">
+                                        <p style="margin: 0; font-weight: bold;"><span style="font-size: 7px; font-weight: normal;">count:  </span>{{ $row["tickets_count"] }}</p>
+                                    </td>
+                                    {{-- <td>
+                                        {{ json_encode($row, JSON_PRETTY_PRINT) }}
+                                    </td> --}}
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="footer-section">
+                    <div style="border-top: #000 1px solid; padding-top: 10px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr>
+                                <td style="text-align: left; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Report ID:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ $reportId }}</p>
+                                    </div>
+                                </td>
+                                <td style="text-align: center; font-size: 9px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0">Page {{ $sectionIndex + 1 }} of {{ count($sections) }}</p>
+                                    </div>
+                                </td>
+                                </td>
+                                <td style="text-align: right; font-size: 10px; width: 33%;">
+                                    <div>
+                                        <p style="margin: 0"> Timestamp:</p>
+                                        <p style="margin: 0; font-size: 12px; font-weight: bold;">{{ now()->format('M d, Y g:i A') }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        @endif
+        @endforeach
+    @endif
+
 
 </body>
 </html>

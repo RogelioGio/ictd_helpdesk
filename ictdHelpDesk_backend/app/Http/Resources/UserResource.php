@@ -28,7 +28,14 @@ public function toArray($request): array
             'id' => $this->account_role_id,
             'name' => $this->account_role ? $this->account_role->name : 'No Role Found',
         ],
-        'assigned_tickets' => $this->AssignedTickets->count() > 0 ? TicketResource::collection($this->AssignedTickets) : []
+        'assigned_tickets' => $this->AssignedTickets->count() > 0 ? TicketResource::collection($this->AssignedTickets) : [],
+        'assignedTIcket_statistics' => $this->AssignedTickets->count() > 0 ?  $this->AssignedTickets->groupBy(fn($item) => $item->status->id)
+        ->map(function($group) {
+            return [
+                'label' => $group->first()->status ? $group->first()->status->name : 'No Critical Level',
+                'count' => $group->count(),
+            ];
+        })->values() : [],
     ];
 
 }

@@ -7,7 +7,10 @@ use App\Http\Requests;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CancellationReport;
 use App\Http\Resources\IncidentDensityResource;
+use App\Http\Resources\ServiceSatisfactionResource;
+use App\Http\Resources\TicketResource;
 use App\Http\Resources\TicketSummaryResource;
+use App\Http\Resources\UserResource;
 use App\Models\Activity;
 use App\Models\ActivitySpecifications;
 use App\Models\Cancellation;
@@ -22,8 +25,11 @@ use App\Models\Office_Department_Division;
 use App\Models\TicketRelevance;
 use App\Models\TicketStatus;
 use App\Models\TicketTimeline;
+use App\Models\User;
 use Carbon\Carbon;
 use App\Services\ReportService;
+use Illuminate\Support\Facades\Auth;
+
 class ReportsController extends Controller
 {
 protected $reportService;
@@ -243,7 +249,7 @@ public function ticketsummarydata(){
                     ->map(function ($group, $monthYear) {
                         $average = $group->flatMap->feedbackResponses->avg('dimension_value');
                         return [
-                            'month_year' => $monthYear,
+                            'date' => $monthYear,
                             'average' => $average
                         ];
                     })->values();
@@ -271,10 +277,15 @@ public function ticketsummarydata(){
                                 })
                                 ->map(function ($group, $activityId) {
                                     $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                                    $breakdown = $group->flatMap->feedbackResponses->groupBy(fn($response) => $response->dimension->dimension)->map(fn($responses, $dimension) => [
+                                        'dimension' => $dimension,
+                                        'average' => $responses->avg('dimension_value')
+                                    ])->values();
                                     $firstEntry = $group->first();
                                     return [
                                         'activityName' => $firstEntry->ticket->activity->name ?? 'Unknown',
-                                        'average' => $average
+                                        'average' => $average,
+                                        'breakdown' => $breakdown
                                     ];
                                 })->values();
         $feedbackPerActivitySpecifications = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')->get()
@@ -283,32 +294,165 @@ public function ticketsummarydata(){
                                 })
                                 ->map(function ($group, $activitySpecificationId) {
                                     $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                                    $breakdown = $group->flatMap->feedbackResponses->groupBy(fn($response) => $response->dimension->dimension)->map(fn($responses, $dimension) => [
+                                        'dimension' => $dimension,
+                                        'average' => $responses->avg('dimension_value')
+                                    ])->values();
                                     $firstEntry = $group->first();
                                     return [
                                         'activitySpecificationName' => $firstEntry->ticket->activitySpecification->name ?? 'Unknown',
-                                        'average' => $average
+                                        'average' => $average,
+                                        'breakdown' => $breakdown
+                                    ];
+                                })->values();
+        $feedbackPerDepartment = Feedback::with('feedbackResponses', 'ticket', 'ticket.requester')->get()
+                                ->groupBy(function($item){
+                                    return $item->ticket->requester->office_department_division_id;
+                                })
+                                ->map(function ($group, $officeDepartmentDivisionId) {
+                                    $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                                    $breakdown = $group->flatMap->feedbackResponses->groupBy(fn($response) => $response->dimension->dimension)->map(fn($responses, $dimension) => [
+                                        'dimension' => $dimension,
+                                        'average' => $responses->avg('dimension_value')
+                                    ])->values();
+
+                                    $firstEntry = $group->first();
+
+                                    return [
+                                        'officeDepartmentDivisionName' => $firstEntry->ticket->requester->office_department_division->name ?? 'Unknown',
+                                        'average' => $average,
+                                        'breakdown' => $breakdown
                                     ];
                                 })->values();
 
-
-        return response()->json([
-            // 'Feedback' => Feedback::get(),
-            // 'FeedbackBreakdown' => FeedbackDimension::get(),
-            // 'FeedbackResponseBreakdown' => FeedbackResponse::get(),
-            "FormatedFeedbacks" => $feedbacks->map(function ($item) {
-                return [
-                    'date' => $item['month_year'],
-                    'average' => round($item['average'], 2)
-                ];
-            }),
+        return new ServiceSatisfactionResource((object) [
+            "FeedbackTrend" => $feedbacks,
             "CurrentMonthServiceSatifaction" => round($currentMonthFeedback, 2),
             "TotalFeedbackCount" => $feedbackCount,
-            "FeedbackBreakdown" => $feedbackBreakdown,
-            "FeedbackPerActivities" => $feedbackPerActivities,
-            "FeedbackPerActivitySpecifications" => $feedbackPerActivitySpecifications,
-
-        ], 200);
+            "ActivitySatisfactionBreakDown" => $feedbackPerActivities,
+            "ActivitySpecificationSatisfactionBreakDown" => $feedbackPerActivitySpecifications,
+            "DepartmentSatisfactionBreakDown" => $feedbackPerDepartment,
+        ]);
     }
+
+    public function generate_userMastlist() {
+        // $user = Auth::user();
+        $users = User::with('office_department_division', 'account_role')->get();
+        $userList = UserResource::collection($users)->resolve();
+        $pagedData = collect($userList)->chunk(20)->map(function($chunk){
+            return $chunk->values();
+        });
+
+        $user = User::find(1); // Replace with actual user retrieval logic (e.g., Auth::user())
+
+        $reportData = [
+            'title' => "User Management Report",
+            'reportId' => "RPT-0001",
+            'dataTitle' => "User Master List",
+            'headers' => ["Employee ID", "Fullname", "Department/Designation" ,"Account Role"],
+            'sections' =>   $pagedData,
+            // 'sections' => [],
+            'reportPeriod' => "reportPeriod",
+            'genBy' => $user->firstName . ' ' . $user->lastName,
+        ];
+
+            return Pdf::loadView('reports.template', [
+                'report' => "masterList",
+                'reportTitle'  => $reportData['title'],
+                'reportId'     => $reportData['reportId'] ?? null,
+                'dataTitle'    => $reportData['dataTitle'] ?? null,
+                'reportPeriod' => "All Time",
+                'sections' => $reportData['sections'],
+                'genBy' => $reportData['genBy'],
+                'headers'      => $reportData['headers'],
+            ])
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isPhpEnabled' => true])
+            ->stream();
+    }
+
+    public function generate_ticketMastlist() {
+        $user = User::find(1);
+
+        $tickets = Ticket::with('requester', 'responder', 'status', 'priority', 'activity', 'activitySpecification')->get();
+        $ticketList = TicketResource::collection($tickets)->resolve();
+        $pagedData = collect($ticketList)->chunk(18)->map(function($chunk){
+            return $chunk->values();
+        });
+
+        $reportData = [
+            'title' => "Ticket Management Report",
+            'reportId' => "RPT-0002",
+            'dataTitle' => "Ticket Master List",
+            'headers' => ["Activity Specification", "Asset Number", "Requester", "Status"],
+            'sections' =>   $pagedData,
+            'reportPeriod' => "reportPeriod",
+            'genBy' => $user->firstName . ' ' . $user->lastName,
+        ];
+
+        return Pdf::loadView('reports.template', [
+                'report' => "ticketMasterList",
+                'reportTitle'  => $reportData['title'],
+                'reportId'     => $reportData['reportId'] ?? null,
+                'dataTitle'    => $reportData['dataTitle'] ?? null,
+                'reportPeriod' => "All Time",
+                'sections' => $reportData['sections'],
+                'genBy' => $reportData['genBy'],
+                'headers'      => $reportData['headers'],
+            ])
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isPhpEnabled' => true])
+            ->stream();
+    }
+
+    public function generate_incident() {
+        $user = User::find(1);
+
+        $activities = Activity::withCount('tickets')->get();
+        $activitySpecificationsPerActivity = Activity::with('activitySpecifications')->get();
+        $activitySpecifications = ActivitySpecifications::with('activity')->withCount('tickets')->get();
+
+        $pagedData = collect($activitySpecifications)->chunk(20)->map(function($chunk){
+            return $chunk->values();
+        });
+
+        $pageData1 = collect($activities)->chunk(2)->map(function($chunk){
+            return $chunk->values();
+        });
+        $pagedData2 = collect($activitySpecifications)->chunk(20)->map(function($chunk){
+            return $chunk->values();
+        });
+
+        $reportData = [
+            'title' => "Ticket Summary Report",
+            'reportId' => "RPT-0003",
+            'dataTitle1' => "Ticket Activity Breakdown",
+            'dataTitle2' => "Activity Specification Breakdown",
+            'headers' => ["Activity Specification", "Ticket Count"],
+            'sections' =>   $pagedData,
+            'reportPeriod' => "reportPeriod",
+            'genBy' => $user->firstName . ' ' . $user->lastName,
+        ];
+
+
+
+        return Pdf::loadView('reports.template', [
+                'report' => "ticketSummary",
+                'reportTitle'  => $reportData['title'],
+                'reportId'     => $reportData['reportId'] ?? null,
+                'dataTitle1'    => $reportData['dataTitle1'] ?? null,
+                'dataTitle2'    => $reportData['dataTitle2'] ?? null,
+                'reportPeriod' => "All Time",
+                'row1' => $pageData1,
+                'sections' => $pagedData2,
+                'genBy' => $reportData['genBy'],
+                'headers'      => $reportData['headers'],
+            ])
+            ->setPaper('a4', 'portrait')
+            ->setOption(['isPhpEnabled' => true])
+            ->stream();
+    }
+
 }
 
 

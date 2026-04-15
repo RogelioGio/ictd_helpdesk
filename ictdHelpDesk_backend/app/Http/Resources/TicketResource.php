@@ -109,6 +109,7 @@ class TicketResource extends JsonResource
                 ],
                 'description' => $this->description,
                 'created_at' => $this->created_at,
+                'updated_at' => $this->updated_at,
                 'dateClosed' => $this->dateClosed ? $this->dateClosed : 'N/A',
                 'assignmentDate' => $this->assignementDate ? $this->assignementDate : 'N/A',
                 'respondedDate' => $this->respondedDate ? $this->respondedDate : 'N/A',

@@ -211,7 +211,6 @@ public function resetPassword($id)
         ->get();
 
         return UserResource::collection($responders)->additional([
-            'success' => true,
             'meta'    => [
                 'total' => $responders->count(),
             ]

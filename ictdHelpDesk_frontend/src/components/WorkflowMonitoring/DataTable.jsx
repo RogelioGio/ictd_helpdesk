@@ -2,11 +2,12 @@ import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-tabl
 import { useEffect, useMemo } from "react"
 import { TableHead, TableHeader, TableRow, Table, TableBody, TableCell } from "../ui/table"
 import { Skeleton } from "../ui/skeleton"
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Circle, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, FileIcon, Flame, OctagonAlert, Wrench } from "lucide-react"
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Circle, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, FileIcon, Flame, OctagonAlert, Ticket, Wrench } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { differenceInDays, format, formatDistanceToNow } from "date-fns"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { Button } from "../ui/button"
+import { ScrollArea } from "../ui/scroll-area"
 
 const DataTable = ({assignedTickets, isloading}) => {
     const column = useMemo(() => [
@@ -75,138 +76,60 @@ const DataTable = ({assignedTickets, isloading}) => {
     
     return (
         <div className="flex flex-col flex-1 h-full justify-between">
-            <div className="overflow-hidden rounded-lg border">
-                <Table>
-                        <TableHeader className="bg-muted sticky top-0 z-10">
-                            {
-                                    table.getHeaderGroups().map((headerGroup) => (
-                                    <TableRow key={headerGroup.id}>
-                                        {headerGroup.headers.map((header) => (
-                                            <TableHead key={header.id} className="px-4">
-                                                {
-                                                    header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())
-                                                }
-                                            </TableHead>
-                                        ))}
-                                    </TableRow>
-                                ))
-                            }
-                        </TableHeader>
-                        <TableBody>
-                            {
-                                isloading ?
-                                Array.from({ length: 5 }).map((_, i) => (
-                                <TableRow key={`skeleton-${i}`}>
-                                    {table.getVisibleLeafColumns().map((column) => {
-                                        const hasAccessor = !!(column.columnDef.accessorKey || column.columnDef.accessorFn);
-                                        const isNamedDataColumn = ["fullname", "office/department/division"].includes(column.id);
-                                        const isDataColumn = (hasAccessor || isNamedDataColumn) &&
-                                                            column.id !== "select" && 
-                                                            column.id !== "actions";
-                                        return (
-                                            <TableCell key={column.id} className="px-4">
-                                                {isDataColumn ? <Skeleton className="h-6 w-full" /> : null}
-                                            </TableCell>
-                                        )
-                                    })}
-                                </TableRow> 
-                                )) : table.getRowModel().rows.length ?
-                                table.getRowModel().rows.map((row) => (
-                                    <TableRow key={row.id} onClick={() => nav(`/ticket/${row.original.ticketId}/details`)} className="cursor-pointer">
-                                        {
-                                            row.getVisibleCells().map((cell) => (
-                                                <TableCell key={cell.id} className="p-4">
-                                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                                </TableCell>
-                                            ))
-                                        }
-                                    </TableRow>
-                                )) :
-                                <TableRow>
-                                    <TableCell colSpan={table.getVisibleLeafColumns().length} className="py-5 text-center">
-                                        No Ticket given the current filter(s) applied.
-                                    </TableCell>
-                                </TableRow>
-
-                            }
-                        </TableBody>
-                    </Table>
-            </div>
-            <div className="flex flex-row justify-between">
-                <div className="flex items-center justify-between px-4">
-                    <div className="hidden items-center gap-2 lg:flex">
-                        <label htmlFor="rows-per-page" className="text-sm font-medium">
-                            Rows per page
-                        </label>
-                        <Select
-                            value={`${table.getState().pagination.pageSize}`}
-                            onValueChange={(value) => {
-                            table.setPageSize(Number(value))
-                            }}
-                        >
-                            <SelectTrigger size="sm" className="w-20" id="rows-per-page">
-                            <SelectValue
-                                placeholder={table.getState().pagination.pageSize}
-                            />
-                            </SelectTrigger>
-                            <SelectContent side="top">
-                            {[10, 20, 30, 40].map((pageSize) => (
-                                <SelectItem key={pageSize} value={`${pageSize}`}>
-                                {pageSize}
-                                </SelectItem>
-                            ))}
-                            </SelectContent>
-                        </Select>
+            <div className="overflow-hidden rounded-lg border flex flex-col h-full">
+                <div className="p-4 bg-accent/10 border-b">
+                    <div className="flex flex-row gap-2 items-center">
+                        <div className="size-12 rounded-md bg-slate-200 flex items-center justify-center">
+                            <Ticket />
+                        </div>
+                        <div>
+                            <p className="font-bold">Ticket List</p>
+                            <p className="text-xs text-slate-500">List of all assigned tickets and their statuses that they are involved</p>
+                        </div>
                     </div>
                 </div>
-                <div className="flex w-full justify-between items-center gap-8 lg:w-fit">
-                    <div className="flex w-fit items-center justify-center text-sm font-medium">
-                    Page {table.getState().pagination.pageIndex + 1} of{" "}
-                    {table.getPageCount()}
+                <ScrollArea className=" flex-1">
+                    <div className="max-h-0">
+                       {
+                            assignedTickets?.length === 0 ? null :
+                            assignedTickets?.map((ticket, i) => {
+                                const Icon = ticketPriority[ticket.priority.name]?.icon;
+                                const StatusIcon = ticketStatus[ticket.latestTimelineStatus?.name]?.icon 
+                                const ticketPriorityStyling = ticketPriority[ticket.priority.name]; 
+                                const ticketStatusInfo = ticketStatus[ticket.latestTimelineStatus?.name];
+                                
+                                return ( <div className="p-4 border-b flex flex-row justify-between" key={i}>
+                                    <div className="flex flex-row gap-4 items-center">
+                                        <div className={`size-12 rounded-md flex items-center justify-center ${ticketPriorityStyling.color} ${ticketPriorityStyling.border} border ${ticketPriorityStyling.textColor}`}>
+                                           <Icon className="size-6"/>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-slate-500"># {ticket.ticketId}</p>
+                                            <p className="text-lg font-bold">{ticket.activitySpecification.name} <span className="text-xs text-slate-500 font-thin">- {ticket.activity.name}</span></p>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-row gap-10 items-center ">
+                                        <div className="text-right h-full flex flex-col justify-center gap-1">
+                                                <p className="text-xs text-slate-500">Ticket Created</p>
+                                                <p className="font-medium">{ticket.created_at ? format(new Date(ticket.created_at), "MMMM dd yyyy") : "N/A"}</p>
+                                        </div>
+                                        <div className="text-right h-full flex flex-col justify-center gap-1">
+                                                <p className="text-xs text-slate-500">Last Updated</p>
+                                                <p className="font-medium">{ticket.updated_at ? format(new Date(ticket.updated_at), "MMMM dd yyyy") : "N/A"}</p>
+                                        </div>
+                                        <div className="text-right h-full flex flex-col justify-center">
+                                            <Badge variant="outline" size="lg" className={ticketStatusInfo ? `${ticketStatusInfo.color} ${ticketStatusInfo.textColor}` : "text-slate-800"}>
+                                                {StatusIcon && <StatusIcon className="size-4 mr-2" />}
+                                                {ticket.latestTimelineStatus?.name}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                </div>)
+                            })
+                           
+                       }
                     </div>
-
-                    <div className="ml-auto flex items-center gap-2 lg:ml-0">
-                    <Button
-                        variant="outline"
-                        className="hidden h-8 w-8 p-0 lg:flex"
-                        onClick={() => table.setPageIndex(0)}
-                        disabled={!table.getCanPreviousPage()}
-                    >
-                        <span className="sr-only">Go to first page</span>
-                        <ChevronsLeft />
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="size-8"
-                        size="icon"
-                        onClick={() => table.previousPage()}
-                        disabled={!table.getCanPreviousPage()}
-                    >
-                        <span className="sr-only">Go to previous page</span>
-                        <ChevronLeft />
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="size-8"
-                        size="icon"
-                        onClick={() => table.nextPage()}
-                        disabled={!table.getCanNextPage()}
-                    >
-                        <span className="sr-only">Go to next page</span>
-                        <ChevronRight />
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="hidden size-8 lg:flex"
-                        size="icon"
-                        onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                        disabled={!table.getCanNextPage()}
-                    >
-                        <span className="sr-only">Go to last page</span>
-                        <ChevronsRight />
-                    </Button>
-                    </div>
-                </div>
+                </ScrollArea>
             </div>
         </div>
     )
@@ -248,12 +171,19 @@ const ticketPriority = {
 
 
 const ticketStatus = {
+        "Assigned" : {
+            icon: FileIcon,
+            text: "Assigned",
+            color: "bg-purple-500/20",
+            textColor: "text-purple-800",
+            border: "border-purple-500",
+        },
         "Responded" : {
             icon: Wrench,
             text: "Ticket Responded",
             siteHeader : "Responded",
             userHeader : "Responded Tickets",
-            color: "bg-green-500/50",
+            color: "bg-green-500/20",
             textColor: "text-green-800",
             border: "border-green-500",
         },
@@ -262,7 +192,7 @@ const ticketStatus = {
             text: "Ticket Resolved",
             siteHeader : "Resolved",
             userHeader : "Resolved Tickets",
-            color: "bg-yellow-500/50",
+            color: "bg-yellow-500/20",
             textColor: "text-yellow-800 ",
             border: "border-yellow-500",
         },
@@ -271,9 +201,35 @@ const ticketStatus = {
             text: "Ticket Closed",
             siteHeader : "Closed",
             userHeader : "Closed Tickets",
-            color: "bg-slate-500/50",
+            color: "bg-slate-500/20",
             textColor: "text-slate-800",
             border: "border-slate-500",
         }
 }
 
+{/* <div key={i} className="p-4 border-b flex flex-row justify-between">
+                                    <div className="flex flex-row gap-4 items-center">
+                                        <div className="bg-slate-500/20 size-12 rounded-md flex items-center justify-center">
+                                            <Ticket className="size-6"/>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-slate-500">#{assignedTickets.ticketId}</p>
+                                            <p className="text-lg font-medium">Sample Ticket <span className="text-xs text-slate-500 font-thin">- Sample Activity</span></p>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-row gap-10 items-center ">
+                                        <div className="text-right h-full flex flex-col justify-center gap-1">
+                                             <p className="text-xs text-slate-500">Ticket Created</p>
+                                             <p className="font-medium">In Progress</p>
+                                        </div>
+                                        <div className="text-right h-full flex flex-col justify-center gap-1">
+                                             <p className="text-xs text-slate-500">Last Updated</p>
+                                             <p className="font-medium">In Progress</p>
+                                        </div>
+                                        <div className="text-right h-full flex flex-col justify-center">
+                                            <Badge variant="outline" size="lg" className={`bg-green-500/30 border-green-500 text-green-800`}>
+                                                <CircleEqual data-icon="inline-start"/>
+                                                Medium
+                                            </Badge>
+                                        </div>
+                                    </div> */}
