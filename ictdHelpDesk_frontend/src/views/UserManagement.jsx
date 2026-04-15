@@ -163,6 +163,7 @@ export default function UserManagement() {
             .then(({data}) => {
                 const isLastpage = Array.isArray(data.meta.last_page) ? data.meta.last_page[0] : data.meta.last_page;
                 setAllUsers(data.data);
+                console.log(data);
                 setLoading(false);
                 setPageCount(isLastpage);
             })
@@ -172,7 +173,7 @@ export default function UserManagement() {
             }).finally(() => {
                 setLoading(false);
             });
-    }, [params])
+    }, [params, pagination])
 
     useEffect(() => {fetchUsers()}, [fetchUsers])
 
