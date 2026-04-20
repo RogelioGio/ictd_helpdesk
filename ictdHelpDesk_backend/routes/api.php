@@ -20,6 +20,7 @@ use App\Http\Controllers\ReportsController;
 use App\Models\CancelReason;
 use App\Models\Ticket;
 use Illuminate\Support\Facades\Broadcast;
+use Laravel\Mcp\Enums\Role;
 
 Route::post('/login', [AuthController::class, 'login']);
 // Route::get('/user', function (Request $request) {
@@ -124,8 +125,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/cancellation-report', [ReportsController::class, 'cancellationreportdata']);
     Route::get('/service-satisfaction', [ReportsController::class, 'servicesatisfactiondata']);
 
-    Route::get('gen/usermanagement', [ReportsController::class, 'generate_userMastlist']);
-    Route::get('gen/ticketmanagement', [ReportsController::class, 'generate_ticketMastlist']);
-    Route::get('gen/incident', [ReportsController::class, 'generate_incident']);
-    Route::get('gen/cancellationTicket', [ReportsController::class, 'generate_cancelation']);
-    Route::get('gen/ticketVolume', [ReportsController::class, 'generate_ticketVolume']);
+    Route::post('gen/user', [ReportsController::class, 'generate_userMastlist']);
+    Route::post('gen/ticket', [ReportsController::class, 'generate_ticketMastlist']);
+    Route::post('gen/incident', [ReportsController::class, 'generate_incident']);
+    Route::post('gen/cancellation', [ReportsController::class, 'generate_cancelation']);
+    Route::post('gen/volume', [ReportsController::class, 'generate_volume']);
+    Route::post('gen/service', [ReportsController::class, 'generate_service']);
+    Route::post('gen/performance', [ReportsController::class, 'generate_performance']);
+    Route::post('gen/audit', [ReportsController::class, 'generate_audit']);
+
+    Route::get('gen/test', [ReportsController::class, 'testpaperToPrint']);
+
+

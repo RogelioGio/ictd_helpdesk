@@ -94,22 +94,6 @@ export default function TicketManagement() {
     
     const columns = useMemo(() => [
     {
-        id:"select",
-        header : ({ table }) => (
-            <div className="flex items-center justify-center">
-                <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} />
-            </div>
-        ),
-        cell: ({ row }) => (
-            <div className="flex items-center justify-center">
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    onCheckedChange={(value) => row.toggleSelected(!!value)}
-                />
-            </div>
-        )
-    },
-    {
         accessorKey: "activitySpecification",
         header: "Activity Specification",
         cell: ({cell}) => {
@@ -414,7 +398,7 @@ export default function TicketManagement() {
                     </div>
                 </div>
                 <div className="h-full relative flex flex-col gap-4 overflow-auto px-4 lg:px-6 justify-between">
-                    <DataTables columns={columns} />
+                    <DataTables columns={columns} act={activityOptions.activityOption} actspec={activityOptions.activitySpecificationOption} />
                 </div>
                 </div>
             </div>

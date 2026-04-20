@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, Trash, User, UserCog, Users, Wrench } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopyIcon, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, Trash, User, UserCog, Users, Wrench } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
@@ -16,8 +16,9 @@ import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 import { Skeleton } from "../ui/skeleton";
 import { useNavigate } from "react-router-dom";
 import { useTicketStore } from "@/stores/useTicketStore";
+import TicketMasterListReportDialog from "./TicketMasterListReportDialog";
 
-const DataTables = ({columns}) => {
+const DataTables = ({columns,act, actspec}) => {
     const {loading, tickets, pagination, setPagination, pageCount} = useTicketStore();
     const table = useReactTable({
         data: tickets,
@@ -33,7 +34,8 @@ const DataTables = ({columns}) => {
     })
     const nav = useNavigate();
     
-    
+    const [openReport, setOpenReport] = useState();
+
     return (    
         <>
         <div className="overflow-hidden rounded-lg border">
@@ -43,7 +45,7 @@ const DataTables = ({columns}) => {
                         table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id}>
+                                    <TableHead key={header.id} className="px-4">
                                         {
                                             header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())
                                         }
@@ -77,7 +79,7 @@ const DataTables = ({columns}) => {
                             <TableRow key={row.id} onClick={() => nav(`/ticket/${row.original.ticketId}/details`)} className="cursor-pointer">
                                 {
                                     row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id}>
+                                        <TableCell key={cell.id} className="px-4">
                                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                         </TableCell>
                                     ))
@@ -94,8 +96,14 @@ const DataTables = ({columns}) => {
             </Table>
         </div>
         <div className="flex items-center justify-between px-4">
-            <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
+            {/* <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
                 {table.getFilteredSelectedRowModel().rows.length} of {table.getFilteredRowModel().rows.length} Ticket selected.
+            </div> */}
+            <div>
+                <Button variant="outline" size="lg" className="flex items-center gap-2" onClick={() => setOpenReport(true)}>
+                    <ClipboardCopyIcon />
+                    Export User List
+                </Button>
             </div>
             <div className="flex w-full items-center gap-8 lg:w-fit">
                 <div className="hidden items-center gap-2 lg:flex">
@@ -169,6 +177,7 @@ const DataTables = ({columns}) => {
                     </div>
             </div>
         </div>
+        <TicketMasterListReportDialog open={openReport} onOpenChange={setOpenReport} act={act} actspec={actspec} />
         </>
     )
 }

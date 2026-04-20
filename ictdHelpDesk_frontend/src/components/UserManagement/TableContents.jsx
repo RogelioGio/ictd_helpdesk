@@ -4,13 +4,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis, EllipsisVertical, Key, Pencil, Plus, Shield, Trash, User, UserCog, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clipboard, ClipboardCopyIcon, Ellipsis, EllipsisVertical, Key, Pencil, Plus, Shield, Trash, User, UserCog, Users } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "../ui/skeleton";
+import { useState } from "react";
+import UserMasterlistReportDialog from "./UserMasterlistReportDialog";
 
 
-const DataTables = ({ data, columns, columnVisibility, isLoading = true, pagination, setPagination, pageCount}) => {
+const DataTables = ({ data, columns, columnVisibility, isLoading = true, pagination, setPagination, pageCount, dept }) => {
     const table = useReactTable({
         data,
         columns,
@@ -26,6 +28,7 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true, paginat
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
     })
+    const [openReport, setOpenReport] = useState(false);
 
     return (
         <>
@@ -37,7 +40,7 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true, paginat
                                 <TableRow key={headerGroup.id}>
                                     {
                                         headerGroup.headers.map((header) => (
-                                            <TableHead key={header.id}>
+                                            <TableHead key={header.id} className="px-4">
                                                 {
                                                     header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())
                                                 }
@@ -80,7 +83,7 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true, paginat
                                 <TableRow key={row.id}>
                                     {
                                         row.getVisibleCells().map((cell) => (
-                                            <TableCell key={cell.id}>
+                                            <TableCell key={cell.id} className="px-4 py-2">
                                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                             </TableCell>
                                         ))
@@ -96,9 +99,12 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true, paginat
                     </TableBody>
                 </Table>
             </div>
-            <div className="flex items-center justify-between px-4">
-                <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-                    {table.getFilteredSelectedRowModel().rows.length} of {table.getFilteredRowModel().rows.length} users selected.
+            <div className="flex items-center justify-between">
+                <div>
+                    <Button variant="outline" size="lg" className="flex items-center gap-2" onClick={() => setOpenReport(true)}>
+                        <ClipboardCopyIcon />
+                        Export User List
+                    </Button>
                 </div>
                 <div className="flex w-full items-center gap-8 lg:w-fit">
                     <div className="hidden items-center gap-2 lg:flex">
@@ -172,6 +178,7 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true, paginat
                     </div>
                 </div>
             </div>
+            <UserMasterlistReportDialog open={openReport} onOpenChange={setOpenReport} dept={dept} />
         </>
     )
 }

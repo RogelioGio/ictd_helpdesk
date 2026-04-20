@@ -12,4 +12,9 @@ class CancelReason extends Model
     {
         return $this->hasMany(Cancellation::class, 'cancel_reason_id');
     }
+
+    public function ticket()
+    {
+        return $this->hasManyThrough(Ticket::class, Cancellation::class, 'cancel_reason_id', 'id', 'id', 'ticket_id');
+    }
 }

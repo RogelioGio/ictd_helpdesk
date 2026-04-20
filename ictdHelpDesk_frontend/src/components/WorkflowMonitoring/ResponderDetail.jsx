@@ -1,7 +1,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { SidebarTrigger } from "../ui/sidebar"
-import { Circle, CircleChevronDownIcon, CircleDot, CircleEqual, ClipboardCheck, Contact, FileIcon, Flame, Loader, MonitorCog, OctagonAlert, Shield, ShieldUser, Ticket, UserCog, Wrench } from "lucide-react";
+import { Circle, CircleChevronDownIcon, CircleDot, CircleEqual, ClipboardCheck, Contact, FileIcon, Flame, Loader, MonitorCog, OctagonAlert, OctagonX, Shield, ShieldUser, Ticket, UserCog, Wrench } from "lucide-react";
 import DataTable from "./DataTable";
 import { useEffect, useState } from "react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
@@ -12,9 +12,12 @@ const ResponderDetail = ({responder, isLoading}) => {
     const [chartData, setChartData] = useState([])
 
     useEffect(() => {
-        console.log(responder?.assignedTIcket_statistics)
-
-        const stats = responder?.assignedTIcket_statistics?.reduce((acc, stat) => {
+        console.log(responder?.assignedTicket_statistics)
+        if (!responder?.assignedTicket_statistics) {
+            setChartData([{dataset: "tickets", assigned: 0, responded: 0, resolved: 0, closed: 0, cancelled: 0}])
+            return;
+        }
+        const stats = responder?.assignedTicket_statistics?.reduce((acc, stat) => {
             acc[stat.label.toLowerCase()] = stat.count;
             return acc;
         }, {dataset: "tickets"});
@@ -99,10 +102,9 @@ const ResponderDetail = ({responder, isLoading}) => {
                                             />
                                             {
                                                 Object.keys(chartConfig).map((key, index) => {
-                                                    const keys = Object.keys(chartData);
+                                                    const keys = responder?.assignedTicket_statistics
                                                     const isFirst = index === 0;
                                                     const isLast = index === keys.length - 1;
-
                                                     let barRadius = [0, 0, 0, 0];
 
                                                     if (isFirst) barRadius = [5, 0, 0, 5]; 
@@ -137,11 +139,31 @@ const ResponderDetail = ({responder, isLoading}) => {
                                 </div>
                                 {
                                     responder?.assigned_tickets.length === 0 ?
-                                    <div className="flex flex-col items-center gap-4 py-10">
-                                        <OctagonAlert size={40} className="text-slate-500"/>
-                                        <p className="text-slate-500 text-sm">No tickets assigned to this officer yet.</p>
+                                    <div className="flex flex-col flex-1 h-full justify-between">
+                                        <div className="overflow-hidden rounded-lg border flex flex-col h-full">
+                                            <div className="p-4 bg-accent/10 border-b">
+                                                <div className="flex flex-row gap-2 items-center">
+                                                    <div className="size-12 rounded-md bg-slate-200 flex items-center justify-center">
+                                                        <Ticket />
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-bold">Ticket List</p>
+                                                        <p className="text-xs text-slate-500">List of all assigned tickets and their statuses that they are involved</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <div className="flex flex-col items-center gap-2 justify-center flex-1">
+                                            <div className="bg-slate-500/20 size-20 rounded-md flex justify-center items-center">
+                                                <OctagonX className="size-10"/>
+                                            </div>
+                                            <div className="flex flex-col items-center ">
+                                                <p className="font-bold text-lg">No Assigned Tickets</p>
+                                                <p className="text-sm text-slate-500">This officer has not been assigned to any tickets yet.</p>
+                                            </div>
+                                        </div>
+                                        </div>
                                     </div>
-                                    :
+                                                                :
                                     <DataTable assignedTickets={responder?.assigned_tickets} isloading={isLoading} />
                                 }
                             </div>

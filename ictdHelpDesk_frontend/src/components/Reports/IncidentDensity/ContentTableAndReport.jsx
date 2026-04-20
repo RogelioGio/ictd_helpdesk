@@ -2,102 +2,13 @@ import { Badge } from "@/components/ui/badge";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useReportStore } from "@/stores/useReportStore";
 import { Flame, LayoutList, Ticket, Wrench } from "lucide-react";
 import { use, useEffect, useState } from "react";
 import { Bar, BarChart, Pie, PieChart, XAxis, YAxis } from "recharts";
 
-
-const tableData = {
-  activity1: {
-    incidentDensity: 20,
-    specification: [
-      { title: "Authentication Errors", description: "Failed login attempts", value: 12 },
-      { title: "Timeout Issues", description: "Session expiration problems", value: 8 },
-      { title: "API Failures", description: "Backend endpoint errors", value: 15 },
-      { title: "UI Glitches", description: "Visual inconsistencies", value: 5 },
-      { title: "Data Sync Errors", description: "Client-server mismatch", value: 10 },
-      { title: "Token Expiry", description: "JWT/session expiration issues", value: 7 },
-      { title: "Rate Limiting", description: "Too many requests blocking users", value: 9 },
-      { title: "Form Validation Errors", description: "Incorrect input handling", value: 6 },
-      { title: "Broken Links", description: "Navigation links not working", value: 4 },
-      { title: "Session Hijacking Alerts", description: "Security-triggered session kills", value: 3 },
-    ],
-  },
-
-  activity2: {
-    incidentDensity: 35,
-    specification: [
-      { title: "Database Deadlocks", description: "Concurrent transaction conflicts", value: 18 },
-      { title: "Slow Queries", description: "Delayed DB responses", value: 22 },
-      { title: "Cache Misses", description: "Frequent cache invalidation", value: 14 },
-      { title: "Connection Drops", description: "Lost DB connections", value: 11 },
-      { title: "Schema Mismatch", description: "Inconsistent DB structure", value: 9 },
-      { title: "Indexing Issues", description: "Missing or inefficient indexes", value: 13 },
-      { title: "Data Corruption", description: "Invalid or broken records", value: 6 },
-      { title: "Replication Lag", description: "Delayed DB replication", value: 10 },
-      { title: "Storage Overflow", description: "Database nearing capacity", value: 8 },
-      { title: "Permission Errors", description: "Unauthorized DB access attempts", value: 5 },
-    ],
-  },
-
-  activity3: {
-    incidentDensity: 15,
-    specification: [
-      { title: "Deployment Failures", description: "CI/CD pipeline issues", value: 6 },
-      { title: "Version Conflicts", description: "Dependency incompatibility", value: 7 },
-      { title: "Rollback Events", description: "Reverted deployments", value: 4 },
-      { title: "Config Errors", description: "Environment misconfiguration", value: 5 },
-      { title: "Permission Issues", description: "Access control problems", value: 3 },
-      { title: "Build Failures", description: "Compilation errors", value: 6 },
-      { title: "Artifact Missing", description: "Missing deployment files", value: 2 },
-      { title: "Pipeline Timeout", description: "CI jobs exceeding time limits", value: 4 },
-      { title: "Script Errors", description: "Broken automation scripts", value: 5 },
-      { title: "Hotfix Conflicts", description: "Conflicts during urgent patches", value: 3 },
-    ],
-  },
-
-  activity4: {
-    incidentDensity: 50,
-    specification: [
-      { title: "Network Latency", description: "High communication delay", value: 25 },
-      { title: "Packet Loss", description: "Dropped network packets", value: 20 },
-      { title: "DNS Failures", description: "Hostname resolution issues", value: 12 },
-      { title: "Firewall Blocks", description: "Traffic being blocked", value: 18 },
-      { title: "Bandwidth Saturation", description: "Network congestion", value: 30 },
-      { title: "VPN Disconnects", description: "Unstable remote connections", value: 16 },
-      { title: "Routing Errors", description: "Incorrect packet routing", value: 14 },
-      { title: "IP Conflicts", description: "Duplicate IP addresses", value: 9 },
-      { title: "Port Blocking", description: "Closed or restricted ports", value: 11 },
-      { title: "SSL Handshake Failures", description: "Secure connection issues", value: 13 },
-    ],
-  },
-};
-
-// const ChartConfig = tableData.activity1.specification.reduce((acc, item, index) => {
-//     acc[item.title] = {
-//         label: item.title,
-//         color: `var(--chart-${index + 1})`,
-//     };
-//     return acc;
-// }, {});
-const chartConfig = {
-  desktop: {
-    label: "Desktop",
-    color: "var(--primary)",
-  },
-  mobile: {
-    label: "Mobile",
-    color: "var(--accent)",
-  },
-}
-
-const samplechartdata = [
-    [
-        { month: "January", desktop: 186, mobile: 80, mac: 50, linux: 30, windows: 120 },
-    ]
-]
-
 const ContentTableAndReport = ({data}) => {
+    const {setParams} = useReportStore();
     const {activitySpecifications, activities, activitySpecificationsPerActivity} = data;
     const [activitySpecificationList, setActivitySpecificationList] = useState([]);
     const [chartConfig, setChartConfig] = useState({});
@@ -184,13 +95,15 @@ const ContentTableAndReport = ({data}) => {
 
     const filterActivitySpecification = (activity) => {
         if(activity === "all") {
+            setParams({activity_id: null})
             setActivitySpecificationList(activitySpecifications);
             setChartConfig(defaultChartConfig());
             setChartData(defaultChartData());
             setSelectedActivity({});
             return;
         }
-        
+        //for exporting report with activity filter
+        setParams({activity_id: activities.find(item => item.label === activity).id})
         const selected = activities.find(item => item.label === activity);
         setSelectedActivity(selected);
 

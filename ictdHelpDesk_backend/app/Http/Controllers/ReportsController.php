@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Requests;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ActivitySpecificationResource;
+use App\Http\Resources\AuditResource;
 use App\Http\Resources\CancellationReport;
 use App\Http\Resources\IncidentDensityResource;
 use App\Http\Resources\ServiceSatisfactionResource;
 use App\Http\Resources\TicketResource;
 use App\Http\Resources\TicketSummaryResource;
 use App\Http\Resources\UserResource;
+use App\Models\AccountRoles;
 use App\Models\Activity;
 use App\Models\ActivitySpecifications;
 use App\Models\Cancellation;
@@ -29,6 +32,9 @@ use App\Models\User;
 use Carbon\Carbon;
 use App\Services\ReportService;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Mcp\Server\Annotations\Priority;
+
+use function Laravel\Prompts\number;
 
 class ReportsController extends Controller
 {
@@ -335,180 +341,6 @@ public function ticketsummarydata(){
         ]);
     }
 
-    public function generate_userMastlist() {
-        // $user = Auth::user();
-        $users = User::with('office_department_division', 'account_role')->get();
-        $userList = UserResource::collection($users)->resolve();
-        $pagedData = collect($userList)->chunk(20)->map(function($chunk){
-            return $chunk->values();
-        });
-
-        $user = User::find(1); // Replace with actual user retrieval logic (e.g., Auth::user())
-
-        $reportData = [
-            'title' => "User Management Report",
-            'reportId' => "RPT-0001",
-            'dataTitle' => "User Master List",
-            'headers' => ["Employee ID", "Fullname", "Department/Designation" ,"Account Role"],
-            'sections' =>   $pagedData,
-            // 'sections' => [],
-            'reportPeriod' => "reportPeriod",
-            'genBy' => $user->firstName . ' ' . $user->lastName,
-        ];
-
-            return Pdf::loadView('reports.template', [
-                'report' => "masterList",
-                'reportTitle'  => $reportData['title'],
-                'reportId'     => $reportData['reportId'] ?? null,
-                'dataTitle'    => $reportData['dataTitle'] ?? null,
-                'reportPeriod' => "All Time",
-                'sections' => $reportData['sections'],
-                'genBy' => $reportData['genBy'],
-                'headers'      => $reportData['headers'],
-            ])
-            ->setPaper('a4', 'portrait')
-            ->setOption(['isPhpEnabled' => true])
-            ->stream();
-    }
-
-    public function generate_ticketMastlist() {
-        $user = User::find(1);
-
-        $tickets = Ticket::with('requester', 'responder', 'status', 'priority', 'activity', 'activitySpecification')->get();
-        $ticketList = TicketResource::collection($tickets)->resolve();
-        $pagedData = collect($ticketList)->chunk(18)->map(function($chunk){
-            return $chunk->values();
-        });
-
-        $reportData = [
-            'title' => "Ticket Management Report",
-            'reportId' => "RPT-0002",
-            'dataTitle' => "Ticket Master List",
-            'headers' => ["Activity Specification", "Asset Number", "Requester", "Status"],
-            'sections' =>   $pagedData,
-            'reportPeriod' => "reportPeriod",
-            'genBy' => $user->firstName . ' ' . $user->lastName,
-        ];
-
-        return Pdf::loadView('reports.template', [
-                'report' => "ticketMasterList",
-                'reportTitle'  => $reportData['title'],
-                'reportId'     => $reportData['reportId'] ?? null,
-                'dataTitle'    => $reportData['dataTitle'] ?? null,
-                'reportPeriod' => "All Time",
-                'sections' => $reportData['sections'],
-                'genBy' => $reportData['genBy'],
-                'headers'      => $reportData['headers'],
-            ])
-            ->setPaper('a4', 'portrait')
-            ->setOption(['isPhpEnabled' => true])
-            ->stream();
-    }
-
-    public function generate_incident() {
-        $user = User::find(1);
-
-        $activities = Activity::withCount('tickets')->get();
-        $activitySpecificationsPerActivity = Activity::with('activitySpecifications')->get();
-        $activitySpecifications = ActivitySpecifications::with('activity')->withCount('tickets')->get();
-
-        $pagedData = collect($activitySpecifications)->chunk(20)->map(function($chunk){
-            return $chunk->values();
-        });
-
-        $pageData1 = collect($activities)->chunk(2)->map(function($chunk){
-            return $chunk->values();
-        });
-        $pagedData2 = collect($activitySpecifications)->chunk(20)->map(function($chunk){
-            return $chunk->values();
-        });
-
-        $reportData = [
-            'title' => "Ticket Summary Report",
-            'reportId' => "RPT-0003",
-            'dataTitle1' => "Ticket Activity Breakdown",
-            'dataTitle2' => "Activity Specification Breakdown",
-            'headers' => ["Activity Specification", "Ticket Count"],
-            'reportPeriod' => "reportPeriod",
-            'genBy' => $user->firstName . ' ' . $user->lastName,
-        ];
-
-
-
-        return Pdf::loadView('reports.template', [
-                'report' => "incident",
-                'reportTitle'  => $reportData['title'],
-                'reportId'     => $reportData['reportId'] ?? null,
-                'dataTitle1'    => $reportData['dataTitle1'] ?? null,
-                'dataTitle2'    => $reportData['dataTitle2'] ?? null,
-                'reportPeriod' => "All Time",
-                'row1' => $pageData1,
-                'sections' => $pagedData2,
-                'genBy' => $reportData['genBy'],
-                'headers'      => $reportData['headers'],
-            ])
-            ->setPaper('a4', 'portrait')
-            ->setOption(['isPhpEnabled' => true])
-            ->stream();
-    }
-
-    public function generate_cancelation(){
-        $user = User::find(1);
-
-        $totalTickets = Ticket::count();
-        $totalCancelled = Cancellation::count();
-        $cancellationPercent = $totalTickets > 0 ? round(($totalCancelled / $totalTickets) * 100, 2) : 0;
-
-        $cancelledTicketsbyActivitySpecification = ActivitySpecifications::withCount(['tickets as cancelled_count' => function($q) {
-            $q->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
-        }])->get();
-
-        $pageData = [];
-        $pageData = collect($cancelledTicketsbyActivitySpecification)->chunk(20)->map(function($chunk){
-            return $chunk->values();
-        });
-
-        $reportData = [
-            'title' => "Cancellation Report",
-            'reportId' => "RPT-005",
-            'dataTitle1' => "Cancellation Report Summary",
-            'dataTitle2' => "Cancellation Frequency by Activity Specification",
-            'headers' => ["Activity Specification", "Ticket Count"],
-            'sections' =>   $pageData,
-            'reportPeriod' => "reportPeriod",
-            'genBy' => $user->firstName . ' ' . $user->lastName,
-        ];
-
-        $reportSummary = [
-            [
-                "label" => "Cancellation Rate",
-                "description" => "Percentage of tickets that were cancelled out of the total tickets.",
-                "value" => $cancellationPercent . '%'
-            ],
-            [
-                "label" => "Total Cancelled",
-                "description" => "Total number of cancelled tickets.",
-                "value" => $totalCancelled
-            ]
-        ];
-
-        return Pdf::loadView('reports.template', [
-                'report' => "cancelation",
-                'reportTitle'  => $reportData['title'],
-                'reportId'     => $reportData['reportId'] ?? null,
-                'dataTitle1'    => $reportData['dataTitle1'] ?? null,
-                'dataTitle2'    => $reportData['dataTitle2'] ?? null,
-                'row1' => $reportSummary,
-                'row2' => $reportData['sections'],
-                'reportPeriod' => "All Time",
-                'sections' => $reportData['sections'],
-                'genBy' => $reportData['genBy'],
-                'headers'      => $reportData['headers'],
-            ])
-            ->setPaper('a4', 'portrait')
-            ->setOption(['isPhpEnabled' => true])
-            ->stream();
-    }
 
     public function generate_ticketVolume(){
         $statuses = ['Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled'];
@@ -568,6 +400,577 @@ public function ticketsummarydata(){
             ->stream();
     }
 
-}
 
+    private function getInterpretation($score){
+        if ($score >= 90) return 'Excellent';
+        if ($score >= 70) return 'Very Good';
+        if ($score >= 50) return 'Good';
+        if ($score >= 30) return 'Fair';
+        return 'Needs Improvement'; // A gentler way to say "Poor"
+    }
+
+    public function generate_userMastlist(Request $request){
+        $generator = Auth::user();
+
+        $users = User::query()
+            ->with('office_department_division', 'account_role')
+            ->when($request->account_role_id, function($q) use ($request) {
+                $q->where('account_role_id', $request->account_role_id);
+            })
+            ->when($request->office_department_division_id, function($q) use ($request) {
+                $q->where('office_department_division_id', 3);
+            })
+            ->when($request->startDate && $request->endDate, function($q) use ($request) {
+            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+            })
+            ->get();
+
+        $data = UserResource::collection($users)->resolve();
+
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+        $roleName = AccountRoles::find($request->account_role_id)->name ?? 'All Roles';
+        $deptName = Office_Department_Division::find($request->office_department_division_id)->name ?? 'All Departments';
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "User Master List Report",
+            'period' => !empty($ReportScope['period']) ? $ReportScope : "All Time",
+            'reportScope' => [$roleName, $deptName],
+            'tableTitle' => 'User Master List',
+            'headers' => ['Employee ID', 'Full Name', 'Department/Designation' ,'Account Role'],
+            "reportType" => "users",
+            'data' => $data
+        ];
+
+
+        return Pdf::loadView('reports.report', $reportData)
+         ->setPaper('a4', 'portrait')
+         ->setOption(['isPhpEnabled' => true])
+         ->stream('User_Master_List_Report_' . now()->format('Ymd_His') . '.pdf');
+    }
+
+    public function generate_ticketMastlist(Request $request){
+        // TODO: add an DateFilter
+        $generator = Auth::user();
+
+        $tickets = Ticket::query()
+            ->with('requester.office_department_division', 'priority', 'status', 'activity', 'activitySpecification')
+            ->when($request->activity_id, function($q) use ($request) {
+                $q->where('activity_id', $request->activity_id);
+            })
+            ->when($request->activitySpecification_id, function($q) use ($request) {
+                $q->where('activitySpecification_id', $request->activitySpecification_id);
+            })
+            ->when($request->priority_id, function($q) use ($request) {
+                $q->where('priority_id', $request->priority_id);
+            })
+            ->when($request->status_id, function($q) use ($request) {
+                $q->where('status_id', $request->status_id);
+            })->when($request->startDate && $request->endDate, function($q) use ($request) {
+            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+            })
+            ->get();
+        $data = TicketResource::collection($tickets)->resolve();
+
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+        $activityName = Activity::find($request->activity_id)->name ?? 'All Activities';
+        $specificationName = ActivitySpecifications::find($request->activitySpecification_id)->name ?? 'All Specifications';
+        $priorityName = TicketRelevance::find($request->priority_id)->name ?? 'All Priorities';
+        $statusName = TicketStatus::find($request->status_id)->name ?? 'All Statuses';
+
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Ticket Master List Report",
+            'period' => !empty($ReportScope['startDate'] && !empty($ReportScope['endDate'])) ? $ReportScope : "All Time",
+            'reportScope' => [$activityName, $specificationName, $priorityName . " Tickets", $statusName],
+            'tableTitle' => 'Ticket Master List',
+            'headers' => ['Activity Specification', 'Requester', 'Status'],
+            "reportType" => "tickets",
+            'data' => $data
+        ];
+
+
+        return Pdf::loadView('reports.report', $reportData)
+         ->setPaper('a4', 'portrait')
+         ->setOption(['isPhpEnabled' => true])
+         ->stream();
+    }
+
+    public function generate_incident(Request $request) {
+        // TODO: add an DateFilter
+        // $generator = Auth::user();
+        $generator = User::find(1);
+
+        $incidents = ActivitySpecifications::with('activity')->withCount('tickets')
+            ->when($request->activity_id, function($q) use ($request) {
+                $q->whereHas('activity', function($q) use ($request) {
+                    $q->where('id', $request->activity_id);
+                });
+            })->when($request->startDate && $request->endDate, function($q) use ($request) {
+                $q->whereHas('tickets', function($q) use ($request) {
+                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                });
+            })
+            ->get();
+
+        $resolvedData = ActivitySpecificationResource::collection($incidents)->resolve();
+        $data = collect($resolvedData)->map(function ($item, $key) use ($incidents) {
+            $item['tickets_count'] = $incidents[$key]->tickets_count;
+            return $item;
+        })->all();
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+
+        $incidentSummary = Activity::withCount('tickets')->when($request->startDate && $request->endDate, function($q) use ($request) {
+            $q->whereHas('tickets', function($q) use ($request) {
+                $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+            });
+        })->get();
+        $summary = collect($incidentSummary)->chunk(2)->map(function($chunk){
+            return $chunk->values();
+        });
+        $scope = Activity::find($request->activity_id)->name ?? 'All Activities';
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Incident Density Report",
+            'reportSummaryTitle' => "Incident Density Summary",
+            'period' =>  (!empty($ReportScope['startDate']) && !empty($ReportScope['endDate'])) ? $ReportScope : "All Time",
+            'reportScope' => [$scope],
+            'tableTitle' => 'Activity Specification List',
+            'headers' => ['Activity Specification', 'Counts'],
+            "reportType" => "incidents",
+            'data' => $data,
+            'summary' => $summary
+        ];
+
+        return Pdf::loadView('reports.report', $reportData)
+         ->setPaper('a4', 'portrait')
+         ->setOption(['isPhpEnabled' => true])
+         ->stream();
+    }
+
+    public function generate_cancelation(Request $request){
+        // TODO: add an DateFilter
+        // $generator = User::find(1);
+        $generator = Auth::user();
+
+        $totalTickets = Ticket::when($request->startDate && $request->endDate, function($q) use ($request) {
+            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+        })->count();
+        $totalCancelled = Cancellation::when($request->startDate && $request->endDate, function($q) use ($request) {
+            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+        })->count();
+        $cancellationPercent = $totalTickets > 0 ? round(($totalCancelled / $totalTickets) * 100, 2) : 0;
+
+        $summary = [
+            [
+                "label" => "Cancellation Rate",
+                "description" => "Posibility of tickets being cancelled",
+                "value" => $cancellationPercent . '%'
+            ],
+            [
+                "label" => "Total Cancelled",
+                "description" => "Total number of cancelled tickets.",
+                "value" => $totalCancelled
+            ]
+        ];
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+
+        $headers = [];
+        $data = [];
+        $tableTitle = '';
+
+        switch($request->cancellation_report) {
+            case 'cancellation_reason':
+                $headers = ['Reason', 'Cancelled Tickets', 'Percentage'];
+                $tableTitle = 'Cancellation by Reason';
+                $reasons = CancelReason::withCount(['cancellations' => function($q) use ($request) {
+                    $q->when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                    });
+                }])->get();
+
+                $data = collect($reasons)->map(function($reason) use ($totalCancelled) {
+                    return [
+                        'label' => $reason->reason,
+                        'cancelled_tickets' => $reason->cancellations_count,
+                        'percentage' => $totalCancelled > 0 ? round(($reason->cancellations_count / $totalCancelled) * 100, 2) : 0
+                    ];
+                })->all();
+                break;
+
+            case 'cancellation_department':
+                $headers = ['Department', 'Cancelled Tickets', 'Percentage'];
+                $tableTitle = 'Cancellation by Department';
+                $department = Office_Department_Division::wherehas('tickets', function($q) use ($request) {
+                    $q->when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+                    });
+                })->withCount(['tickets as cancelled_count' => function($q) use ($request) {
+                    $q->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
+                }])->get();
+
+
+                $data = collect($department)->map(function($dept) use ($totalCancelled) {
+                    return [
+                        'label' => $dept->name,
+                        'cancelled_tickets' => $dept->cancelled_count,
+                        'percentage' => $totalCancelled > 0 ? round(($dept->cancelled_count / $totalCancelled) * 100, 2) : 0
+                    ];
+                })->all();
+                break;
+            case 'cancellation_activity_specification':
+                $headers = ['Activity Specification', 'Cancelled Tickets', 'Percentage'];
+                $tableTitle = 'Cancellation by Activity Specification';
+                $activitySpecifications = ActivitySpecifications::withCount(['tickets as cancelled_count' => function($q) use ($request) {
+                    $q->when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+                    })->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
+                }])->get();
+                $data = collect($activitySpecifications)->map(function($spec) use ($totalCancelled) {
+                    return [
+                        'label' => $spec->name,
+                        'cancelled_tickets' => $spec->cancelled_count,
+                        'percentage' => $totalCancelled > 0 ? round(($spec->cancelled_count / $totalCancelled) * 100, 2) : 0
+                    ];
+                })->all();
+                break;
+            default:
+                $headers = [];
+                $data = [];
+                $tableTitle = '';
+                break;
+        }
+
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Cancellation Report",
+            'reportSummaryTitle' => "Cancellation Summary",
+            'period' => (!empty($ReportScope['startDate']) && !empty($ReportScope['endDate'])) ? $ReportScope : "All Time",
+            'tableTitle' => $tableTitle,
+            'headers' => $headers,
+            "reportType" => "cancellations",
+            'data' => $data,
+            'summary' => $summary
+        ];
+
+        return Pdf::loadView('reports.report', $reportData)
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
+
+    }
+
+    public function generate_volume(Request $request){
+        // TODO: add an DateFilter
+        //$generator = User::find(1);
+        $generator = Auth::user();
+
+        $statuses = ['Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled'];
+        $priorities = ['Low', 'Medium', 'High', 'Critical'];
+
+        $statusCount = TicketStatus::withCount(['tickets' => function($q) use ($request) {
+            $q->when($request->startDate && $request->endDate, function($q) use ($request) {
+                $q->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+            });
+        }])->get();
+        $summary = collect($statusCount)->chunk(2)->map(function($chunk){
+            return $chunk->values();
+        });
+
+        $data = [];
+        $tickets = Office_Department_Division::wherehas('tickets', function($q) use ($request) {
+                    $q->when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+                    });
+                })->withCount(array_merge(
+                    ['tickets'],
+                    // Status
+                    collect($statuses)->mapWithKeys(function($status) {
+                        return ["tickets as " . strtolower($status) . "_count" => function($q) use ($status) {
+                            $q->whereHas('status', fn($q) => $q->where('name', $status));
+                        }];
+                    })->toArray(),
+                    // Priorities
+                    collect($priorities)->mapWithKeys(function($priority) {
+                        return ["tickets as " . strtolower($priority) . "_count" => function($q) use ($priority) {
+                            $q->whereHas('priority', fn($q) => $q->where('name', $priority));
+                        }];
+                    })->toArray()
+                ))->get();
+
+        switch($request->ticketvolume_report){
+            case 'status' :
+                $data = $tickets->map(function ($item) use ($statuses) {
+                    $breakdown = [];
+                    foreach ($statuses as $status) {
+                        $breakdown[] = [
+                            'label' => $status,
+                            'count' => $item->{strtolower($status) . '_count'} ?? 0
+                        ];
+                    }
+                    $item->breakdown = $breakdown;
+                    return $item;
+                });
+                break;
+            case 'priority' :
+                $data = $tickets->map(function ($item) use ($priorities) {
+                    $breakdown = [];
+                    foreach ($priorities as $priority) {
+                        $breakdown[] = [
+                            'label' => $priority . " Priority",
+                            'count' => $item->{strtolower($priority) . '_count'} ?? 0
+                        ];
+                    }
+                    $item->breakdown = $breakdown;
+                    return $item;
+                });
+            break;
+        }
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Ticket Volume Report",
+            'reportSummaryTitle' => "Ticket Volume Summary",
+            'period' => (!empty($ReportScope['startDate']) && !empty($ReportScope['endDate'])) ? $ReportScope : "All Time",
+            'tableTitle' => "Ticket Volume by Office/Department/Division",
+            'headers' => ["Office/Department/Division"],
+            "reportType" => "volume",
+            'data' => $data,
+            'summary' => $summary
+        ];
+
+        return Pdf::loadView('reports.report', $reportData)
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
+    }
+
+    public function generate_service(Request $request){
+        //$generator = User::find(1);
+        $generator = Auth::user();
+
+        $tableTitle = "";
+        $data = [];
+        $header = [];
+        switch($request->service_report) {
+            case 'activity' :
+                $tableTitle = "Service Satisfaction by Activity";
+                $header = ["Activity"];
+                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.activity')->get()
+                        ->groupBy(function($item){
+                            return $item->ticket->activity_id;
+                        })
+                        ->map(function ($group, $activityId) {
+                            $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                            $breakdown = $group->flatMap->feedbackResponses->groupBy(fn($response) => $response->dimension->dimension)->map(fn($responses, $dimension) => [
+                                'dimension' => $dimension,
+                                'average' => number_format($responses->avg('dimension_value'), 2)
+                            ])->values();
+                            $firstEntry = $group->first();
+                            return [
+                                'name' => $firstEntry->ticket->activity->name ?? 'Unknown',
+                                'average' => number_format($average, 2),
+                                'breakdown' => $breakdown
+                            ];
+                        })->values();
+                break;
+            case 'activity_specification' :
+                $tableTitle = "Service Satisfaction by Activity Specification";
+                $header = ["Activity Specification"];
+                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')->get()
+                        ->groupBy(function($item){
+                            return $item->ticket->activitySpecification_id;
+                        })
+                        ->map(function ($group, $activitySpecificationId) {
+                            $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                            $breakdown = $group->flatMap->feedbackResponses->groupBy(fn($response) => $response->dimension->dimension)->map(fn($responses, $dimension) => [
+                                'dimension' => $dimension,
+                                'average' => number_format($responses->avg('dimension_value'), 2)
+                            ])->values();
+                            $firstEntry = $group->first();
+                            return [
+                                'name' => $firstEntry->ticket->activitySpecification->name ?? 'Unknown',
+                                'average' => number_format($average, 2),
+                                'breakdown' => $breakdown
+                            ];
+                        })->values();
+                break;
+            case 'department' :
+                $tableTitle = "Service Satisfaction by Department";
+                $header = ["Department"];
+                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.requester.office_department_division')->get()
+                        ->groupBy(function($item){
+                            return $item->ticket->requester->office_department_division_id;
+                        })
+                        ->map(function ($group, $officeDepartmentDivisionId) {
+                            $average = $group->flatMap->feedbackResponses->avg('dimension_value');
+                            $breakdown = $group->flatMap->feedbackResponses->groupBy(fn($response) => $response->dimension->dimension)->map(fn($responses, $dimension) => [
+                                'dimension' => $dimension,
+                                'average' => number_format($responses->avg('dimension_value'), 2)
+                            ])->values();
+                            $firstEntry = $group->first();
+                            return [
+                                'name' => $firstEntry->ticket->requester->office_department_division->name ?? 'Unknown',
+                                'average' => number_format($average, 2),
+                                'breakdown' => $breakdown
+                            ];
+                        })->values();
+                break;
+        }
+        $summary = [
+                [
+                    "label" => "Total Feedback Count",
+                    "description" => "Given feedback within the time period.",
+                    "value" => Feedback::count()
+                ],
+                [
+                    "label" => "Overall Service Satisfaction Rating",
+                    "description" => "Average rating across all feedback.",
+                    "value" => number_format(Feedback::with('feedbackResponses')
+                        ->get()
+                        ->flatMap->feedbackResponses
+                        ->avg('dimension_value'), 2) . " / 5"
+                ]
+        ];
+        $breakdown = FeedbackResponse::with('dimension')
+                    ->get()
+                    ->groupBy(function($item){
+                        return $item->dimension->dimension;
+                    })->map(function ($group, $dimension) {
+                        $average = $group->avg('dimension_value');
+                        return [
+                            'label' => $dimension,
+                            'value' => number_format($average, 2),
+                        ];
+                    })->values();
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Officer Performance Report",
+            'reportSummaryTitle' => "Officer Information",
+            'breakdownTitle' => "Officer Performance Breakdown",
+            'period' => !empty($ReportScope['period']) ? $ReportScope : "All Time",
+            'tableTitle' => $tableTitle,
+            'headers' => $header,
+            "reportType" => "service",
+            'data' => $data,
+            'summary' => $summary,
+            'breakdown' => $breakdown
+        ];
+
+        return Pdf::loadView('reports.report', $reportData)
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
+    }
+
+    public function generate_performance(Request $request){
+        $generator = User::find(1);
+
+        $officer = new UserResource(User::find($request->officer_id))->resolve();
+        $summary = $officer;
+
+        $feedbacks = User::find($request->officer_id)->AssignedTickets->flatMap(function($ticket) {
+            return $ticket->feedback ? $ticket->feedback->feedbackResponses : [];
+        });
+        $feedbackRatings = $feedbacks->groupBy(function($item){
+            return $item->dimension->dimension;
+        })->map(function ($group, $dimension) {
+            $average = $group->avg('dimension_value');
+            $percentage = ($average / 5) * 100;
+            return [
+                'label' => $dimension,
+                'value' => number_format($average, 2),
+                'percentage' => number_format($percentage, 2),
+                'interpretation' => $this->getInterpretation($percentage)
+            ];
+        })->values();
+
+        $overallAvg = $feedbackRatings->avg('value');
+        $overallPercentage = ($feedbackRatings->sum('percentage') / 6);
+
+        $overAllTotal = [
+            'label' => 'Overall Performance',
+            'value' => number_format($overallAvg, 2),
+            'percentage' => number_format($overallPercentage, 2),
+            'interpretation' => $this->getInterpretation($overallPercentage)
+        ];
+        $breakdown = $feedbackRatings->push($overAllTotal);
+
+        $data = User::with(['AssignedTickets.feedback'])->find($request->officer_id)->AssignedTickets->pluck('feedback')->filter()->reduce(function ($carry, $fb) {
+            if ($fb->suggestion)   $carry['suggestions'][]   = $fb->suggestion;
+            if ($fb->commendation) $carry['commendations'][] = $fb->commendation;
+            if ($fb->complaint)    $carry['complaints'][]    = $fb->complaint;
+
+            return $carry;
+        }, [
+            'suggestions' => [],
+            'commendations' => [],
+            'complaints' => []
+        ]);
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Officer Performance Report",
+            'reportSummaryTitle' => "Officer Information",
+            'breakdownTitle' => "Officer Performance Breakdown",
+            'period' => !empty($ReportScope['period']) ? $ReportScope : "All Time",
+            'tableTitle' => "Suggestion, Commendation, and Complaints",
+            'headers' => [],
+            'breakdownHeader' => ['Dimension', 'Average Score', 'Percentage', 'Interpretation'],
+            "reportType" => "performance",
+            'data' => $data,
+            'summary' => $summary,
+            'breakdown' => $breakdown
+        ];
+
+        return Pdf::loadView('reports.report', $reportData)
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
+    }
+
+    public function generate_audit(Request $request){
+        $generator = User::find(1);
+
+        $user = User::find($request->user_id);
+        $resolvedUser = new UserResource($user)->resolve();
+        $resolvedUser['totalActivity'] = $user->audit()->count();
+        $summary = $resolvedUser;
+
+        $auditLogs = $user->audit()->with('auditable')->get();
+        $data = AuditResource::collection($auditLogs)->resolve();
+
+        $ReportScope = $request->only(['period', 'startDate', 'endDate']);
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "User Activity Audit Report",
+            'reportSummaryTitle' => "User Information",
+            'period' => !empty($ReportScope['period']) ? $ReportScope : "All Time",
+            'tableTitle' => "Activity Log",
+            'headers' => ["Timestamp", "Resource", "Action", "Context"],
+            "reportType" => "audit",
+            'data' => $data,
+            'summary' => $summary,
+        ];
+
+        return Pdf::loadView('reports.report', $reportData)
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
+
+    }
+
+}
 

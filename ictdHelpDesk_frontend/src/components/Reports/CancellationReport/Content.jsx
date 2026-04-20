@@ -2,12 +2,14 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useReportStore } from "@/stores/useReportStore";
 import { set } from "date-fns";
 import { ClipboardListIcon, Wrench } from "lucide-react";
 import { use, useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis } from "recharts";
 
 const Content = ({data}) => {
+    const {setParams} = useReportStore();
     const {cancellation_reason_data, cancellation_data_summary, cancelledTicketByDepartment, cancelledTicketByActivitySpecification} = data||{};
     const [rankListDepartment, setRankListDepartment] = useState([]);
     const [rankListActivitySpecification, setRankListActivitySpecification] = useState([]);

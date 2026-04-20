@@ -18,6 +18,7 @@ import DeleteUserAlert from "@/components/UserManagement/DeleteUserAlert";
 import axiosClient from "@/AxiosClient";
 import { set } from "date-fns";
 import { AddUsersInputProvider } from "@/contexts/AddUsersInputContext";
+import { useUserStore } from "@/stores/userUserStore";
 
 export default function UserManagement() {
     const [allUsers, setAllUsers] = useState([]); 
@@ -29,11 +30,12 @@ export default function UserManagement() {
     const [selectedUser, setSelectedUser] = useState(null);
     const [activeRoleFilter, setActiveRoleFilter] = useState("all-user");
     const [officeDepartmentDivisionOptions, setOfficeDepartmentDivisionOptions] = useState([]);
-    const [params, setParams] = useState({
-        office_department_division_id: "",
-        account_role_id: "",
-        search: ""
-    })
+    // const [params, setParams] = useState({
+    //     office_department_division_id: "",
+    //     account_role_id: "",
+    //     search: ""
+    // })
+    const {params, setParams} = useUserStore()
     const [searchTerm, setSearchTerm] = useState("");
     const [visibleColumns, setVisibleColumns] = useState({})
     const [pagination, setPagination] = useState({
@@ -63,22 +65,6 @@ export default function UserManagement() {
     }, [])  
 
     const columns = useMemo(() => [
-    {
-        id:"select",
-        header : ({ table }) => (
-            <div className="flex items-center justify-center">
-                <Checkbox checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")} onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)} />
-            </div>
-        ),
-        cell: ({ row }) => (
-            <div className="flex items-center justify-center">
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    onCheckedChange={(value) => row.toggleSelected(!!value)}
-                />
-            </div>
-        )
-    },
     {
         accessorKey: "employeeID",
         header: "Employee ID",
@@ -163,7 +149,6 @@ export default function UserManagement() {
             .then(({data}) => {
                 const isLastpage = Array.isArray(data.meta.last_page) ? data.meta.last_page[0] : data.meta.last_page;
                 setAllUsers(data.data);
-                console.log(data);
                 setLoading(false);
                 setPageCount(isLastpage);
             })
@@ -216,11 +201,15 @@ export default function UserManagement() {
     },[])
 
     useEffect(() => {
-        setParams((prev) => ({
-            ...prev,
-            search: searchTerm
-        }))
+        setParams({search: searchTerm})
     }, [searchTerm]);
+
+    // useEffect(() => {
+    //     setParams({
+    //         account_role_name: AccountRolesStyle.find(role => role.value === params.account_role_id)?.text || "",
+    //         office_department_division_name: officeDepartmentDivisionOptions.find(option => option.id === params.office_department_division_id)?.name || ""
+    //     })
+    // }, [params])
 
     
     return (
@@ -235,7 +224,7 @@ export default function UserManagement() {
                                     <label htmlFor="Account-roles-selector" className="font-medium text-xs text-slate-500">
                                         Account Roles
                                     </label>
-                                    <Select defaultValue="all" onValueChange={(value) => setParams({...params, account_role_id: value})} >
+                                    <Select defaultValue="all" onValueChange={(value) => setParams({account_role_id: value})}>
                                         <SelectTrigger className="flex"
                                             size="lg"
                                             id="Account-roles-selector"
@@ -258,7 +247,7 @@ export default function UserManagement() {
                                     <label htmlFor="view-selector" className="font-medium text-xs text-slate-500">
                                         Office/Department/Division
                                     </label>
-                                    <Select defaultValue="all" onValueChange={(value) => setParams({...params, office_department_division_id: value})}>
+                                    <Select defaultValue="all" onValueChange={(value) => setParams({office_department_division_id: value })}>
                                         <SelectTrigger className="flex"
                                             size="lg"
                                             id="view-selector"
@@ -323,7 +312,7 @@ export default function UserManagement() {
                             </div>
                         </div>
                         <div className="px-6 h-full flex flex-col justify-between">
-                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} isLoading={loading} pagination={pagination} setPagination={setPagination} pageCount={pageCount}/>
+                            <DataTables data={allUsers} columns={columns} columnVisibility={visibleColumns} isLoading={loading} pagination={pagination} setPagination={setPagination} pageCount={pageCount} dept={officeDepartmentDivisionOptions} />
                         </div>
                     </div>
                 </div>

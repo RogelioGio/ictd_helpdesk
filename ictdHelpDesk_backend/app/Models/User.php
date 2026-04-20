@@ -89,4 +89,8 @@ public function notifications()
 {
     return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
 }
+
+public function audit(){
+    return $this->hasMany(Audit::class, 'user_id');
+}
 }
