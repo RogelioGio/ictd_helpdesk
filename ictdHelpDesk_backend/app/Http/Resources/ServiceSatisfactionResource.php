@@ -20,6 +20,12 @@ class ServiceSatisfactionResource extends JsonResource
                 "CurrentMonthServiceSatifaction" => $this->CurrentMonthServiceSatifaction,
                 "TotalFeedbackCount" => $this->TotalFeedbackCount,
             ],
+            "FeedbackSatisfactionBreakDown" => $this->FeedbackSatisfactionBreakDown->map(function($item){
+                return [
+                    "label" => $item['dimension'],
+                    "rating" => round($item['average'], 2),
+                ];
+            }),
             "ActivitySatisfactionBreakDown" => $this->ActivitySatisfactionBreakDown->map(function($item){
                 return [
                     "label" => $item['activityName'],

@@ -67,6 +67,22 @@ const ViewHeader = ({id, ticket, updateCriticality, isLoading, getTicket, openRe
         })
     }
 
+    const handleExportTicket = () => {
+        const req = axiosClient.get(`api/gen/ticket/single-ticket/${ticket.id}`,{responseType: "blob"})
+
+        toast.promise(req, {
+            loading: "Generating ...",
+            success: (res) => {
+                const file = new Blob([res.data], { type: 'application/pdf' });
+                const fileURL = URL.createObjectURL(file);
+
+                window.open(fileURL, '_blank');
+                return "Ticket Export Succesfully.";
+            },
+            error: "Export Ticket Failed."
+        })
+    }
+
    
 
     const statusStyling = {
@@ -212,7 +228,7 @@ const ViewHeader = ({id, ticket, updateCriticality, isLoading, getTicket, openRe
                                         : null
                                     }
                                     <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
-                                    <TicketDropdownActions accountrole={accountRole}/> 
+                                    <TicketDropdownActions accountrole={accountRole} onExport={handleExportTicket}/> 
                                 </div>
                             </div>
                             <div className="flex-row gap-2 items-center hidden xl:flex">
@@ -256,7 +272,7 @@ const ViewHeader = ({id, ticket, updateCriticality, isLoading, getTicket, openRe
                                                 </div>
                                             }
                                             <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
-                                            <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
+                                            <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)} onExport={()=>handleExportTicket()}/> 
                                         </>
                                     :accountRole === "Manager" ?
                                     <>
@@ -330,7 +346,7 @@ const ViewHeader = ({id, ticket, updateCriticality, isLoading, getTicket, openRe
                                             </div> : null
                                         }
                                         <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
-                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
+                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)} onExport={()=>handleExportTicket()}/> 
                                     </>
                                     :  accountRole === "User" ? 
                                     <>
@@ -369,7 +385,7 @@ const ViewHeader = ({id, ticket, updateCriticality, isLoading, getTicket, openRe
                                             </div> : null
                                         }
                                         <ActionButtons ticket={ticket} openResolve={openResolve} resolving={resolving} nav={nav} getTicket={getTicket}/>
-                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)}/> 
+                                        <TicketDropdownActions accountrole={accountRole} ticketStatus={ticket?.status?.name} onCancel={() => setOpenCancel(true)} onExport={()=>handleExportTicket()}/> 
                                     </> : null
 
                                 }

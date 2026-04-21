@@ -4,7 +4,9 @@ import { BadgeCheck, MessageSquare, Wrench } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 import { date } from "yup";
 
-const HeaderGraph = () => {
+const HeaderGraph = ({data}) => {
+    const {Feedbacks, FeedbackTrendSummary} = data
+    console.log("Feedbacks: ", Feedbacks)
     return (
          <div className="w-fulll border rounded-md">
             <div className="p-4 bg-accent/10 border-b">
@@ -20,7 +22,7 @@ const HeaderGraph = () => {
             </div>
             <div className={`grid grid-cols-4`}>
                 <ChartContainer className="col-span-3 aspect-video w-full flex-1 pb-4 px-6 max-h-80 border-r" config={chartConfig}>
-                    <AreaChart data={chartData} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
+                    <AreaChart data={Feedbacks || []} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
                         <defs>
                             <linearGradient id="serviceRating" x1="0" y1="0" x2="0" y2="1">
                                     <stop
@@ -58,7 +60,7 @@ const HeaderGraph = () => {
                                     <Wrench className="size-7 text-green-500"/>
                                 </div>
                             <div>
-                                <p className="text-2xl font-bold">4.6<span className="text-sm font-medium text-slate-500"> / 5.0</span></p>
+                                <p className="text-2xl font-bold">{FeedbackTrendSummary.CurrentMonthServiceSatifaction || 0}<span className="text-sm font-medium text-slate-500"> / 5.0</span></p>
                                 <p className="text-xs text-slate-500">Satisfaction Rating</p>
                             </div>
                         </div>
@@ -73,7 +75,7 @@ const HeaderGraph = () => {
                                     <MessageSquare className="size-7 text-green-500"/>
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold">200</p>
+                                    <p className="text-2xl font-bold">{FeedbackTrendSummary.TotalFeedbackCount || 0}</p>
                                     <p className="text-xs text-slate-500">Total Feedback</p>
                                 </div>
                         </div>

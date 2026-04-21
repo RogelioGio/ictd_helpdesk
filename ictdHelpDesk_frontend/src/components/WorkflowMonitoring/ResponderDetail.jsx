@@ -1,16 +1,18 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { SidebarTrigger } from "../ui/sidebar"
-import { Circle, CircleChevronDownIcon, CircleDot, CircleEqual, ClipboardCheck, Contact, FileIcon, Flame, Loader, MonitorCog, OctagonAlert, OctagonX, Shield, ShieldUser, Ticket, UserCog, Wrench } from "lucide-react";
+import { Circle, CircleChevronDownIcon, CircleDot, CircleEqual, ClipboardCheck, ClipboardCopy, Contact, FileIcon, Flame, Loader, MonitorCog, OctagonAlert, OctagonX, Shield, ShieldUser, Ticket, UserCog, Wrench } from "lucide-react";
 import DataTable from "./DataTable";
 import { useEffect, useState } from "react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import { Button } from "../ui/button";
+import ReportrDialog from "./ReportrDialog";
 
 
 const ResponderDetail = ({responder, isLoading}) => {
     const [chartData, setChartData] = useState([])
-
+    const [open, setOpen] = useState(false)
     useEffect(() => {
         console.log(responder?.assignedTicket_statistics)
         if (!responder?.assignedTicket_statistics) {
@@ -28,9 +30,17 @@ const ResponderDetail = ({responder, isLoading}) => {
     
     return (
         <>
-            <div className="py-2 px-4 border-b flex flex-row items-center gap-2">
-                <SidebarTrigger/>
-                <p className="font-medium text-xs">Responder Details</p>
+            <div className="py-2 px-4 border-b flex flex-row justify-between items-center gap-2">
+                <div className="flex flex-row gap-4 items-center">
+                    <SidebarTrigger/>
+                    <p className="font-medium text-xs">Responder Details</p>
+                </div>
+                <div className="flex flex-row gap-2 items-center">
+                    <Button variant="ghost" className="text-xs py-2" onClick={() => setOpen(true)} disabled={!responder?.assigned_tickets || responder?.assigned_tickets?.length === 0}>
+                        <ClipboardCopy className="size-4"/>
+                        Export Officer Performance Report
+                    </Button>
+                </div>
             </div>
             <div className="flex flex-1 flex-col">
                 <div className="@container/main flex flex-1 flex-col gap-2">
@@ -164,13 +174,14 @@ const ResponderDetail = ({responder, isLoading}) => {
                                         </div>
                                     </div>
                                                                 :
-                                    <DataTable assignedTickets={responder?.assigned_tickets} isloading={isLoading} />
+                                    <DataTable assignedTickets={responder?.assigned_tickets} isloading={isLoading}  responder={responder} />
                                 }
                             </div>
                         }
                     </div>
                 </div>
             </div>
+            <ReportrDialog open={open} onOpenChange={setOpen} selectedRespondent={responder} reportType="performance" />
         </>
     )
 }

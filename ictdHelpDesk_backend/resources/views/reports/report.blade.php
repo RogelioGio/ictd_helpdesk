@@ -251,7 +251,7 @@
             <table class="summary-table">
                 <thead>
                     <tr class="main-table-header">
-                        <th colspan={{ $reportType ==='performance' || $reportType === 'audit' ? 1 : 2 }} style="text-align: center">{{ $reportSummaryTitle ?? 'Report Summary' }}</th>
+                        <th colspan={{ $reportType ==='performance' || $reportType === 'audit' || $reportType === 'assignment' ? 1 : 2 }} style="text-align: center">{{ $reportSummaryTitle ?? 'Report Summary' }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -404,7 +404,7 @@
                             </td>
                         </tr>
                     @elseif ($reportType === 'audit')
-                         <tr>
+                        <tr>
                             <td style="margin:0; padding:0; border: 0;">
                                 <table style="width: 100%; border-collapse: collapse; border: 1px solid #000;">
                                     <tr>
@@ -449,6 +449,67 @@
                                                 <p class="small-text-cell">Activity Created</p>
                                                 <p class="bold-text-cell">
                                                     {{ $summary['totalActivity'] ? $summary['totalActivity'] :  0 }} Account Activities
+                                                </p>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <p class="small-text-cell">Account Role</p>
+                                                <p class="bold-text-cell">
+                                                    {{ $summary['accountroles']['name'] ?? 'N/A' }}
+                                                </p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    @elseif ($reportType === 'assignment')
+                        <tr>
+                            <td style="margin:0; padding:0; border: 0;">
+                                <table style="width: 100%; border-collapse: collapse; border: 1px solid #000;">
+                                    <tr>
+                                        <td style="width: 50%">
+                                            <div>
+                                                <p class="small-text-cell">Officer Name</p>
+                                                <p class="bold-text-cell">
+                                                    {{ $summary['firstName'] ?? 'N/A' }} {{ $summary['middleName'] ? substr($summary['middleName'], 0, 1) . '.' : '' }} {{ $summary['lastName'] ?? 'N/A' }}
+                                                </p>
+                                            </div>
+                                        </td>
+                                        <td style="width: 50%">
+                                            <div>
+                                                <p class="small-text-cell">Employee ID</p>
+                                                <p class="bold-text-cell">
+                                                    {{ $summary['employeeID'] ?? 'N/A' }}
+                                                </p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 50%">
+                                            <div>
+                                                <p class="small-text-cell">Designation</p>
+                                                <p class="bold-text-cell">
+                                                    {{ $summary['designation'] ?? 'N/A' }}
+                                                </p>
+                                            </div>
+                                        </td>
+                                        <td style="width: 50%">
+                                            <div>
+                                                <p class="small-text-cell">Office/Department/Division</p>
+                                                <p class="bold-text-cell">
+                                                    {{ $summary['office_department_division']['name'] ?? 'N/A' }}
+                                                </p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 50%">
+                                            <div>
+                                                <p class="small-text-cell">Assigned Tickets</p>
+                                                <p class="bold-text-cell">
+                                                    {{ $summary['assigned_tickets'] ? count($summary['assigned_tickets']) :  0 }} Tickets
                                                 </p>
                                             </div>
                                         </td>
@@ -698,6 +759,25 @@
                             <td class="bold-text-cell">{{ $row['target'] ?? 'N/A' }}</td>
                             <td>{{ $row['event'] ?? 'N/A' }}</td>
                             <td width="40%">{{ $row['message'] ?? 'N/A' }}</td>
+                        @elseif($reportType === "assignment")
+                            <td class="id_cell">{{ $index +1 }}</td>
+                            <td style="width: 55%;">
+                                <div>
+                                    <p class="bold-text-cell" style="font-size: 14px">{{ $row['activitySpecification']['name'] ?? 'N/A' }}</p>
+                                    <p class="small-text-cell">{{ $row['activity']['name'] ?? 'N/A' }}</p>
+                                    <p class="small-text-cell" style="font-size: 12px; margin-top: 2px;">Asset No: {{ $row['assetNumber'] ?? 'N/A' }}</p>
+                                </div>
+                            </td>
+                            <td>
+                                <div>
+                                    <p class="bold-text-cell" style="font-size: 14px">{{ $row['requester']['name'] ?? 'N/A' }}</p>
+                                    <p class="small-text-cell">{{ $row['requester']['office_department_division']['name'] ?? 'N/A' }}</p>
+                                </div>
+
+                            </td>
+                            <td>
+                                <p class="bold-text-cell" style="font-size: 14px"> {{ $row['status']['name'] ?? 'N/A' }}</p>
+                            </td>
                         @endif
                     </tr>
                 @empty

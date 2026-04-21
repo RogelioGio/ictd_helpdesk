@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, ShieldUser, Trash, User, UserCog, Users, UserStarIcon, Wrench } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy, Contact, Ellipsis, EllipsisVertical, Key, MonitorCog, Pencil, Plus, Shield, ShieldUser, Trash, User, UserCog, Users, UserStarIcon, Wrench } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import sampleUsers from "../SampleUsers.json";
@@ -19,6 +19,7 @@ import axiosClient from "@/AxiosClient";
 import { set } from "date-fns";
 import { AddUsersInputProvider } from "@/contexts/AddUsersInputContext";
 import { useUserStore } from "@/stores/userUserStore";
+import { toast } from "sonner";
 
 export default function UserManagement() {
     const [allUsers, setAllUsers] = useState([]); 
@@ -63,6 +64,25 @@ export default function UserManagement() {
         setSelectedUser(user);
         setOpenDelete(true);
     }, [])  
+
+    const HandleAuditrail = useCallback((user) => {
+        const req = axiosClient.post(`/api/gen/audit`, {
+            "user_id": user.id
+        }, {responseType: "blob"})
+
+        toast.promise(req, {
+            loading: "Generating audit trail report...",
+            success: (res) => {
+                const file = new Blob([res.data], { type: 'application/pdf' });
+                const fileURL = URL.createObjectURL(file);
+
+                window.open(fileURL, '_blank');
+                return "Report generated successfully.";
+            },
+            error: "Failed to generate audit trail report."
+        })
+    })
+
 
     const columns = useMemo(() => [
     {
@@ -133,6 +153,7 @@ export default function UserManagement() {
                     onEdit={HandleEdit}
                     onReset={HandleResetPassword}
                     onDelete={HandleDelete}
+                    onAuditTrail={HandleAuditrail}
                 />
             )
         }
@@ -360,7 +381,7 @@ const SearchInput = ({onSearchChange, className, setLoading}) => {
     )
 }
 
-const UserAction = memo(({user, onEdit, onReset, onDelete}) => {
+const UserAction = memo(({user, onEdit, onReset, onDelete, onAuditTrail}) => {
     return (
         <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -381,6 +402,13 @@ const UserAction = memo(({user, onEdit, onReset, onDelete}) => {
                         <Key className="w-4 h-4" data-icon="inline-start"/>
                         Reset Password
                     </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => {
+                        onAuditTrail(user);
+                    }}>
+                        <ClipboardCopy className="w-4 h-4" data-icon="inline-start"/>
+                        View Audit Trail
+                    </DropdownMenuItem>
+
                     <DropdownMenuSeparator />
                     
                     <DropdownMenuItem variant="destructive" onSelect={() => {

@@ -184,7 +184,7 @@ const RemarksComponents = ({}) => {
                                     <div className="size-10 w-full flex items-center">
                                         <p className="text-lg font-bold">{remarks.length === 0 ? "Create Remarks" : "Add Remarks"}</p>
                                     </div>
-                                    <CreateRemarkComponent action="create" toggleCreate={setCreateRemarks} submit={HandlePostgRemarks} submitting={submitting}/>
+                                    <CreateRemarkComponent action="create" toggleCreate={setCreateRemarks} submit={HandlePostgRemarks} submitting={submitting} />
                                 </div>
                             </div>
                             </>
@@ -409,7 +409,7 @@ const CreateRemarkComponent = ({action, ...handleActions}) => {
         </div>
         {/* Footer */}
         <div className="flex flex-row flex-1 h-full items-center justify-end gap-2 pb-4">
-            <Button size="sm" variant="outline" onClick={() => {handleActions.toggleCreate(false)}}>
+            <Button size="sm" variant="outline" onClick={() => {action !== "create" ? handleActions.handleCancel() : handleActions.toggleCreate(false)}}>
                 Cancel
             </Button>
             <Button size="sm" onClick={()=>{action === "create" ? handleActions.submit(remarks, setRemarks) : handleActions.submit(handleActions.remarkId, remarks, setRemarks)}} disabled={handleActions.submitting}>
@@ -423,6 +423,7 @@ const CreateRemarkComponent = ({action, ...handleActions}) => {
 const RemarkItem = ({remark, ...context}) => {
     const remarkBy = remark.remarkBy || {}
     const {user} = useAuth();
+    const [editState, setEditState] = useState(false);
     return ( 
         <div className="px-6 flex flex-row items-start gap-4">
             <Avatar className="size-10 rounded-lg">
@@ -434,7 +435,7 @@ const RemarkItem = ({remark, ...context}) => {
                 <div className="bg-muted rounded-t-md flex flex-row items-stretch justify-between p-4">
                     <div className="flex flex-row gap-2 items-center">
                         <p className="text-sm font-medium">{remarkBy.firstName} {remarkBy.middleName ? remarkBy.middleName.charAt(0).toUpperCase() + "." : ''} {remarkBy.lastName}</p>
-                        <p className="text-xs text-muted-foreground">{remark.created_at ? (differenceInDays(new Date(), remark.created_at) > 1 ? format(remark.created_at, "mm dd yyy") : formatDistanceToNow(remark.created_at, {addSuffix: true})) : 'Unknown'}</p>
+                        <p className="text-xs text-muted-foreground">{remark.created_at ? (differenceInDays(new Date(), remark.created_at) > 1 ? format(remark.created_at, "MMM dd yyy") : formatDistanceToNow(remark.created_at, {addSuffix: true})) : 'Unknown'}</p>
                     </div>
                     {
                         user && remarkBy && user.id === remarkBy.id &&
@@ -445,7 +446,7 @@ const RemarkItem = ({remark, ...context}) => {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                                <DropdownMenuItem onClick={() => {context.setEditState(true)}}>
+                                <DropdownMenuItem onClick={() => {setEditState(true)}}>
                                     <PenBox/>
                                     Edit
                                 </DropdownMenuItem>
@@ -459,7 +460,7 @@ const RemarkItem = ({remark, ...context}) => {
                 </div>
                 {/* Content */}
                 {
-                    !context?.editState ?  
+                    !editState ?  
                     <div data-color-mode="light" className="h-full">
                         <MDEditor.Markdown source={remark.body} className="p-10 prose max-w-none font-google! text-sm!" />
                     </div>
@@ -467,7 +468,7 @@ const RemarkItem = ({remark, ...context}) => {
                     // submit={HandlePostgRemarks} 
                     // submitting={submitting}
                     <div className="p-2 flex flex-col gap-4">
-                        <CreateRemarkComponent action="edit" toggleCreate={context.setEditState} editBody={remark.body} remarkId={remark.id} submit={context.handleEdit}/>
+                        <CreateRemarkComponent action="edit" toggleCreate={context.setEditState} editBody={remark.body} remarkId={remark.id} submit={context.handleEdit} handleCancel={() => setEditState(false)}/>
                     </div>
                 }
             </div>

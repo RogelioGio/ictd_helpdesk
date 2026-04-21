@@ -30,6 +30,10 @@ const DataTables = ({ data, columns, columnVisibility, isLoading = true, paginat
     })
     const [openReport, setOpenReport] = useState(false);
 
+    const handleAuditrail = (user) => {
+        
+    }
+
     return (
         <>
             <div className="overflow-hidden rounded-lg border">

@@ -33,7 +33,7 @@ export default function Reports() {
             reportName: "Service Satisfaction",
             description: "Analyze customer satisfaction levels with the services provided by your support team. This report includes feedback, ratings, and insights to help improve service quality and user experience.",
             value: "service",
-            url: "api/gen/satisfaction",
+            url: "api/gen/service",
             content: <ServeiceStatisfaction/>
         },
         {
@@ -61,12 +61,12 @@ export default function Reports() {
     });
 
     useEffect(() => {
-        // setReport("ticketSummary");
         setContext(tablist[0]);
         setParams({ period: "All Time", startDate: null, endDate: null });
     }, [])
     useEffect(() => {
         const staticParams = {...params}
+        console.log("report changed", report, params);
         setParams({ period: staticParams.period, startDate: staticParams.startDate, endDate: staticParams.endDate });
     }, [report])
 
@@ -108,7 +108,7 @@ export default function Reports() {
                 })
                 break;
             case "all":
-                setParams({ period: "All Time" });
+                setParams({ period: "All Time", startDate: null, endDate: null });
                 setDateRange({
                     from: null,
                     to: null,

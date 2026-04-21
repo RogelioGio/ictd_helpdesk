@@ -2,7 +2,7 @@ import { ArrowUpFromLine, CircleMinusIcon, Ellipsis, EllipsisVertical, Trash } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Button } from "../ui/button";
 
-const TicketDropdownActions = ({accountrole, ticketStatus, onCancel}) => {
+const TicketDropdownActions = ({accountrole, ticketStatus, onCancel, onExport}) => {
     const dropdDownContents = {
         SystemAdmin: [
             {
@@ -25,7 +25,7 @@ const TicketDropdownActions = ({accountrole, ticketStatus, onCancel}) => {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem  className="px-4">
+                <DropdownMenuItem  className="px-4" onClick={onExport}>
                     <ArrowUpFromLine className="w-4 h-4" data-icon="inline-start"/>
                     Export
                 </DropdownMenuItem>

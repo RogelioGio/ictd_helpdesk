@@ -3,20 +3,22 @@ import Content from "./CancellationReport/Content";
 import HeaderGraph from "./CancellationReport/HeaderGraph";
 import axiosClient from "@/AxiosClient";
 import { Skeleton } from "../ui/skeleton";
+import { useReportStore } from "@/stores/useReportStore";
 
 const CancellationReport = () => {
     const [loading, setLoading] = useState(false);
     const [data, setData] = useState({});
+    const {params} = useReportStore();
 
     useEffect(() => {
         setLoading(true);
-        axiosClient.get('api/cancellation-report')
+        axiosClient.post('api/cancellation-report', params)
             .then(({data}) => {
                 setData(data.data);
                 setLoading(false);
             })
             .catch(() => setLoading(false));
-    },[])
+    },[params])
 
 
     return (

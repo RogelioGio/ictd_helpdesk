@@ -120,10 +120,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('/notifications', NotificationController::class);
     Route::post('/notifications/read', [NotificationController::class, 'read']);
 
-    Route::get('/ticket-summary', [ReportsController::class, 'ticketsummarydata']);
-    Route::get('/incident-density', [ReportsController::class, 'incidentdensitydata']);
-    Route::get('/cancellation-report', [ReportsController::class, 'cancellationreportdata']);
-    Route::get('/service-satisfaction', [ReportsController::class, 'servicesatisfactiondata']);
+    Route::post('/ticket-summary', [ReportsController::class, 'ticketsummarydata']);
+    Route::post('/incident-density', [ReportsController::class, 'incidentdensitydata']);
+    Route::post('/cancellation-report', [ReportsController::class, 'cancellationreportdata']);
+    Route::post('/service-satisfaction', [ReportsController::class, 'servicesatisfactiondata']);
 
     Route::post('gen/user', [ReportsController::class, 'generate_userMastlist']);
     Route::post('gen/ticket', [ReportsController::class, 'generate_ticketMastlist']);
@@ -132,7 +132,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('gen/volume', [ReportsController::class, 'generate_volume']);
     Route::post('gen/service', [ReportsController::class, 'generate_service']);
     Route::post('gen/performance', [ReportsController::class, 'generate_performance']);
+    Route::post('gen/assignment', [ReportsController::class, 'generate_assignment']);
     Route::post('gen/audit', [ReportsController::class, 'generate_audit']);
+
+    Route::get('gen/ticket/{type}/{id}' , [ReportsController::class, 'generate']);
 
     Route::get('gen/test', [ReportsController::class, 'testpaperToPrint']);
 

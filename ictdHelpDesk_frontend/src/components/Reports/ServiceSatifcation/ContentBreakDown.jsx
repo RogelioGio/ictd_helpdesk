@@ -1,6 +1,7 @@
 import { FileBadge, Handshake, MessageCircleHeart, MousePointerClick, PieChartIcon, Shield, UserCog } from "lucide-react";
 
-const ContentBreakDown = () => {
+const ContentBreakDown = ({ data }) => {
+    const {FeedbackSatisfactionBreakDown} = data;
     return (
         <div className="w-fulll border rounded-md flex flex-col overflow-hidden">
             <div className="p-4 bg-accent/10 border-b">
@@ -22,7 +23,7 @@ const ContentBreakDown = () => {
                             <dimension.icon className="size-4 text-slate-500"/>
                         </div>
                         <div>
-                            <p className="font-bold text-2xl">4.5 <span className="font-normal text-sm text-slate-500">/ 5.0</span></p>
+                            <p className="font-bold text-2xl">{FeedbackSatisfactionBreakDown[index]?.rating || 0} <span className="font-normal text-sm text-slate-500">/ 5.0</span></p>
                             <p className="text-xs text-slate-500">Average Rating</p>
                         </div>
                     </div>

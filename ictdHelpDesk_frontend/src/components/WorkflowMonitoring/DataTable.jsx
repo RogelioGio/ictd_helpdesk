@@ -1,15 +1,19 @@
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table"
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { TableHead, TableHeader, TableRow, Table, TableBody, TableCell } from "../ui/table"
 import { Skeleton } from "../ui/skeleton"
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Circle, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, FileIcon, Flame, OctagonAlert, Ticket, Wrench } from "lucide-react"
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Circle, CircleChevronDown, CircleDot, CircleEqual, ClipboardCheck, ClipboardCopy, FileIcon, Flame, OctagonAlert, Ticket, Wrench } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { differenceInDays, format, formatDistanceToNow } from "date-fns"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { Button } from "../ui/button"
 import { ScrollArea } from "../ui/scroll-area"
+import ResponderDetail from "./ResponderDetail"
+import ReportrDialog from "./ReportrDialog"
 
-const DataTable = ({assignedTickets, isloading}) => {
+const DataTable = ({assignedTickets, responder, isloading}) => {
+    const [open, setOpen] = useState(false);    
+   
     const column = useMemo(() => [
         {
             accessorKey: "ticketId",
@@ -77,7 +81,7 @@ const DataTable = ({assignedTickets, isloading}) => {
     return (
         <div className="flex flex-col flex-1 h-full justify-between">
             <div className="overflow-hidden rounded-lg border flex flex-col h-full">
-                <div className="p-4 bg-accent/10 border-b">
+                <div className="p-4 bg-accent/10 border-b flex flex-row gap-2 items-center justify-between">
                     <div className="flex flex-row gap-2 items-center">
                         <div className="size-12 rounded-md bg-slate-200 flex items-center justify-center">
                             <Ticket />
@@ -86,6 +90,12 @@ const DataTable = ({assignedTickets, isloading}) => {
                             <p className="font-bold">Ticket List</p>
                             <p className="text-xs text-slate-500">List of all assigned tickets and their statuses that they are involved</p>
                         </div>
+                    </div>
+                    <div>
+                        <Button variant="ghost" className="text-xs py-2" onClick={() => setOpen(true)}>
+                            <ClipboardCopy className="size-4"/>
+                            Export Assignment List
+                        </Button>
                     </div>
                 </div>
                 <ScrollArea className=" flex-1">
@@ -131,6 +141,7 @@ const DataTable = ({assignedTickets, isloading}) => {
                     </div>
                 </ScrollArea>
             </div>
+            <ReportrDialog open={open} onOpenChange={setOpen} selectedRespondent={responder} reportType="assignment" />
         </div>
     )
 }

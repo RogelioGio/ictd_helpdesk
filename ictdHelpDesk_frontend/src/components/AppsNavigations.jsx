@@ -24,12 +24,12 @@ import { Badge } from "./ui/badge";
 
 export const navigationItems = {
     SystemAdmin: [
-            {
-                title: "Dashboard",
-                icon: <LayoutDashboard/>,
-                isActive: false ,
-                url: "/dashboard"
-            },
+            // {
+            //     title: "Dashboard",
+            //     icon: <LayoutDashboard/>,
+            //     isActive: false ,
+            //     url: "/dashboard"
+            // },
             {
                 title: "User Management",
                 icon: <UserCog/>,
@@ -94,12 +94,12 @@ export const navigationItems = {
         // }
     ],
     Administrator: [
-        {
-            title: "Dashboard",
-            icon: <LayoutDashboard/>,
-            isActive: false ,
-            url: "/dashboard"
-        },
+        // {
+        //     title: "Dashboard",
+        //     icon: <LayoutDashboard/>,
+        //     isActive: false ,
+        //     url: "/dashboard"
+        // },
         {
             title: "User Management",
             icon: <UserCog/>,

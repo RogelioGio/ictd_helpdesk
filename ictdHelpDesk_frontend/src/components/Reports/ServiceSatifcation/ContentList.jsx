@@ -2,9 +2,30 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LayoutList, PieChart, Wrench } from "lucide-react";
 import { FileBadge, Handshake, MessageCircleHeart, MousePointerClick, Shield, UserCog } from "lucide-react";
+import { useState } from "react";
 
 
-const ContentList = () => {
+const ContentList = ({ data }) => {
+    const {ActivitySatisfactionBreakDown, ActivitySpecificationSatisfactionBreakDown, DepartmentSatisfactionBreakDown} = data;
+
+    const [datasets, setDatasets] = useState(ActivitySatisfactionBreakDown);
+    const [category, setCategory] = useState("activities");
+    const handleSelectChange = (value) => {
+        switch (value) {
+            case "activities":
+                setDatasets(ActivitySatisfactionBreakDown);
+                break;
+            case "activity-specifications":
+                setDatasets(ActivitySpecificationSatisfactionBreakDown);
+                break;
+            case "departments":
+                setDatasets(DepartmentSatisfactionBreakDown);
+                break;
+        }
+    }
+
+
+
     return (
         <div className="w-full border rounded-md flex flex-col min-h-0">
             <div className="p-4 bg-accent/10 border-b flex flex-row justify-between items-center">
@@ -17,7 +38,7 @@ const ContentList = () => {
                         <p className="text-xs text-slate-500">Breakdown with the given activities, specifications and departments</p>
                     </div>
                 </div>
-                <Select defaultValue="report1">
+                <Select value={category} onValueChange={handleSelectChange}>
                     <SelectTrigger className="w-80">
                         <SelectValue placeholder="Select a report" />
                     </SelectTrigger>
@@ -25,9 +46,9 @@ const ContentList = () => {
                         <SelectGroup>
                             <SelectGroup>
                                 <SelectLabel>Categories</SelectLabel>
-                                <SelectItem value="report1">Ticket Activities</SelectItem>
-                                <SelectItem value="report2">Ticket Activities Specifications</SelectItem>
-                                <SelectItem value="report3">Office/Department/Division</SelectItem>
+                                <SelectItem value="activities">Ticket Activities</SelectItem>
+                                <SelectItem value="activity-specifications">Ticket Activities Specifications</SelectItem>
+                                <SelectItem value="departments">Office/Department/Division</SelectItem>
                             </SelectGroup>
                         </SelectGroup>
                     </SelectContent>
@@ -35,17 +56,16 @@ const ContentList = () => {
             </div>
             <ScrollArea className="h-125">
                 {
-                    ticketActivitiesData.map((activity, index) => (                        
+                    datasets.map((item, index) => (                        
                         <div className="border-b last:border-b-0" key={index}>
                             <div className="flex justify-between items-center p-4">
                                 <div>
-                                    <p className="font-bold">Activity 1 <span className="text-xs text-slate-500 font-normal">- sublabel</span></p>
-                                    <p className="text-xs text-slate-500">Description for Activity 1</p>
+                                    <p className="font-bold">{item.label} </p>
                                 </div>
                                 <div className="flex flex-col items-end gap-2">
                                     <p className="text-xs">Overall Satisfaction</p>
                                     <div className="flex flex-row items-center justify-center gap-3">
-                                        <p className="text-2xl font-bold">4.5</p>
+                                        <p className="text-2xl font-bold">{item.rating}</p>
                                         <div className="size-9 bg-slate-500/10 rounded-md flex items-center justify-center">
                                             <PieChart className="size-5"/>
                                         </div>
@@ -54,7 +74,7 @@ const ContentList = () => {
                             </div>
                             <div className="grid grid-cols-6 border-t">
                                 {
-                                    activity.breakdown.map((dimension, index) => {
+                                    item.breakdown.map((dimension, index) => {
                                         const dimensionInfo = DimensionStyling.find((item) => item.label === dimension.label);
                                         return (
                                             <div key={index} className="flex flex-col gap-2 p-4 border-r last:border-r-0">

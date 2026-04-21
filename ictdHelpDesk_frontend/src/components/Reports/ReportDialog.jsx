@@ -4,7 +4,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import axiosClient from "@/AxiosClient";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { set } from "date-fns";
 
 const ReportDialog = ({ open, setOpen }) => {
@@ -62,15 +62,33 @@ const ReportDialog = ({ open, setOpen }) => {
                 label: "Ticket Summary by Status",
                 value: "ticketvolume_report: status"
             }
+        ],
+        service: [
+            {
+                label: "Service Satisfaction by Activity",
+                value: "service_report: activity"
+            },
+            {
+                label:  "Service Satisfaction by Activity Specification",
+                value: "service_report: activity_specification"
+            },
+            {
+                label: "Service Satisfaction by Department",
+                value: "service_report: department"
+            }
         ]
     }
     const [selectedCategory, setSelectedCategory] = useState();
 
     const isDisabled = () => {
-        if(context.value === "cancellationRatio" || context.value === "ticketSummary"){
+        if(context.value === "cancellationRatio" || context.value === "ticketSummary" || context.value === "service"){
             return !selectedCategory;
         }
     }
+
+    useEffect(() => {
+        return () => setSelectedCategory(undefined);
+    }, [context])
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -82,7 +100,7 @@ const ReportDialog = ({ open, setOpen }) => {
                     </DialogDescription>
                 </DialogHeader>
                 {
-                    context?.value === "cancellationRatio" || context?.value === "ticketSummary" ? 
+                    context?.value === "cancellationRatio" || context?.value === "ticketSummary" || context?.value === "service" ? 
                     <div className="flex flex-col gap-2">
                         <p className="text-xs m">Data Category</p>
                         <Select value={selectedCategory} onValueChange={(value) => {setSelectedCategory(value)}}>

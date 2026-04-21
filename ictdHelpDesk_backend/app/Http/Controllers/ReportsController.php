@@ -33,6 +33,7 @@ use Carbon\Carbon;
 use App\Services\ReportService;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Mcp\Server\Annotations\Priority;
+use Svg\Tag\Rect;
 
 use function Laravel\Prompts\number;
 
@@ -46,12 +47,12 @@ protected $reportService;
         $this->reportService = $reportService;
     }
 
-public function generate(Request $request, $type)
+public function generate(Request $request, $type, $id)
 {
     // --- SINGLE TICKET LOGIC START ---
     if ($type === 'single-ticket') {
         // We use 'responder' and 'timeline' because those are the names in your Ticket model
-$ticket = \App\Models\Ticket::with(['responder', 'timeline', 'requester',])->findOrFail($request->id);
+        $ticket = Ticket::with(['responder', 'timeline', 'requester',])->findOrFail($id);
 
         return Pdf::loadView('reports.single_ticket', [
             'ticket'       => $ticket,
@@ -64,6 +65,9 @@ $ticket = \App\Models\Ticket::with(['responder', 'timeline', 'requester',])->fin
         ->setOption(['isPhpEnabled' => true])
         ->stream();
     }
+
+
+
     // --- SINGLE TICKET LOGIC END ---
 
     // ... rest of your existing summary table code remains exactly the same ...
@@ -148,15 +152,23 @@ private function getReportData(Request $request, $type)
 
 
 
-public function ticketsummarydata(){
+public function ticketsummarydata(Request $request) {
     $statuses = ['Open', 'Assigned', 'Responded', 'Resolved', 'Closed', 'Cancelled'];
     $priorities = ['Low', 'Medium', 'High', 'Critical'];
 
 
 
-    $totalTickets = Ticket::count();
+    $totalTickets = Ticket::when($request->startDate && $request->endDate, function ($query) use ($request) {
+        $query->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+    })->count();
     // Computations;
-    $criticality = TicketRelevance::withCount('tickets')->get();
+    $criticality = TicketRelevance::withCount('tickets')
+    ->when($request->startDate && $request->endDate, function ($query) use ($request) {
+        $query->whereHas('tickets', function ($q) use ($request) {
+            $q->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+        });
+    })
+    ->get();
     $criticalityLevelWeight = [
         'low' => 1,
         'medium' => 2,
@@ -174,12 +186,21 @@ public function ticketsummarydata(){
     }
     $criticalityAverage = $totalTickets > 0 ? round($totalweighted / $hasCriticality, 2) : 0;
     return new TicketSummaryResource((object) [
-        'status' => TicketStatus::withCount('tickets')->get(),
+        'status' => TicketStatus::withCount('tickets')->when($request->startDate && $request->endDate, function ($query) use ($request) {
+            $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+        })
+        ->get(),
         'criticality' => $criticality,
         'totalTickets' => $totalTickets,
         'criticalityAverage' => $criticalityAverage,
         // DepartmentList
-        'departmentBreakdown' => Office_Department_Division::has('tickets')->withCount(array_merge(
+        'departmentBreakdown' => Office_Department_Division::has('tickets')
+            ->when($request->startDate && $request->endDate, function ($query) use ($request) {
+                $query->whereHas('tickets', function ($q) use ($request) {
+                    $q->whereBetween('ticket.created_at', [$request->startDate, $request->endDate]);
+                });
+            })
+            ->withCount(array_merge(
             ['tickets'],
             // Status
             collect($statuses)->mapWithKeys(function($status) {
@@ -201,14 +222,28 @@ public function ticketsummarydata(){
 
     public function incidentdensitydata(Request $request){
         return new IncidentDensityResource((object) [
-            'activities' => Activity::withCount('tickets')->get(),
-            'activitySpecificationsPerActivity' => Activity::with('activitySpecifications')->get(),
-            'activitySpecifications' => ActivitySpecifications::withCount('tickets')->get(),
+            'activities' => Activity::withCount(['tickets' => function($q) use ($request){
+                $q->when($request->startDate && $request->endDate, function ($query) use ($request) {
+                    $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                });
+            }])->get(),
+            'activitySpecificationsPerActivity' => Activity::with('activitySpecifications')
+                ->when($request->startDate && $request->endDate, function ($query) use ($request) {
+                    $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                })
+                ->get(),
+            'activitySpecifications' => ActivitySpecifications::withCount(['tickets' => function($q) use ($request){
+                $q->when($request->startDate && $request->endDate, function ($query) use ($request) {
+                    $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                });
+            }])->get()
         ]);
     }
 
-    public function cancellationreportdata() {
-        $cancelledTickets = Cancellation::all()->groupBy(function($item){
+    public function cancellationreportdata(Request $request){
+        $cancelledTickets = Cancellation::when($request->startDate && $request->endDate, function ($query) use ($request) {
+            $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+        })->get()->groupBy(function($item){
             return $item->created_at->format('Y-m-01');
         });
 
@@ -219,11 +254,19 @@ public function ticketsummarydata(){
         ];
         })->values();
 
-        $totalTickets = Ticket::count();
-        $totalCancelled = Cancellation::count();
+        $totalTickets = Ticket::when($request->startDate && $request->endDate, function ($query) use ($request) {
+            $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+        })->count();
+        $totalCancelled = Cancellation::when($request->startDate && $request->endDate, function ($query) use ($request) {
+            $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+        })->count();
         $cancellationPercent = $totalTickets > 0 ? round(($totalCancelled / $totalTickets) * 100, 2) : 0;
 
-        $cancellReason = CancelReason::withCount('cancellations')->get();
+        $cancellReason = CancelReason::withCount(['cancellations' => function($q) use ($request) {
+            $q->when($request->startDate && $request->endDate, function ($query) use ($request) {
+                $query->whereBetween('created_at', [$request->startDate, $request->endDate]);
+            });
+        }])->get();
 
         $cancelledTicketsbyDepartment = Office_Department_Division::whereHas('tickets')->withCount(['tickets as cancelled_count' => function($q) {
             $q->whereHas('status', fn($q) => $q->where('name', 'Cancelled'));
@@ -243,11 +286,16 @@ public function ticketsummarydata(){
         ]);
     }
 
-    public function servicesatisfactiondata(){
+    public function servicesatisfactiondata(Request $request){
 
         $now = Carbon::now();
-        $feedbackCount = Feedback::count();
+        $feedbackCount = Feedback::when($request->startDate && $request->endDate, function($q) use ($request) {
+                                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                                })->count();
         $feedbacks = Feedback::with('feedbackResponses')
+                    ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                    })
                     ->get()
                     ->groupBy(function($item){
                         return $item->created_at->format('Y-m-01');
@@ -256,17 +304,21 @@ public function ticketsummarydata(){
                         $average = $group->flatMap->feedbackResponses->avg('dimension_value');
                         return [
                             'date' => $monthYear,
-                            'average' => $average
+                            'serviceRating' => number_format($average, 2)
                         ];
                     })->values();
-        $currentMonthFeedback = Feedback::whereMonth('created_at', $now->month)
-                            ->whereYear('created_at', $now->year)
-                            ->with('feedbackResponses')
-                            ->get()
-                            ->flatMap->feedbackResponses
-                            ->avg('dimension_value');
+        $currentMonthFeedback = Feedback::with('feedbackResponses')
+                                ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                                })
+                                ->get()
+                                ->flatMap->feedbackResponses
+                                ->avg('dimension_value');
 
         $feedbackBreakdown = FeedbackResponse::with('dimension')
+                            ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                                })
                             ->get()
                             ->groupBy(function($item){
                                 return $item->dimension->dimension;
@@ -277,7 +329,11 @@ public function ticketsummarydata(){
                                     'average' => $average
                                 ];
                             })->values();
-        $feedbackPerActivities = Feedback::with('feedbackResponses', 'ticket', 'ticket.activity')->get()
+        $feedbackPerActivities = Feedback::with('feedbackResponses', 'ticket', 'ticket.activity')
+                                ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                                })
+                                ->get()
                                 ->groupBy(function($item){
                                     return $item->ticket->activity_id;
                                 })
@@ -294,7 +350,11 @@ public function ticketsummarydata(){
                                         'breakdown' => $breakdown
                                     ];
                                 })->values();
-        $feedbackPerActivitySpecifications = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')->get()
+        $feedbackPerActivitySpecifications = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')
+                                ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                                })
+                                ->get()
                                 ->groupBy(function($item){
                                     return $item->ticket->activitySpecification_id;
                                 })
@@ -311,7 +371,11 @@ public function ticketsummarydata(){
                                         'breakdown' => $breakdown
                                     ];
                                 })->values();
-        $feedbackPerDepartment = Feedback::with('feedbackResponses', 'ticket', 'ticket.requester')->get()
+        $feedbackPerDepartment = Feedback::with('feedbackResponses', 'ticket', 'ticket.requester')
+                                ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                                    $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                                })
+                                ->get()
                                 ->groupBy(function($item){
                                     return $item->ticket->requester->office_department_division_id;
                                 })
@@ -333,6 +397,7 @@ public function ticketsummarydata(){
 
         return new ServiceSatisfactionResource((object) [
             "FeedbackTrend" => $feedbacks,
+            "FeedbackSatisfactionBreakDown" => $feedbackBreakdown,
             "CurrentMonthServiceSatifaction" => round($currentMonthFeedback, 2),
             "TotalFeedbackCount" => $feedbackCount,
             "ActivitySatisfactionBreakDown" => $feedbackPerActivities,
@@ -764,7 +829,10 @@ public function ticketsummarydata(){
             case 'activity' :
                 $tableTitle = "Service Satisfaction by Activity";
                 $header = ["Activity"];
-                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.activity')->get()
+                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.activity')
+                        ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                        })->get()
                         ->groupBy(function($item){
                             return $item->ticket->activity_id;
                         })
@@ -785,7 +853,10 @@ public function ticketsummarydata(){
             case 'activity_specification' :
                 $tableTitle = "Service Satisfaction by Activity Specification";
                 $header = ["Activity Specification"];
-                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')->get()
+                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.activitySpecification')
+                        ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                        })->get()
                         ->groupBy(function($item){
                             return $item->ticket->activitySpecification_id;
                         })
@@ -806,7 +877,10 @@ public function ticketsummarydata(){
             case 'department' :
                 $tableTitle = "Service Satisfaction by Department";
                 $header = ["Department"];
-                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.requester.office_department_division')->get()
+                $data = Feedback::with('feedbackResponses', 'ticket', 'ticket.requester.office_department_division')
+                        ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                        })->get()
                         ->groupBy(function($item){
                             return $item->ticket->requester->office_department_division_id;
                         })
@@ -829,18 +903,24 @@ public function ticketsummarydata(){
                 [
                     "label" => "Total Feedback Count",
                     "description" => "Given feedback within the time period.",
-                    "value" => Feedback::count()
+                    "value" => Feedback::when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                    })->count()
                 ],
                 [
                     "label" => "Overall Service Satisfaction Rating",
                     "description" => "Average rating across all feedback.",
-                    "value" => number_format(Feedback::with('feedbackResponses')
-                        ->get()
-                        ->flatMap->feedbackResponses
-                        ->avg('dimension_value'), 2) . " / 5"
+                    "value" => number_format(Feedback::when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                    })->with('feedbackResponses')->get()->flatMap->feedbackResponses->avg('dimension_value'), 2) . " / 5"
                 ]
         ];
         $breakdown = FeedbackResponse::with('dimension')
+                    ->when($request->startDate && $request->endDate, function($q) use ($request) {
+                        $q->whereHas('feedback', function($q) use ($request) {
+                            $q->whereBetween('created_at', [$request->startDate, $request->endDate]);
+                        });
+                    })
                     ->get()
                     ->groupBy(function($item){
                         return $item->dimension->dimension;
@@ -855,10 +935,10 @@ public function ticketsummarydata(){
         $ReportScope = $request->only(['period', 'startDate', 'endDate']);
         $reportData = [
             'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
-            'reportTitle' => "Officer Performance Report",
-            'reportSummaryTitle' => "Officer Information",
-            'breakdownTitle' => "Officer Performance Breakdown",
-            'period' => !empty($ReportScope['period']) ? $ReportScope : "All Time",
+            'reportTitle' => "Service Satisfaction Report",
+            'reportSummaryTitle' => "Satisfaction Summary",
+            'breakdownTitle' => "Satisfaction Breakdown",
+            'period' => (!empty($ReportScope['startDate']) && !empty($ReportScope['endDate'])) ? $ReportScope : "All Time",
             'tableTitle' => $tableTitle,
             'headers' => $header,
             "reportType" => "service",
@@ -874,7 +954,9 @@ public function ticketsummarydata(){
     }
 
     public function generate_performance(Request $request){
-        $generator = User::find(1);
+        //$generator = User::find(1);
+
+        $generator = Auth::user();
 
         $officer = new UserResource(User::find($request->officer_id))->resolve();
         $summary = $officer;
@@ -941,7 +1023,9 @@ public function ticketsummarydata(){
     }
 
     public function generate_audit(Request $request){
-        $generator = User::find(1);
+        //$generator = User::find(1);
+
+        $generator = Auth::user();
 
         $user = User::find($request->user_id);
         $resolvedUser = new UserResource($user)->resolve();
@@ -970,6 +1054,34 @@ public function ticketsummarydata(){
         ->setOption(['isPhpEnabled' => true])
         ->stream();
 
+    }
+
+    public function generate_assignment(Request $request){
+        $generator = Auth::user();
+
+        $officer = new UserResource(User::find($request->officer_id))->resolve();
+        $summary = $officer;
+
+        $assignedTickets = User::find($request->officer_id)->AssignedTickets()->get();
+        $data = TicketResource::collection($assignedTickets)->resolve();
+
+        $reportData = [
+            'genBy' => $generator->firstName . ' ' . $generator->lastName, // Replace 1 with the actual user ID
+            'reportTitle' => "Ticket Assignment Report",
+            'reportSummaryTitle' => "Officer Information",
+            'period' => !empty($ReportScope['period']) ? $ReportScope : "All Time",
+            'tableTitle' => "Ticket Assignments",
+            'headers' => ['Activity Specification', 'Requester', 'Status'],
+            "reportType" => "assignment",
+            'data' => $data,
+            'summary' => $summary,
+        ];
+
+
+        return Pdf::loadView('reports.report', $reportData)
+        ->setPaper('a4', 'portrait')
+        ->setOption(['isPhpEnabled' => true])
+        ->stream();
     }
 
 }
